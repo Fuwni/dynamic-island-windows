@@ -1152,5 +1152,21 @@
  "Нажмите на экран, чтобы начать запись.": "Haz clic en una pantalla para empezar a grabar.",
  "основной": "principal",
  "Выбранный экран отключён. Запустите запись снова и выберите другой экран.": "La pantalla seleccionada está desconectada. Inicia la grabación de nuevo y elige otra pantalla.",
- "Экран {0}": "Pantalla {0}"
+ "Экран {0}": "Pantalla {0}",
+ "Видеокодек": "Códec de vídeo",
+ "По качеству (VBR)": "Por calidad (VBR)",
+ "Постоянный битрейт (CBR)": "Tasa de bits constante (CBR)",
+ "Режим сжатия": "Modo de compresión",
+ "Качество": "Calidad",
+ "Битрейт": "Tasa de bits",
+ "{0} Мбит/с": "{0} Mbps",
+ "Частота кадров": "Fotogramas por segundo",
+ "Аппаратное кодирование": "Codificación por hardware",
+ "Записывать курсор": "Grabar el cursor",
+ "Чем выше качество, тем больше файл. Битрейт подбирается автоматически.": "Una mayor calidad genera archivos más grandes. La tasa de bits se ajusta automáticamente.",
+ "Битрейт задаёт размер файла: 8 Мбит/с — примерно 60 МБ за минуту без учёта звука.": "La tasa de bits determina el tamaño: 8 Mbps son unos 60 MB por minuto, sin audio.",
+ "Формат файла: MP4. H.265 и режим CBR требуют поддержки кодировщиком Windows. Изменения применяются к следующей записи.": "Formato: MP4. H.265 y CBR requieren compatibilidad del codificador de Windows. Los cambios se aplican a la siguiente grabación.",
+ "Постоянная частота кадров": "Frecuencia de fotogramas constante",
+ "Максимальная частота кадров": "Frecuencia máxima de fotogramas",
+ "Дублировать кадры при неподвижном изображении. Без этого частота кадров может снижаться.": "Duplicar fotogramas en imágenes estáticas. De lo contrario, la frecuencia puede disminuir."
 }

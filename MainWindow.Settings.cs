@@ -236,6 +236,7 @@ public partial class MainWindow
         TranslateBox.Text = _settings.TranslateTo;
         RecSysSwitch.IsChecked = _settings.RecordSystemAudio;
         RecMicSwitch.IsChecked = _settings.RecordMicrophone;
+        LoadRecordingEncoding();
         RefreshClaudeHooksUi();
         RefreshCodexHooksUi();
         _settingsLoading = false;
@@ -477,6 +478,60 @@ public partial class MainWindow
         var lang = TranslateBox.Text.Trim().ToLowerInvariant();
         _settings.TranslateTo = lang.Length is >= 2 and <= 5 ? lang : "";
         TranslateBox.Text = _settings.TranslateTo;
+        _settings.Save();
+    }
+
+    private void LoadRecordingEncoding()
+    {
+        var value = (_settings.RecordingEncoding ?? new()).Normalize();
+        RecCodecBox.SelectedItem = RecCodecBox.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == value.Codec);
+        RecRateBox.SelectedItem = RecRateBox.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == value.RateControl);
+        RecFpsBox.SelectedItem = RecFpsBox.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == value.Framerate.ToString());
+        RecQualitySlider.Value = value.Quality;
+        RecQualitySlider.Label = L.T("Качество");
+        RecQualitySlider.Format = v => $"{v:0}%";
+        RecBitrateSlider.Value = value.BitrateMbps;
+        RecBitrateSlider.Label = L.T("Битрейт");
+        RecBitrateSlider.Format = v => L.F("{0} Мбит/с", (int)v);
+        RecHardwareSwitch.IsChecked = value.HardwareEncoding;
+        RecCursorSwitch.IsChecked = value.CaptureCursor;
+        RecFixedFpsSwitch.IsChecked = value.FixedFramerate;
+        UpdateRecordingEncodingHint();
+    }
+
+    private void UpdateRecordingEncodingHint()
+    {
+        bool quality = (RecRateBox.SelectedItem as ComboBoxItem)?.Tag as string != "cbr";
+        RecQualitySlider.Visibility = quality ? Visibility.Visible : Visibility.Collapsed;
+        RecBitrateSlider.Visibility = quality ? Visibility.Collapsed : Visibility.Visible;
+        RecFpsLabel.Text = RecFixedFpsSwitch.IsChecked == true ? L.T("Частота кадров") : L.T("Максимальная частота кадров");
+        RecEncodingHint.Text = quality
+            ? L.T("Чем выше качество, тем больше файл. Битрейт подбирается автоматически.")
+            : L.T("Битрейт задаёт размер файла: 8 Мбит/с — примерно 60 МБ за минуту без учёта звука.");
+    }
+
+    private void RecordingEncodingValue_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => RecordingEncoding_Changed(sender, e);
+
+    private void RecordingEncodingSelection_Changed(object sender, SelectionChangedEventArgs e) => RecordingEncoding_Changed(sender, e);
+
+    private void RecordingEncoding_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settingsLoading || RecCodecBox == null || RecRateBox == null || RecFpsBox == null ||
+            RecQualitySlider == null || RecBitrateSlider == null || RecHardwareSwitch == null || RecCursorSwitch == null || RecEncodingHint == null || RecFixedFpsSwitch == null || RecFpsLabel == null) return;
+        if (RecCodecBox.SelectedItem is not ComboBoxItem codec || RecRateBox.SelectedItem is not ComboBoxItem rate ||
+            RecFpsBox.SelectedItem is not ComboBoxItem fps) return;
+        _settings.RecordingEncoding = new RecordingEncoding
+        {
+            Codec = (string)codec.Tag,
+            RateControl = (string)rate.Tag,
+            Quality = (int)RecQualitySlider.Value,
+            BitrateMbps = (int)RecBitrateSlider.Value,
+            Framerate = int.Parse((string)fps.Tag),
+            FixedFramerate = RecFixedFpsSwitch.IsChecked == true,
+            HardwareEncoding = RecHardwareSwitch.IsChecked == true,
+            CaptureCursor = RecCursorSwitch.IsChecked == true,
+        }.Normalize();
+        UpdateRecordingEncodingHint();
         _settings.Save();
     }
 

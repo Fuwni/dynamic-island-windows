@@ -3,7 +3,7 @@ using ScreenRecorderLib;
 
 namespace DynamicIsland.Services;
 
-/// <summary>Records the selected monitor to MP4 (H.264) with system sound and/or microphone.</summary>
+/// <summary>Records the selected monitor to MP4 with configurable encoding and audio.</summary>
 public sealed class ScreenRecording
 {
     private Recorder? _recorder;
@@ -26,7 +26,7 @@ public sealed class ScreenRecording
         }
     }
 
-    public void Start(bool systemAudio, bool microphone, string displayDevice = "")
+    public void Start(bool systemAudio, bool microphone, string displayDevice = "", RecordingEncoding? encoding = null)
     {
         if (IsRecording) return;
 
@@ -58,23 +58,13 @@ public sealed class ScreenRecording
         }
         audio.IsAudioEnabled = audio.AudioSources.Count > 0;
 
+        var preferences = (encoding ?? new RecordingEncoding()).Normalize();
         var options = new RecorderOptions
         {
             SourceOptions = sources,
             AudioOptions = audio,
-            VideoEncoderOptions = new VideoEncoderOptions
-            {
-                Framerate = 60,
-                IsFixedFramerate = false,
-                IsHardwareEncodingEnabled = true,
-                Quality = 80,
-                Encoder = new H264VideoEncoder
-                {
-                    BitrateMode = H264BitrateControlMode.Quality,
-                    EncoderProfile = H264Profile.High,
-                },
-            },
-            MouseOptions = new MouseOptions { IsMousePointerEnabled = true },
+            VideoEncoderOptions = preferences.CreateVideoOptions(),
+            MouseOptions = new MouseOptions { IsMousePointerEnabled = preferences.CaptureCursor },
         };
 
         _recorder = Recorder.CreateRecorder(options);

@@ -344,7 +344,7 @@ public partial class MainWindow
         finally { _recordDisplayPicker = null; }
         if (!selected || picker.SelectedDeviceName == null) return;
 
-        try { _recording.Start(_settings.RecordSystemAudio, _settings.RecordMicrophone, picker.SelectedDeviceName); }
+        try { _recording.Start(_settings.RecordSystemAudio, _settings.RecordMicrophone, picker.SelectedDeviceName, _settings.RecordingEncoding); }
         catch (Exception ex)
         {
             Log.Write("recording start failed: " + ex.Message);
