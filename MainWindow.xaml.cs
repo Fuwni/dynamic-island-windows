@@ -98,6 +98,7 @@ public partial class MainWindow : Window
         _collapseDelay.Tick += (_, _) => { _collapseDelay.Stop(); TryCollapse(); };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); if (_mode == Mode.Toast && !Island.IsMouseOver) SetMode(Mode.Compact); };
         _watch.Tick += (_, _) => Measure("fullscreen watch", WatchFullscreen);
+        _watch.Tick += (_, _) => { TraceInputState(); EnsureContentInput(); };
 
         SourceInitialized += (_, _) => OnSourceInitialized();
         Deactivated += (_, _) =>
@@ -4061,6 +4062,8 @@ public partial class MainWindow : Window
         // from under the cursor before the mouse is released, and the click would be lost. Squeeze only
         // the folded pill, and never when a button was pressed.
         bool interactive = IsInteractive(e.OriginalSource as DependencyObject);
+        if (_mode == Mode.Expanded)
+            Log.Write($"input: press, source={e.OriginalSource?.GetType().Name}, interactive={interactive}");
         if (_dragging) CancelIslandPress();
         _pressed = false; // A previous press may have ended outside the window.
         _collapseDelay.Stop();
