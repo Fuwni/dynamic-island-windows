@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using DynamicIsland.Services;
 
 namespace DynamicIsland;
@@ -45,23 +44,4 @@ public partial class MainWindow
         Walk(root);
     }
 
-    private static readonly string[] SwellStyles = ["Pill", "AccentPill", "GhostPill", "TintPill", "DangerPill", "WideAction", "RoundAction", "ActionTile", "ToolChip"];
-
-    /// <summary>Pill buttons of the island: a little swell while pressed (not the round icon buttons, they have their own press).</summary>
-    private void SwellPill(FrameworkElement b, bool down)
-    {
-        if (Motion.Reduced || !ReferenceEquals(Window.GetWindow(b), this) || b.Style == null) return;
-        if (!SwellStyles.Any(n => ReferenceEquals(TryFindResource(n), b.Style))) return;
-        if (b.RenderTransform is not ScaleTransform st)
-        {
-            if (b.RenderTransform != null && !b.RenderTransform.Value.IsIdentity) return;
-            st = new ScaleTransform(1, 1);
-            b.RenderTransform = st; b.RenderTransformOrigin = new Point(0.5, 0.5);
-        }
-        double to = down ? 1.05 : 1;
-        if (!down && st.ScaleX == 1) return;
-        var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(down ? 150 : 320)) { EasingFunction = new BackEase { Amplitude = 0.45, EasingMode = EasingMode.EaseOut } };
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, a);
-    }
 }

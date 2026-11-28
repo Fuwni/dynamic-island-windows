@@ -71,12 +71,12 @@ public partial class MainWindow : Window
         Services.Loc.TranslateTree(this);
         if (ContextMenu != null) Services.Loc.TranslateTree(ContextMenu);
         TitleCaseCaptions(this);
-        // pill buttons on the island are interactive glass: pressed, they swell a little
-        foreach (var ev in new[] { PreviewMouseLeftButtonDownEvent, PreviewMouseLeftButtonUpEvent, MouseLeaveEvent })
+        Island.LostMouseCapture += (_, e) =>
         {
-            bool down = ev == PreviewMouseLeftButtonDownEvent;
-            EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.ButtonBase), ev, new RoutedEventHandler((s, _) => SwellPill((FrameworkElement)s, down)));
-        }
+            // Child controls capture the mouse too; only cancel an island drag.
+            if (!ReferenceEquals(e.OriginalSource, Island) || !_dragging) return;
+            CancelIslandPress();
+        };
         // every context menu of the island (right click, voices, apps, themes): above the island while it is open
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) =>
         {
@@ -3920,7 +3920,7 @@ public partial class MainWindow : Window
     {
         Release();
         _expandDelay.Stop();
-        if (!_dragging) Unsquish(0);
+        if (!_dragging) { _pressed = false; Unsquish(0); }
         if (_mode is Mode.Expanded && !CursorOnIsland()) _collapseDelay.Start();
         if (_mode is Mode.Drop && _dropped.Length > 0) _collapseDelay.Start();
         if (_mode == Mode.Toast && !_toastTimer.IsEnabled) _toastTimer.Start();
@@ -4019,11 +4019,24 @@ public partial class MainWindow : Window
         return new Point(p.X / Dpi, p.Y / Dpi);
     }
 
+    private void CancelIslandPress()
+    {
+        _pressed = _dragging = false;
+        if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
+        _px.Stiffness = _py.Stiffness = 560;
+        _px.Damping = _py.Damping = 38;
+        _skew.Target = 0;
+        Release();
+        Unsquish(0);
+    }
+
     private static bool IsInteractive(DependencyObject? d)
     {
         while (d != null)
         {
-            if (d is ButtonBase or TextBoxBase or Slider or ScrollBar or InkCanvas) return true;
+            if (d is ButtonBase or TextBoxBase or RangeBase or ScrollViewer or Selector or PasswordBox or Thumb or InkCanvas) return true;
+            // Cards, app icons and custom controls use mouse handlers rather than ButtonBase.
+            if (d is FrameworkElement { Cursor: var cursor } && cursor == Cursors.Hand) return true;
             if (d is FrameworkElement fe && fe.Name is "ChatHost" or "MusicWebHost" or "MusicResults" or "ShelfList" or "CommandResults") return true;
             d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
@@ -4048,6 +4061,9 @@ public partial class MainWindow : Window
         // from under the cursor before the mouse is released, and the click would be lost. Squeeze only
         // the folded pill, and never when a button was pressed.
         bool interactive = IsInteractive(e.OriginalSource as DependencyObject);
+        if (_dragging) CancelIslandPress();
+        _pressed = false; // A previous press may have ended outside the window.
+        _collapseDelay.Stop();
         if (!interactive && _mode == Mode.Compact)
         {
             Squish(1 - 0.045 * LiquidK);
@@ -4071,7 +4087,12 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (!_pressed || e.LeftButton != MouseButtonState.Pressed) return;
+        if (!_pressed) return;
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            CancelIslandPress();
+            return;
+        }
         if (_settings.LockPosition) return;   // pinned in place: no dragging, no swipe-away
         var c = CursorDip();
         var d = c - _pressCursor;
@@ -4112,11 +4133,8 @@ public partial class MainWindow : Window
     private void Island_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         Release();
-        if (!_pressed)
-        {
-            Unsquish(1.6);
-            return;
-        }
+        // A control owns this gesture. Do not bounce its hit area before its MouseUp runs.
+        if (!_pressed) return;
         _pressed = false;
 
         if (_dragging)
