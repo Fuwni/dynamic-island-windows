@@ -153,6 +153,23 @@ public sealed class MediaService
         }
     }
 
+    private int _polling;
+
+    /// <summary>
+    /// <see cref="PollLegacy"/> away from the island's thread: asking Windows for its sessions (and the players for
+    /// their state) took up to 20 ms, a frame or more of the island's every two seconds.
+    /// </summary>
+    public void PollInBackground()
+    {
+        if (Interlocked.Exchange(ref _polling, 1) == 1) return;
+        Task.Run(() =>
+        {
+            try { PollLegacy(); }
+            catch (Exception e) { Log.Error("media: poll", e); }
+            finally { Volatile.Write(ref _polling, 0); }
+        });
+    }
+
     /// <summary>Windows gave us its media sessions (false: the media API is not available on this system).</summary>
     public bool Ready => _manager != null;
 

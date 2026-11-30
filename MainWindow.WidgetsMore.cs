@@ -590,10 +590,11 @@ public partial class MainWindow
         @"C:\Windows\System32\control.exe", @"C:\Windows\System32\charmap.exe", @"C:\Windows\regedit.exe", @"C:\Windows\System32\mstsc.exe",
     ];
 
-    private Action LauncherWidget(Grid body, int max)
+    /// <summary>cols: so many to a row, evenly (0: as many as fit, the opened widget).</summary>
+    private Action LauncherWidget(Grid body, int max, int cols = 0)
     {
         bool big = max > 8;
-        var wrap = new WrapPanel();
+        Panel wrap = cols > 0 ? new System.Windows.Controls.Primitives.UniformGrid { Columns = cols, VerticalAlignment = VerticalAlignment.Top } : new WrapPanel();
         var empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
         var hint = W(L.T("Добавьте приложения в док острова — они появятся здесь"), 13, null, Dim); hint.TextWrapping = TextWrapping.Wrap;
         var open = Pill(L.T("Открыть док"), () => OpenTab(TabHome), null, double.NaN, 28); open.Padding = new Thickness(12, 0, 12, 0); open.HorizontalAlignment = HorizontalAlignment.Left; open.Margin = new Thickness(0, 10, 0, 0);
@@ -615,14 +616,14 @@ public partial class MainWindow
                 var p = path;
                 var img = new Image { Width = big ? 40 : 36, Height = big ? 40 : 36, Source = ShellIcons.Get(p, 64) };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                var tile = new StackPanel { Width = big ? 70 : 76.5, Margin = new Thickness(0, 0, 0, big ? 10 : 6) };
+                var tile = new StackPanel { Width = cols > 0 ? double.NaN : big ? 70 : 76.5, Margin = new Thickness(0, 0, 0, big ? 10 : 6) };
                 var plate = new Border { Width = big ? 58 : 56, Height = big ? 58 : 56, CornerRadius = new CornerRadius(15), Child = img, Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center };
                 plate.SetResourceReference(Border.BackgroundProperty, "WFill");
                 tile.Children.Add(plate);
                 string name = AppIndex.IsStoreApp(p) ? p : System.IO.Path.GetFileNameWithoutExtension(p);
                 if (big) { var n = W(name, 11, null, Dim); n.HorizontalAlignment = HorizontalAlignment.Center; n.Margin = new Thickness(0, 4, 0, 0); n.MaxWidth = 66; tile.Children.Add(n); }
                 tile.ToolTip = name;
-                var press = WKey(tile, Brushes.Transparent, null, () => AppIndex.Launch(p), tile.Width, big ? 80 : 60, 15);
+                var press = WKey(tile, Brushes.Transparent, null, () => AppIndex.Launch(p), double.IsNaN(tile.Width) ? 64 : tile.Width, big ? 80 : 60, 15);
                 press.Margin = new Thickness(0);
                 wrap.Children.Add(press);
             }

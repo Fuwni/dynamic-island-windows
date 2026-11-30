@@ -19,7 +19,12 @@ public partial class MainWindow : Window
 
     /// <summary>Floating pill keeps a small gap; docked it grows straight out of the screen edge.</summary>
     // a garland's upper lights need room above the floating pill, or the window's edge would cut them
-    private double IslandTopMargin => _edge == Edge.Free ? (GarlandKind.Length == 0 ? 8 : 20) : 0;
+    /// <summary>
+    /// Room above the island in its window. Flush with the top edge: none. Anywhere else, room for the New Year's
+    /// garland (its upper lights) and the snow settling on its top, in the taskbar and on the other edges too (with
+    /// none there, the window's edge cut them off); floating without them, a little for the glow.
+    /// </summary>
+    private double IslandTopMargin => TopNotch ? 0 : GarlandKind.Length > 0 || SnowOn ? 20 : _edge == Edge.Free ? 8 : 0;
     private const double CompactHeight = 36;
 
     private readonly Settings _settings = Settings.Current;
@@ -2957,12 +2962,17 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (action == "edgeshot") { await RunEdgeShotsAsync(args[r + 2]); return; }
+                if (action == "smoothbench") { await RunSmoothBenchAsync(args.ElementAtOrDefault(r + 2) ?? "clear"); return; }
+                if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
+                if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
+                if (action == "widgetglasstest") { await RunWidgetGlassTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
+                if (action == "widgetshapes") { await RunWidgetShapesTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "musicwidgettest") { await RunMusicWidgetTestAsync(); return; }
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
                 if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
-                if (action == "edgetest") { await RunEdgeTestAsync(); return; }
+                if (action == "edgetest") { await RunEdgeTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "glassbench")   // test (2.1): what the glass costs and how often its picture changes: glassbench liquid|plain [mag]
                 {
                     Settings.ReadOnly = true;
@@ -3946,10 +3956,9 @@ public partial class MainWindow : Window
         double slide = index > _tabIndex ? 26 : index < _tabIndex ? -26 : 0;
         _tabIndex = Math.Max(0, index);
 
-        foreach (var page in AllPages)
-            page.Visibility = Visibility.Collapsed;
-
-        Reveal(CurrentPage, 0.98, slide, 0);
+        var next = CurrentPage;
+        SwapPages(next, slide);   // the page that was on screen slips away while the new one comes in
+        Reveal(next, 0.98, slide, 0);
         UpdatePageDots();
         if (_mode == Mode.Expanded)
         {
@@ -4021,7 +4030,8 @@ public partial class MainWindow : Window
     {
         while (d != null)
         {
-            if (d is ButtonBase or TextBoxBase or Slider or ScrollBar or InkCanvas) return true;
+            // (RangeBase: sliders of every kind, the settings' scrubbers too, which once dragged the whole island)
+            if (d is ButtonBase or TextBoxBase or PasswordBox or RangeBase and not ProgressBar or InkCanvas or Views.EqView) return true;
             if (d is FrameworkElement fe && fe.Name is "ChatHost" or "MusicWebHost" or "MusicResults" or "ShelfList" or "CommandResults") return true;
             d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
@@ -4038,7 +4048,8 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // every touch makes a wave
+        // every touch: a soft light under the cursor (and a wave, in liquid glass)
+        SpawnPressLight(e.GetPosition(RippleLayer));
         SpawnRipple(e.GetPosition(RippleLayer));
         Kick(1.4);
 
@@ -4048,6 +4059,7 @@ public partial class MainWindow : Window
         bool interactive = IsInteractive(e.OriginalSource as DependencyObject);
         if (!interactive && _mode == Mode.Compact)
         {
+            LeanPressAt(e.GetPosition(Island));   // it gives way where it was pressed
             Squish(1 - 0.045 * LiquidK);
             if (!Services.Motion.Reduced) { _press.Target = 96; StartRendering(); }
         }
@@ -4075,6 +4087,8 @@ public partial class MainWindow : Window
         var d = c - _pressCursor;
         if (!_dragging)
         {
+            // something inside took the mouse (a slider, a band of the equaliser, a chip being moved): it is theirs
+            if (Mouse.Captured is UIElement held && !ReferenceEquals(held, Island) && !ReferenceEquals(held, this)) { _pressed = false; return; }
             if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
             _dragging = true;
             OnDragStarted();
@@ -4287,6 +4301,7 @@ public partial class MainWindow : Window
 
     private void WatchFullscreen()
     {
+        if (Morphing) return;   // the next look, 0.6 s on, is soon enough: no frame is lost to it
         // remember where the user was typing, so clipboard items can be pasted back there
         var fg = Native.GetForegroundWindow();
         if (fg != IntPtr.Zero && fg != _hwnd && !OwnsWindow(fg)) _lastExternalWindow = fg;
@@ -4360,10 +4375,12 @@ public partial class MainWindow : Window
         Measure("brightness", WatchBrightness);
         Measure("lyrics line", UpdateLyricLine);
         UpdateLive();
-        if (_tickCount % 4 == 0)
+        if (_tickCount % 8 == 0) _media.PollInBackground();
+        if (_tickCount % 4 == 0) _slowDue = true;
+        if (_slowDue && !Morphing)
         {
+            _slowDue = false;
             Measure("slow tick", SlowTick);
-            if (_tickCount % 8 == 0) _media.PollLegacy();
             if (_mode == Mode.Expanded && TabMusic.IsChecked == true && !VolumeSlider.IsMouseCaptureWithin) RefreshVolume();
         }
     }
@@ -4560,7 +4577,7 @@ public partial class MainWindow : Window
     private void ApplyThemeLocal()
     {
         bool liquid = GlassScene;
-        IslandShadow.Opacity = _settings.DarkTheme && !liquid ? 0.38 : 0.18;
+        IslandShadow.Opacity = ShadowOpacity;
         IslandShadow.BlurRadius = liquid ? 24 : 34;
         IslandShadow.ShadowDepth = liquid ? 8 : 6;
     }

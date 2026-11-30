@@ -163,7 +163,7 @@ public partial class MainWindow
         if (!_settings.Reactive || IslandShadow is not DropShadowEffect fx) return;
         var dur = TimeSpan.FromMilliseconds(1300);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        fx.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(color, Colors.Black, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
+        fx.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(color, _shadowRest, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(1, fx.Opacity, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(52, fx.BlurRadius, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.ShadowDepthProperty, new DoubleAnimation(0, fx.ShadowDepth, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
@@ -283,6 +283,7 @@ public partial class MainWindow
         IslandScale.ScaleX = _sx.Value * _press.Value / 100;
         IslandScale.ScaleY = _sy.Value * _press.Value / 100;
         IslandSkew.AngleX = _skew.Value;
+        SettleLean();
 
         if (_posActive)
         {
@@ -560,8 +561,9 @@ public partial class MainWindow
 
         var begin = TimeSpan.FromMilliseconds(delayMs);
         bool hop = _settings.Bouncy;
-        var spring = new SpringEase { DampingRatio = Liquid ? 0.68 : hop ? 0.7 : 0.86 };
-        var move = TimeSpan.FromMilliseconds((Liquid ? 520 : hop ? 500 : 420) * (_settings.FastAnimations ? 0.65 : 1));
+        // the island's own spring: the content arrives and bounces together with the outline (Fast / Calm alike)
+        var spring = IslandEase();
+        var move = spring.Duration;
         st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(fromScale, 1, move) { BeginTime = begin, EasingFunction = spring });
         st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(fromScale, 1, move) { BeginTime = begin, EasingFunction = spring });
         if (slideX != 0)
@@ -575,10 +577,11 @@ public partial class MainWindow
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
 
-        // content comes into focus: soft first, sharp only at rest
-        var blur = new BlurEffect { Radius = 18, RenderingBias = RenderingBias.Performance };
+        // content comes into focus: a light blur first, sharp at rest (light: a big blur over a page costs frames)
+        if (Lite) { el.Effect = null; return; }
+        var blur = new BlurEffect { Radius = 8, RenderingBias = RenderingBias.Performance };
         el.Effect = blur;
-        var unblur = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(380))
+        var unblur = new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(300))
         {
             BeginTime = begin,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
@@ -629,7 +632,8 @@ public partial class MainWindow
         var st = MorphScale(el);
         var begin = TimeSpan.FromMilliseconds(90);
         el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase });
-        var grow = new DoubleAnimation(0.9, 1, TimeSpan.FromMilliseconds(600)) { BeginTime = begin, EasingFunction = ContentEase };
+        var spring = IslandEase();   // on the island's own spring: it grows in with the outline
+        var grow = new DoubleAnimation(0.9, 1, spring.Duration) { BeginTime = begin, EasingFunction = spring };
         st.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
         st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
         if (Lite) { el.Effect = null; return; }

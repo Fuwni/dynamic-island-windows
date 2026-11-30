@@ -352,6 +352,15 @@ public sealed class Settings
     public Dictionary<string, string> WidgetSizeOf { get; set; } = [];
     public Dictionary<string, string> WidgetAccentOf { get; set; } = [];
     public Dictionary<string, double> WidgetGlassOf { get; set; } = [];
+    /// <summary>Per widget, its own look: a picture behind it (path), its corner radius (DIP), its text's size (0.8..1.3) and font, a glowing edge (hex).</summary>
+    public Dictionary<string, string> WidgetPictureOf { get; set; } = [];
+    public Dictionary<string, double> WidgetRadiusOf { get; set; } = [];
+    public Dictionary<string, double> WidgetTextOf { get; set; } = [];
+    public Dictionary<string, string> WidgetFontOf { get; set; } = [];
+    public Dictionary<string, string> WidgetEdgeOf { get; set; } = [];
+    /// <summary>The folder widget: what is in it (apps, shortcuts, files, folders) and its name ("" = "Folder").</summary>
+    public List<string> FolderApps { get; set; } = [];
+    public string FolderName { get; set; } = "";
     public bool WidgetTipShown { get; set; }
     /// <summary>The glass of the widgets: how much the rim bends the picture (0..1) and how soft the blur is (px).</summary>
     public double GlassRefraction { get; set; } = 0.6;

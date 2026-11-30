@@ -987,7 +987,10 @@
             </StackPanel>
 
             <!-- ======== WIDGETS (built in code: MainWindow.WidgetsPage.cs) ======== -->
-            <StackPanel x:Name="WidgetsPage" Width="600" Visibility="Collapsed"/>
+            <!-- as tall as Settings at most, scrolled with the wheel: all of it once made the island taller than the screen -->
+            <ScrollViewer x:Name="WidgetsPage" Width="600" MaxHeight="430" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed">
+              <StackPanel x:Name="WidgetsList"/>
+            </ScrollViewer>
 
             <!-- ======== SETTINGS: sidebar + one section at a time ======== -->
             <Grid x:Name="SettingsPage" Width="660" Height="430" Visibility="Collapsed">

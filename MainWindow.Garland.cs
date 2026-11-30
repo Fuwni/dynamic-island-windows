@@ -21,6 +21,7 @@ public partial class MainWindow
         var kind = Array.IndexOf(Views.GarlandView.Kinds, GarlandKind) >= 0 ? GarlandKind : "";
         Garland.Kind = kind;
         Garland.Docked = TopNotch;
+        Garland.NoStrands = _edge == Edge.Bottom;   // in a taskbar along the bottom (or at the bottom edge) they would hang off the screen
         Garland.Still = Lite;
         Garland.Visibility = kind.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (Math.Abs(Island.Margin.Top - IslandTopMargin) > 0.1) ApplyDock(animate: false);   // room above for its upper lights
@@ -39,6 +40,7 @@ public partial class MainWindow
     private void GarlandTick()
     {
         if (Garland.Kind.Length == 0) { _garlandTimer.Stop(); return; }
+        if (Morphing) return;   // frames go to the island while it moves; the lights twinkle on after
         var now = DateTime.UtcNow;
         double dt = Math.Min((now - _garlandLast).TotalSeconds, 0.2);
         _garlandLast = now;

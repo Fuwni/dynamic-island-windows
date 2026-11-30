@@ -32,7 +32,7 @@ public partial class MainWindow
 
     /// <summary>The garland that shows now: the chosen one (fairy lights by default) while the mood is on, else none.</summary>
     // (not on a side or in the taskbar: no room round the column, and its strands would hang over the taskbar's buttons)
-    private string GarlandKind => NewYearOn && !Vertical && !_inBar ? _settings.Garland ?? "lights" : "";
+    private string GarlandKind => NewYearOn && !Vertical ? _settings.Garland ?? "lights" : "";   // in the taskbar too
 
     private void ApplyNewYear()
     {
@@ -65,6 +65,7 @@ public partial class MainWindow
         if (!SnowOn) SnowLayer.Clear();
         SnowLayer.Visibility = _newYearOn && (_settings.NewYearSnow || _settings.NewYearFrost) ? Visibility.Visible : Visibility.Collapsed;
         if (!SnowfallOn) CloseSnowfall();
+        if (IsLoaded && Math.Abs(Island.Margin.Top - IslandTopMargin) > 0.1) ApplyDock(animate: false);   // room above for the drift
         if (_snowTimer.Tag == null)
         {
             _snowTimer.Tag = true;

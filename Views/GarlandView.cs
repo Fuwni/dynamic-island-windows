@@ -34,6 +34,14 @@ public sealed class GarlandView : FrameworkElement
 
     public bool Docked { get; set; }
 
+    /// <summary>No room below the pill (in a taskbar along the bottom, or at the bottom edge): no strands hanging from it.</summary>
+    public bool NoStrands
+    {
+        get => _noStrands;
+        set { if (_noStrands == value) return; _noStrands = value; _builtFor = default; InvalidateVisual(); }
+    }
+    private bool _noStrands;
+
     /// <summary>Light graphics: the lights shine steadily.</summary>
     public bool Still { get; set; }
 
@@ -145,7 +153,7 @@ public sealed class GarlandView : FrameworkElement
         }
         // strands hanging from the bottom, each ending in a light (some with one more on the way)
         double y0 = pill.Bottom + 2;
-        for (double x = pill.Left + pill.Height * 0.6; x < pill.Right - pill.Height * 0.5; x += 34 + rnd.NextDouble() * 18)
+        for (double x = pill.Left + pill.Height * 0.6; !NoStrands && x < pill.Right - pill.Height * 0.5; x += 34 + rnd.NextDouble() * 18)
         {
             double len = 14 + rnd.NextDouble() * 30;
             var geo = new StreamGeometry();
@@ -242,22 +250,6 @@ public sealed class GarlandView : FrameworkElement
 
     // ---------------------------------------------------------------- drawing
 
-    private static readonly Dictionary<Color, Brush> Glows = [];
-
-    private static Brush Glow(Color c)
-    {
-        if (Glows.TryGetValue(c, out var b)) return b;
-        var g = new RadialGradientBrush(new GradientStopCollection
-        {
-            new(Color.FromArgb(0xB0, c.R, c.G, c.B), 0),
-            new(Color.FromArgb(0x40, c.R, c.G, c.B), 0.45),
-            new(Color.FromArgb(0x00, c.R, c.G, c.B), 1),
-        });
-        g.Freeze();
-        Glows[c] = g;
-        return g;
-    }
-
     private static Brush Solid(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     private static readonly Brush Socket = Solid(Color.FromRgb(0x2A, 0x26, 0x22));
@@ -277,15 +269,20 @@ public sealed class GarlandView : FrameworkElement
                 case "bulbs": DrawBulb(dc, l, b); break;
                 case "stars": DrawStar(dc, l, b); break;
                 default:
-                    dc.PushOpacity(b);
-                    dc.DrawEllipse(Glow(l.Color), null, l.At, l.Size * 4.2, l.Size * 4.2);
-                    dc.Pop();
+                    GlowAt(dc, l.Color, b, l.At, l.Size * 4.2);
                     dc.DrawEllipse(Socket, null, l.At - l.Out * (l.Size * 0.9), l.Size * 0.55, l.Size * 0.55);
                     dc.DrawEllipse(Core, null, l.At, l.Size * (0.75 + 0.25 * b), l.Size * (0.75 + 0.25 * b));
                     break;
             }
         }
     }
+
+    /// <summary>
+    /// A light's glow, as a ready-made picture with its strength built in (an ellipse with a radial gradient under
+    /// an opacity layer for each light cost the island a third of its frames while it was pressed).
+    /// </summary>
+    private static void GlowAt(DrawingContext dc, Color c, double strength, Point at, double r) =>
+        dc.DrawImage(Sprites.Glow(c, strength), new Rect(at.X - r, at.Y - r, r * 2, r * 2));
 
     private static readonly Geometry BulbShape = MakeDrop();
 
@@ -301,9 +298,7 @@ public sealed class GarlandView : FrameworkElement
     {
         double angle = Math.Atan2(l.Out.Y, l.Out.X) * 180 / Math.PI - 90;
         var tip = l.At + l.Out * 8;
-        dc.PushOpacity(0.35 + 0.65 * b);
-        dc.DrawEllipse(Glow(l.Color), null, tip, 15, 15);
-        dc.Pop();
+        GlowAt(dc, l.Color, 0.35 + 0.65 * b, tip, 15);
         dc.PushTransform(new TranslateTransform(l.At.X, l.At.Y));
         dc.PushTransform(new RotateTransform(angle));
         var c = l.Color;
@@ -335,9 +330,7 @@ public sealed class GarlandView : FrameworkElement
 
     private static void DrawStar(DrawingContext dc, Light l, double b)
     {
-        dc.PushOpacity(0.4 + 0.6 * b);
-        dc.DrawEllipse(Glow(l.Color), null, l.At, l.Size * 2.8, l.Size * 2.8);
-        dc.Pop();
+        GlowAt(dc, l.Color, 0.4 + 0.6 * b, l.At, l.Size * 2.8);
         dc.PushTransform(new TranslateTransform(l.At.X, l.At.Y));
         dc.PushTransform(new RotateTransform(Math.Atan2(l.Out.Y, l.Out.X) * 180 / Math.PI + 90));
         var c = l.Color;

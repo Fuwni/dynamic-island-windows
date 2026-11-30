@@ -105,6 +105,7 @@ public partial class MainWindow
         }
 
         ArtRecord.SetPlaying(playing);
+        TintShadow(playing ? _albumColor : null);   // the shadow glows in the cover's colour while it plays
         TrackTitle.Playing = playing;
         MusicBars.SetPlaying(playing);
         PlayPauseButton.Content = HomePlay.Content = BarPlay.Content = playing ? "" : "";

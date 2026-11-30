@@ -2,6 +2,38 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.3.0 beta 1 — 2026-11-30
+
+A test version for beta testers: the New Year update and widgets of every size. Something may still be rough — please say what you notice.
+
+- **Snow.** It falls on the desktop (under your windows, only where the desktop shows) and settles on the island: when the island grows wider the snow spreads out, when it gets narrower the snow falls off its edges, shake the island and it all slides off. Two switches: snowfall on the desktop, snow on the island. Frost grows into the folded pill's ends in the cold.
+- **A garland** around the folded island (lights, tinsel, bulbs or stars), in the taskbar too.
+- **Santa hats** on every pet, right on its head, and three new pets: Ded Moroz, his reindeer and an elf.
+- **New season scenes**: sakura in spring, a sunset over the sea in summer, maple leaves in autumn, the northern lights in winter.
+- **Every widget in six sizes**: 1×1, 2×1, 1×2, 2×2, 3×2 and 2×3. Lists show more in a bigger card, simple widgets are drawn larger; month and world clock have their own small layouts.
+- **Resizing is animated**: the card springs to its new size while the content changes over; dragged by its corner, the widget takes each size as you reach it and stretches a little after your hand.
+- **Folder widget**: drop your apps, shortcuts, files or folders on it; a click opens them, right click takes one out. Small, it is a 2×2 of icons like a folder on a phone.
+- **Your own look for each widget**: a picture behind it, how round its corners are, the size and the font of its text, and a glowing edge in a colour.
+- **Widget glass over a live wallpaper** (Wallpaper Engine) shows the real wallpaper behind it, refreshed every few seconds, tinted like the island.
+- **The island moves more smoothly**: snow and garland are drawn much lighter, decorations and widgets wait while the island opens or folds, and checking the music no longer holds the island.
+- **Touches**: switching tabs, the old page slips away as the new one comes in; while music plays the island's shadow glows in the cover's colour; a press gives way right under the cursor; the content moves on the island's own spring.
+- **Fixes**: the music widget keeps a paused song and follows the player that plays; the Widgets tab fits on the screen and scrolls; sliders in Settings no longer drag the whole island; the mouse wheel no longer switches the island's tabs.
+
+### По-русски
+
+- **Снег.** Падает на рабочий стол (под окнами, только там, где виден стол) и оседает на острове: остров стал шире — снег рассыпается по новому месту, уже — падает с краёв, встряхните остров — всё осыплется. Два переключателя: снегопад на рабочем столе и снег на острове. В мороз края свёрнутого острова покрываются инеем.
+- **Гирлянда** вокруг свёрнутого острова (огоньки, мишура, лампочки или звёзды), и на панели задач тоже.
+- **Новогодние шапочки** у всех питомцев, прямо на голове, и три новых питомца: Дед Мороз, его олень и эльф.
+- **Новые сцены времён года**: сакура весной, закат над морем летом, кленовые листья осенью, северное сияние зимой.
+- **Любой виджет в шести размерах**: 1×1, 2×1, 1×2, 2×2, 3×2 и 2×3. Списки в большой карточке показывают больше, простые виджеты рисуются крупнее; у месяца и мирового времени свои маленькие варианты.
+- **Смена размера с анимацией**: карточка на пружине перетекает в новый размер, а содержимое плавно сменяется; если тянуть за уголок, виджет принимает каждый размер, как только до него дотянулись, и чуть тянется за рукой.
+- **Виджет «Папка»**: перетащите на него свои приложения, ярлыки, файлы или папки; клик открывает, правый клик убирает. Маленький — сетка 2×2 значков, как папка на телефоне.
+- **Свой вид у каждого виджета**: картинка фоном, скругление углов, размер и шрифт текста, свечение края любого цвета.
+- **Стекло виджетов на живых обоях** (Wallpaper Engine) показывает настоящие обои за ними, обновляясь раз в несколько секунд, с оттенком как у острова.
+- **Остров движется плавнее**: снег и гирлянда рисуются намного легче, украшения и виджеты ждут, пока остров раскрывается или сворачивается, а проверка музыки больше не задерживает остров.
+- **Мелочи**: при переключении вкладок старая страница уплывает, пока появляется новая; пока играет музыка, тень острова светится цветом обложки; нажатие проминает остров прямо под курсором; содержимое движется на той же пружине, что и сам остров.
+- **Исправления**: виджет музыки не теряет песню на паузе и следует за плеером, который играет; вкладка «Виджеты» помещается на экран и листается; ползунки в настройках больше не тянут весь остров; колесо мыши больше не листает вкладки острова.
+
 ## 2.2.0 — 2026-11-26
 
 - **The island never goes past the screen's edge.** Pushed against a side (or low on the screen), it used to open partly off the screen. Now it opens inward and goes back to its place when it folds; the place you chose never moves. Dragged, it gives way softly at the edge instead of sliding off.

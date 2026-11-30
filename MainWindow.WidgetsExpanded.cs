@@ -29,6 +29,8 @@ public partial class MainWindow
         "worldclock" => WorldClockBig(body),
         "photos" => PhotosWidget(body, wash, big: true),
         "launcher" => LauncherWidget(body, 30),
+        "calc" => CalcWidget(body),
+        "folder" => FolderWidget(body, WidgetSize.Grand, open: true),
         "countdown" => CountdownEditor(body, wash),
         _ => BuildWidget(id, body, wash),
     };

@@ -79,6 +79,7 @@ public partial class MainWindow
     private void ApplyGlass()
     {
         UpdateGlassFill();
+        SyncWidgetTint();   // the widgets' live glass takes the island's tint
         ApplyCaptureExclusion();
         FrostHost.Visibility = IslandGlass ? Visibility.Visible : Visibility.Collapsed;
         if (IslandGlass) CaptureFrost();

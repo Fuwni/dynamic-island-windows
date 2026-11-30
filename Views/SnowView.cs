@@ -238,8 +238,8 @@ public sealed class SnowView : FrameworkElement
     private static readonly Brush DriftFill = Frozen(new LinearGradientBrush(
         [new GradientStop(Color.FromRgb(0xFF, 0xFF, 0xFF), 0), new GradientStop(Color.FromRgb(0xEE, 0xF4, 0xFF), 0.55), new GradientStop(Color.FromRgb(0xC9, 0xD9, 0xF0), 1)], 90));
     private static readonly Pen DriftRim = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x50, 0xB8, 0xCC, 0xE8)), 0.6));
-    private static readonly Brush LooseBrush = Frozen(new RadialGradientBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x00, 0xF0, 0xF6, 0xFF)));
-    private static readonly Brush Sparkle = Frozen(new SolidColorBrush(Colors.White));
+    private static readonly System.Windows.Media.Imaging.BitmapSource[] LooseDots = Sprites.Dots(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x00, 0xF0, 0xF6, 0xFF));
+    private static readonly Brush[] Glint = Enumerable.Range(0, 9).Select(i => (Brush)Frozen(new SolidColorBrush(Color.FromArgb((byte)(0xFF * i / 8), 0xFF, 0xFF, 0xFF)))).ToArray();
     private static T Frozen<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
     protected override void OnRender(DrawingContext dc)
@@ -277,16 +277,15 @@ public sealed class SnowView : FrameworkElement
                 double tw = Math.Sin(_t * 1.7 + i * 0.9);
                 if (tw < 0.55 || _drift[i] < 2) continue;
                 double x = pill.Left + i, y = Top(pill, x) - _drift[i] + 1.2;
-                dc.PushOpacity((tw - 0.55) / 0.45);
-                dc.DrawEllipse(Sparkle, null, new Point(x, y), 0.8, 0.8);
-                dc.Pop();
+                dc.DrawEllipse(Glint[(int)Math.Round(Math.Clamp((tw - 0.55) / 0.45, 0, 1) * 8)], null, new Point(x, y), 0.8, 0.8);
             }
         }
+        // each flake a small ready-made picture (as ellipses with a radial gradient, some seventy of them took the
+        // island from 60 to 40 frames a second while it opened and folded)
         foreach (var f in _flakes)
         {
-            dc.PushOpacity(Math.Clamp(f.Alpha, 0, 1));
-            dc.DrawEllipse(LooseBrush, null, new Point(f.X, f.Y), f.Size * 1.9, f.Size * 1.9);
-            dc.Pop();
+            double r = f.Size * 1.9;
+            dc.DrawImage(LooseDots[(int)Math.Round(Math.Clamp(f.Alpha, 0, 1) * (Sprites.Levels - 1))], new Rect(f.X - r, f.Y - r, r * 2, r * 2));
         }
     }
 

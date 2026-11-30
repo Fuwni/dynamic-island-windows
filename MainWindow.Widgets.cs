@@ -25,7 +25,8 @@ namespace DynamicIsland;
 /// </summary>
 public partial class MainWindow
 {
-    private enum WidgetSize { Small, Medium, Large }
+    /// <summary>Small 1×1, Medium 2×1 across, Large 2×2; Tall 1×2, Wide 3×2 across, Grand 2×3 tall (in small widgets).</summary>
+    private enum WidgetSize { Small, Medium, Large, Tall, Wide, Grand }
 
     private sealed record WidgetKind(string Id, string Name, string About, WidgetSize Size, string Group, string Icon, bool Expands = true);
 
@@ -36,6 +37,9 @@ public partial class MainWindow
     {
         WidgetSize.Small => (SmallSide, SmallSide),
         WidgetSize.Medium => (SmallSide * 2 + Gap, SmallSide),
+        WidgetSize.Tall => (SmallSide, SmallSide * 2 + Gap),
+        WidgetSize.Wide => (SmallSide * 3 + Gap * 2, SmallSide * 2 + Gap),
+        WidgetSize.Grand => (SmallSide * 2 + Gap, SmallSide * 3 + Gap * 2),
         _ => (SmallSide * 2 + Gap, SmallSide * 2 + Gap),
     };
 
@@ -63,6 +67,7 @@ public partial class MainWindow
         new("calc", L.T("Калькулятор"), L.T("Настоящий калькулятор прямо на столе"), WidgetSize.Large, GTools, "", Expands: false),
         new("volume", L.T("Громкость"), L.T("Ведите по карточке вверх и вниз"), WidgetSize.Small, GTools, "", Expands: false),
         new("launcher", L.T("Приложения"), L.T("Ваши приложения из дока острова"), WidgetSize.Medium, GTools, ""),
+        new("folder", L.T("Папка"), L.T("Свои приложения и ярлыки: перетащите их сюда"), WidgetSize.Small, GTools, "\uE8B7"),
         new("clipboard", L.T("Буфер обмена"), L.T("Последнее скопированное — клик копирует снова"), WidgetSize.Medium, GTools, ""),
         new("actions", L.T("Быстрые действия"), L.T("Скриншот, запись, текст с экрана, пипетка"), WidgetSize.Small, GTools, ""),
 
@@ -121,8 +126,24 @@ public partial class MainWindow
         if (Lite || !_settings.WidgetLiveGlass || Motion.NoTransparency) return GlassKind.Solid;
         if (_wallpaper.Override != null) return GlassKind.Image;
         if (Settings.ReadOnly) return GlassKind.Solid;   // demo pictures never show the real desktop
-        if ((_wallpaper.LiveWallpaper && !_wallpaper.FromLivePreview) || !_wallpaper.Available) return GlassKind.Live;
-        return GlassKind.Image;
+        return ChooseWidgetGlass(_wallpaper.Available);
+    }
+
+    /// <summary>
+    /// The desktop's picture whenever there is one: Windows' wallpaper, or a live wallpaper's own frame (see
+    /// WallpaperService.FromLiveFrame), with the lens at the rim and rounded corners. Windows' live blur only when
+    /// there is no picture at all: on some PCs it is not see-through and loses the rounded corners.
+    /// </summary>
+    internal static GlassKind ChooseWidgetGlass(bool picture) => picture ? GlassKind.Image : GlassKind.Live;
+
+    /// <summary>The island's tint for the widgets' live glass (its colour at its glass strength); re-tints the widgets when it changed.</summary>
+    private void SyncWidgetTint()
+    {
+        var c = (TryFindResource("IslandBg") as SolidColorBrush)?.Color ?? Color.FromRgb(0x1C, 0x1C, 0x1E);
+        var tint = Color.FromArgb((byte)Math.Round(Math.Clamp(_settings.GlassTint, 20, 100) / 100.0 * 255), c.R, c.G, c.B);
+        if (tint == WidgetCard.IslandTint) return;
+        WidgetCard.IslandTint = tint;
+        foreach (var (id, w) in _widgets) { w.ApplyTheme(WidgetThemeOf(id), GlassOf(id)); UpdateWidgetGlass(w); }
     }
 
     /// <summary>The piece of the blurred desktop behind a widget, and the scrim that keeps its text at 4.5:1 or better.</summary>
@@ -218,6 +239,7 @@ public partial class MainWindow
     /// <summary>The glass changed kind (wallpaper program started or stopped, settings): rebuild the widgets.</summary>
     private void RefreshWidgetGlass()
     {
+        SyncWidgetTint();
         var kind = WidgetGlassKind();
         _wallpaper.BlurPx = _settings.GlassBlur;
         foreach (var (id, w) in _widgets.ToList())
@@ -237,6 +259,10 @@ public partial class MainWindow
     {
         _widgetTimer.Tick += (_, _) => Measure("widgets", TickWidgets);
         _wallpaper.Changed += RefreshWidgetGlass;
+        // the live wallpaper's frame is taken again only while the widgets are on the screen
+        // (not while a maximized program covers the desktop: nobody sees the widgets then)
+        _wallpaper.LiveFrameWanted = () => _widgets.Count > 0 && !_settings.WidgetsHidden && _pauseReason.Length == 0 && WidgetGlassKind() == GlassKind.Image
+                                           && !(Native.GetForegroundWindow() is var fg && fg != IntPtr.Zero && Native.IsZoomed(fg) && !OwnsWindow(fg));
         if (IsToolRun) return;
         _wallpaper.BlurPx = _settings.GlassBlur;
         _wallpaper.Start();
@@ -665,15 +691,16 @@ public partial class MainWindow
         if (kind == null || _widgets.ContainsKey(id)) return;
         var size = SizeFor(kind);
         var (cw, ch) = SizeOf(size);
+        SyncWidgetTint();
         var w = new DesktopWidgetWindow(id, cw, ch, WidgetGlassKind());
         w.ApplyTheme(WidgetThemeOf(id), GlassOf(id));
+        ApplyWidgetFrame(id, w);   // its own picture, corners, glowing edge
+        if (id == "folder") MakeFolderDropTarget(w);
         w.BoundsChanged += UpdateWidgetGlass;
-        var (view, content, wash) = NewWidgetView();
-        view.Width = cw; view.Height = ch;
-        view.HorizontalAlignment = HorizontalAlignment.Left; view.VerticalAlignment = VerticalAlignment.Top;
+        var (view, content, wash, build) = ShapedView(id, size);
         w.Host.Children.Add(view);
-        _buildSize = size; _buildAccent = AccentOf(id);
-        try { _widgetUpdaters[id] = BuildWidget(id, content, wash); }
+        _buildSize = LayoutOf(build); _buildShape = build; _buildAccent = AccentOf(id);
+        try { _widgetUpdaters[id] = DressWidget(id, view, content, BuildWidget(id, content, wash)); }
         catch (Exception e)
         {
             // never a silent empty card: say so on the card and in the log
@@ -736,9 +763,8 @@ public partial class MainWindow
             foreach (var ch in sizes)
             {
                 var size = FromLetter(ch);
-                var mi = new MenuItem { Header = size switch { WidgetSize.Small => L.T("Маленький"), WidgetSize.Medium => L.T("Средний"), _ => L.T("Большой") }, IsChecked = size == now };
-                var letter = ch.ToString();
-                mi.Click += (_, _) => { _settings.WidgetSizeOf[id] = letter; _settings.Save(); RebuildWidget(id); };
+                var mi = new MenuItem { Header = L.F("Размер {0}", SizeLabel(size)), IsChecked = size == now };
+                mi.Click += (_, _) => { ResizeWidget(id, size); _settings.Save(); };
                 menu.Items.Add(mi);
             }
         }
@@ -789,6 +815,8 @@ public partial class MainWindow
         "worldclock" => (380, 400),
         "photos" => (560, 400),
         "launcher" => (400, 320),
+        "calc" => (338, 420),
+        "folder" => (420, 380),
         "countdown" => (338, 360),
         _ => SizeOf(WidgetSize.Large),
     };
@@ -801,7 +829,7 @@ public partial class MainWindow
     {
         if (_widgetsEditing || _openWidgets.ContainsKey(id) || !_widgets.TryGetValue(id, out var w) || w.Spring.Running) return;
         var kind = WidgetKinds.FirstOrDefault(k => k.Id == id);
-        if (kind == null || !kind.Expands) return;
+        if (kind == null || !(kind.Expands || id == "calc" && LayoutOf(SizeFor(kind)) != WidgetSize.Large)) return;
         _widgetEditor?.Close();
         foreach (var other in _openWidgets.Keys.ToList()) CollapseWidget(other);
 
@@ -876,6 +904,7 @@ public partial class MainWindow
     private void TickWidgets()
     {
         if (_widgets.Count == 0 && _galleryUpdaters.Count == 0) return;
+        if (Morphing) return;   // the next second's tick catches up
         _widgetTicks++;
         SampleNet();
         if (_widgetTicks % 5 == 0) foreach (var w in _widgets.Values) w.EnsureOwned();
@@ -1040,6 +1069,8 @@ public partial class MainWindow
     {
         "worldclock" when _buildSize == WidgetSize.Large => WorldClockBig(body),
         "month" when _buildSize == WidgetSize.Large => MonthWidget(body, big: true),
+        "worldclock" when _buildShape is WidgetSize.Small or WidgetSize.Tall => WorldClockSmall(body, _buildShape == WidgetSize.Tall ? 5 : 2),
+        "month" when _buildShape is WidgetSize.Small or WidgetSize.Tall => MonthSmall(body, tall: _buildShape == WidgetSize.Tall),
         "music" => MusicWidget(body, wash),
         "weather" => WeatherWidget(body, wash),
         "clock" => ClockWidget(body),
@@ -1060,7 +1091,12 @@ public partial class MainWindow
         "todo" => TodoWidget(body, compact: true),
         "countdown" => CountdownWidget(body, wash),
         "volume" => VolumeWidget(body, wash),
-        "launcher" => LauncherWidget(body, _buildSize == WidgetSize.Large ? 16 : 8),
+        "launcher" => _buildShape switch
+        {
+            WidgetSize.Small => LauncherWidget(body, 4, 2), WidgetSize.Tall => LauncherWidget(body, 8, 2), WidgetSize.Medium => LauncherWidget(body, 8, 4),
+            WidgetSize.Wide => LauncherWidget(body, 18, 6), WidgetSize.Grand => LauncherWidget(body, 20, 4), _ => LauncherWidget(body, 16, 4),
+        },
+        "folder" => FolderWidget(body, _buildShape),
         "photos" => PhotosWidget(body, wash, big: false),
         "moon" => MoonWidget(body),
         "tree" => TreeWidget(body),
