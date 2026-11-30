@@ -18,7 +18,8 @@ public partial class MainWindow : Window
     private enum Mode { Compact, Expanded, Toast, Claude, Drop, Command }
 
     /// <summary>Floating pill keeps a small gap; docked it grows straight out of the screen edge.</summary>
-    private double IslandTopMargin => _edge == Edge.Free ? 8 : 0;
+    // a garland's upper lights need room above the floating pill, or the window's edge would cut them
+    private double IslandTopMargin => _edge == Edge.Free ? (GarlandKind.Length == 0 ? 8 : 20) : 0;
     private const double CompactHeight = 36;
 
     private readonly Settings _settings = Settings.Current;
@@ -2956,6 +2957,9 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (action == "edgeshot") { await RunEdgeShotsAsync(args[r + 2]); return; }
+                if (action == "snowbench") { await RunSnowBenchAsync(); return; }
+                if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
+                if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
                 if (action == "edgetest") { await RunEdgeTestAsync(); return; }
                 if (action == "glassbench")   // test (2.1): what the glass costs and how often its picture changes: glassbench liquid|plain [mag]
                 {
@@ -3874,6 +3878,7 @@ public partial class MainWindow : Window
         ClearUnread();
         SetMode(Mode.Expanded);
         OnPageShown();
+        NewYearOpened();
     }
 
     private void TryCollapse()

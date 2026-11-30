@@ -215,6 +215,7 @@ public partial class MainWindow
         _bodyX.Snap(0); _bodyY.Snap(0); _leadX.Snap(0); _leadY.Snap(0);
         if (Island.ActualWidth > 0) Island_SizeChanged(this, null!);
         UpdateGlassFill();
+        if (IsLoaded) ApplyGarland();   // none on a side or in the taskbar
         if (_mode == Mode.Compact && IsLoaded) MorphTo(TargetSize(Mode.Compact));
         else UpdateShape(false);
     }

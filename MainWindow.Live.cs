@@ -240,6 +240,7 @@ public partial class MainWindow
 
     private async Task SlowTick()
     {
+        NewYearMinute();
         CheckAlarms();
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)

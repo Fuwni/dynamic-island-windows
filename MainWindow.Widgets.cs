@@ -78,6 +78,7 @@ public partial class MainWindow
         new("water", L.T("Вода"), L.T("Стаканы за день: нажмите, когда выпили"), WidgetSize.Small, GCalm, ""),
         new("breathe", L.T("Дыхание"), L.T("Минута спокойного дыхания"), WidgetSize.Small, GCalm, ""),
         new("moon", L.T("Луна"), L.T("Фаза луны и до полнолуния"), WidgetSize.Small, GCalm, ""),
+        new("tree", L.T("Ёлка"), L.T("Каждый день декабря — подарок, а ёлка наряжается"), WidgetSize.Medium, GCalm, ""),
     ];
 
     private readonly Dictionary<string, DesktopWidgetWindow> _widgets = [];
@@ -1062,6 +1063,7 @@ public partial class MainWindow
         "launcher" => LauncherWidget(body, _buildSize == WidgetSize.Large ? 16 : 8),
         "photos" => PhotosWidget(body, wash, big: false),
         "moon" => MoonWidget(body),
+        "tree" => TreeWidget(body),
         "month" => MonthWidget(body),
         "top" => TopWidget(body, _buildSize == WidgetSize.Large ? 8 : 4),
         "breathe" => BreatheWidget(body, wash),

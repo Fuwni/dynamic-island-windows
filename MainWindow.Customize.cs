@@ -368,6 +368,7 @@ public partial class MainWindow
             SwitchRow(L.T("Тень под островом"), () => _settings.ShowShadow, v => _settings.ShowShadow = v),
             SwitchRow(L.T("Кнопка меню ☰ в заголовке острова"), () => _settings.MenuButton, v => _settings.MenuButton = v),
             Choice(L.T("Шрифт"), "IslandFont", fonts, () => _settings.Font, v => { _settings.Font = v; ApplyLook(); })));
+        host.Children.Add(NewYearTile(Choice, SwitchRow));
 
         host.Children.Add(Tile(L.T("ЧАСЫ, РАСКРЫТИЕ, ЗВУК"),
             SwitchRow(L.T("12-часовой формат времени"), () => _settings.Clock12, v => _settings.Clock12 = v),
@@ -417,6 +418,7 @@ public partial class MainWindow
     {
         IslandShadowPath.Visibility = _settings.ShowShadow ? Visibility.Visible : Visibility.Hidden;
         MenuButton.Visibility = _settings.MenuButton ? Visibility.Visible : Visibility.Collapsed;
+        ApplyNewYear();
         _expandDelay.Interval = TimeSpan.FromMilliseconds(Math.Clamp(_settings.HoverDelay, 0, 800) + 1);
         var font = new FontFamily((_settings.Font.Length > 0 ? _settings.Font + ", " : "") + "Segoe UI Variable Text, Segoe UI");
         if (!Equals(FontFamily.Source, font.Source))
