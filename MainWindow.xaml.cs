@@ -71,12 +71,12 @@ public partial class MainWindow : Window
         Services.Loc.TranslateTree(this);
         if (ContextMenu != null) Services.Loc.TranslateTree(ContextMenu);
         TitleCaseCaptions(this);
-        // pill buttons on the island are interactive glass: pressed, they swell a little
-        foreach (var ev in new[] { PreviewMouseLeftButtonDownEvent, PreviewMouseLeftButtonUpEvent, MouseLeaveEvent })
+        Island.LostMouseCapture += (_, e) =>
         {
-            bool down = ev == PreviewMouseLeftButtonDownEvent;
-            EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.ButtonBase), ev, new RoutedEventHandler((s, _) => SwellPill((FrameworkElement)s, down)));
-        }
+            // Child controls capture the mouse too; only cancel an island drag.
+            if (!ReferenceEquals(e.OriginalSource, Island) || !_dragging) return;
+            CancelIslandPress();
+        };
         // every context menu of the island (right click, voices, apps, themes): above the island while it is open
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) =>
         {
@@ -94,10 +94,11 @@ public partial class MainWindow : Window
         _gaze.Tick += (_, _) => Measure("gaze", UpdateGaze);
         _blink.Tick += (_, _) => Blink();
         // hover: not while typing (the cursor just happens to sit there), and on the tab that fits the moment
-        _expandDelay.Tick += (_, _) => { _expandDelay.Stop(); if (_mode == Mode.Compact && !_dragging && !Typing) OpenSmart(); };
+        _expandDelay.Tick += (_, _) => { _expandDelay.Stop(); if (_mode == Mode.Compact && !_dragging && !Typing && !_recording.IsRecording) OpenSmart(); };
         _collapseDelay.Tick += (_, _) => { _collapseDelay.Stop(); TryCollapse(); };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); if (_mode == Mode.Toast && !Island.IsMouseOver) SetMode(Mode.Compact); };
         _watch.Tick += (_, _) => Measure("fullscreen watch", WatchFullscreen);
+        _watch.Tick += (_, _) => { TraceInputState(); EnsureContentInput(); };
 
         SourceInitialized += (_, _) => OnSourceInitialized();
         Deactivated += (_, _) =>
@@ -3829,6 +3830,13 @@ public partial class MainWindow : Window
     {
         var old = _mode;
         _mode = mode;
+        // Restore native input immediately when opening while the compact pill is yielding to the cursor.
+        if (mode != Mode.Compact)
+        {
+            if (_yield.Reset()) StopYield(reopen: false);
+            else ClickThrough(false);
+            if (!_fullscreenHidden) Root.IsHitTestVisible = true;
+        }
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
 
         var views = new Dictionary<Mode, FrameworkElement>
@@ -3843,6 +3851,8 @@ public partial class MainWindow : Window
 
         foreach (var (m, view) in views)
         {
+            // Outgoing content may still fade visually, but must not intercept the incoming view's clicks.
+            view.IsHitTestVisible = m == mode;
             if (m == mode || view.Visibility != Visibility.Visible) continue;
             var v = view;
             MorphOut(v, () => { if (_mode != m) v.Visibility = Visibility.Collapsed; });
@@ -3869,7 +3879,7 @@ public partial class MainWindow : Window
 
     private void Expand()
     {
-        if (_hidden || _mode is Mode.Claude or Mode.Drop or Mode.Command) return;
+        if (_hidden || _recordDisplayPicker != null || _mode is Mode.Claude or Mode.Drop or Mode.Command) return;
         _collapseDelay.Stop();
         ClearUnread();
         SetMode(Mode.Expanded);
@@ -3903,7 +3913,7 @@ public partial class MainWindow : Window
         {
             Squish(1.05); // swells a little under the cursor
             Kick(1.2);
-            if (_settings.ExpandOnHover) _expandDelay.Start();
+            if (_settings.ExpandOnHover && !_recording.IsRecording) _expandDelay.Start();
         }
     }
 
@@ -3911,7 +3921,7 @@ public partial class MainWindow : Window
     {
         Release();
         _expandDelay.Stop();
-        if (!_dragging) Unsquish(0);
+        if (!_dragging) { _pressed = false; Unsquish(0); }
         if (_mode is Mode.Expanded && !CursorOnIsland()) _collapseDelay.Start();
         if (_mode is Mode.Drop && _dropped.Length > 0) _collapseDelay.Start();
         if (_mode == Mode.Toast && !_toastTimer.IsEnabled) _toastTimer.Start();
@@ -4010,11 +4020,24 @@ public partial class MainWindow : Window
         return new Point(p.X / Dpi, p.Y / Dpi);
     }
 
+    private void CancelIslandPress()
+    {
+        _pressed = _dragging = false;
+        if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
+        _px.Stiffness = _py.Stiffness = 560;
+        _px.Damping = _py.Damping = 38;
+        _skew.Target = 0;
+        Release();
+        Unsquish(0);
+    }
+
     private static bool IsInteractive(DependencyObject? d)
     {
         while (d != null)
         {
-            if (d is ButtonBase or TextBoxBase or Slider or ScrollBar or InkCanvas) return true;
+            if (d is ButtonBase or TextBoxBase or RangeBase or ScrollViewer or Selector or PasswordBox or Thumb or InkCanvas) return true;
+            // Cards, app icons and custom controls use mouse handlers rather than ButtonBase.
+            if (d is FrameworkElement { Cursor: var cursor } && cursor == Cursors.Hand) return true;
             if (d is FrameworkElement fe && fe.Name is "ChatHost" or "MusicWebHost" or "MusicResults" or "ShelfList" or "CommandResults") return true;
             d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
@@ -4039,6 +4062,11 @@ public partial class MainWindow : Window
         // from under the cursor before the mouse is released, and the click would be lost. Squeeze only
         // the folded pill, and never when a button was pressed.
         bool interactive = IsInteractive(e.OriginalSource as DependencyObject);
+        if (_mode == Mode.Expanded)
+            Log.Write($"input: press, source={e.OriginalSource?.GetType().Name}, interactive={interactive}");
+        if (_dragging) CancelIslandPress();
+        _pressed = false; // A previous press may have ended outside the window.
+        _collapseDelay.Stop();
         if (!interactive && _mode == Mode.Compact)
         {
             Squish(1 - 0.045 * LiquidK);
@@ -4062,7 +4090,12 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (!_pressed || e.LeftButton != MouseButtonState.Pressed) return;
+        if (!_pressed) return;
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            CancelIslandPress();
+            return;
+        }
         if (_settings.LockPosition) return;   // pinned in place: no dragging, no swipe-away
         var c = CursorDip();
         var d = c - _pressCursor;
@@ -4103,11 +4136,8 @@ public partial class MainWindow : Window
     private void Island_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         Release();
-        if (!_pressed)
-        {
-            Unsquish(1.6);
-            return;
-        }
+        // A control owns this gesture. Do not bounce its hit area before its MouseUp runs.
+        if (!_pressed) return;
         _pressed = false;
 
         if (_dragging)
@@ -4334,7 +4364,7 @@ public partial class MainWindow : Window
             }
         }
         // a menu of ours is open: pulling the island to the very top now would put it over that menu
-        if (!fs && !_dragging && _menusOpen == 0 && !(_gameFront && Native.IsAbove(_hwnd, fg))) Native.KeepTopmost(_hwnd);
+        if (!fs && !_dragging && _menusOpen == 0 && _recordDisplayPicker == null && !(_gameFront && Native.IsAbove(_hwnd, fg))) Native.KeepTopmost(_hwnd);
         if (!fs) WatchFrontApp(fg);
     }
 
@@ -4377,6 +4407,9 @@ public partial class MainWindow : Window
         bool playing = _lastMedia?.IsPlaying == true;
         bool showArt = playing && _lastMedia?.Art != null && !_recording.IsRecording;
         RecDot.Visibility = _recording.IsRecording ? Visibility.Visible : Visibility.Collapsed;
+        RecDot.IsEnabled = !_recordingStopRequested;
+        RecDot.ToolTip = L.T("Остановить запись экрана");
+        System.Windows.Automation.AutomationProperties.SetName(RecDot, L.T("Остановить запись экрана"));
         MiniArt.Visibility = showArt ? Visibility.Visible : Visibility.Collapsed;
         Eyes.Visibility = !_recording.IsRecording ? Visibility.Visible : Visibility.Collapsed; // the character stays next to the cover
         EqBars.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;

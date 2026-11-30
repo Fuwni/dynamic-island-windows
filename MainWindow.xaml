@@ -141,7 +141,30 @@
             </StackPanel>
             <Border x:Name="MiniArt" Width="22" Height="22" CornerRadius="7" Margin="6,0,0,0" Background="{DynamicResource ChipBg}"
                     Visibility="Collapsed"/>
-            <Ellipse x:Name="RecDot" Width="10" Height="10" Fill="{DynamicResource Danger}" Visibility="Collapsed"/>
+            <Button x:Name="RecDot" Width="26" Height="26" Visibility="Collapsed"
+                    Cursor="Hand" Click="CompactRecordingStop_Click">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Background="Transparent" CornerRadius="13">
+                    <Border x:Name="Chip" Background="#30FF453A" CornerRadius="13">
+                      <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource Danger}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Chip" Property="Background" Value="#60FF453A"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                      <Setter TargetName="Chip" Property="Background" Value="#90FF453A"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter TargetName="Chip" Property="Opacity" Value="0.5"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
           </StackPanel>
 
           <TextBlock x:Name="CompactTime" Grid.Column="1" Text="00:00" FontSize="13" FontWeight="SemiBold"
@@ -1345,10 +1368,46 @@
                       <TextBox x:Name="TranslateBox" Style="{StaticResource SoftBox}" Width="60" Height="30" LostFocus="TranslateBox_LostFocus"/>
                       <TextBlock Style="{StaticResource Muted}" Text="ru, en, uk, de…" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
-                    <CheckBox x:Name="RecSysSwitch" Style="{StaticResource Switch}" Margin="0,10,0,4" Click="RecordAudio_Click" Content="Запись экрана: звук компьютера"/>
-                    <CheckBox x:Name="RecMicSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Запись экрана: микрофон"/>
                     <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="Ctrl+Alt+S — скриншот области · Ctrl+Alt+R — запись · Ctrl+Alt+I — показать/спрятать · Ctrl+Alt+Space — командная строка"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Text="Запись экрана" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <DockPanel Margin="0,0,0,8">
+                      <ComboBox x:Name="RecCodecBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="260" SelectionChanged="RecordingEncodingSelection_Changed">
+                        <ComboBoxItem Tag="h264" Content="H.264 / AVC"/>
+                        <ComboBoxItem Tag="h265" Content="H.265 / HEVC"/>
+                      </ComboBox>
+                      <TextBlock Text="Видеокодек" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,8">
+                      <ComboBox x:Name="RecRateBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="260" SelectionChanged="RecordingEncodingSelection_Changed">
+                        <ComboBoxItem Tag="quality" Content="По качеству (VBR)"/>
+                        <ComboBoxItem Tag="cbr" Content="Постоянный битрейт (CBR)"/>
+                      </ComboBox>
+                      <TextBlock Text="Режим сжатия" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <v:Scrubber x:Name="RecQualitySlider" Minimum="1" Maximum="100" Step="1" ValueChanged="RecordingEncodingValue_Changed" Margin="0,0,0,8"/>
+                    <v:Scrubber x:Name="RecBitrateSlider" Minimum="1" Maximum="100" Step="1" ValueChanged="RecordingEncodingValue_Changed" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="RecEncodingHint" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,10"/>
+                    <DockPanel Margin="0,0,0,8">
+                      <ComboBox x:Name="RecFpsBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="260" SelectionChanged="RecordingEncodingSelection_Changed">
+                        <ComboBoxItem Tag="24" Content="24 FPS"/>
+                        <ComboBoxItem Tag="30" Content="30 FPS"/>
+                        <ComboBoxItem Tag="60" Content="60 FPS"/>
+                      </ComboBox>
+                      <TextBlock x:Name="RecFpsLabel" Text="Частота кадров" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <CheckBox x:Name="RecFixedFpsSwitch" Style="{StaticResource Switch}" Content="Постоянная частота кадров" Click="RecordingEncoding_Changed"
+                              ToolTip="Дублировать кадры при неподвижном изображении. Без этого частота кадров может снижаться."/>
+                    <CheckBox x:Name="RecHardwareSwitch" Style="{StaticResource Switch}" Content="Аппаратное кодирование" Click="RecordingEncoding_Changed"/>
+                    <CheckBox x:Name="RecCursorSwitch" Style="{StaticResource Switch}" Content="Записывать курсор" Click="RecordingEncoding_Changed"/>
+                    <CheckBox x:Name="RecSysSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Запись экрана: звук компьютера"/>
+                    <CheckBox x:Name="RecMicSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Запись экрана: микрофон"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,6,0,0"
+                               Text="Формат файла: MP4. H.265 и режим CBR требуют поддержки кодировщиком Windows. Изменения применяются к следующей записи."/>
                   </StackPanel>
                 </Border>
                   </StackPanel>

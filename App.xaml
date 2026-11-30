@@ -80,14 +80,17 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Border Background="{TemplateBinding Background}" CornerRadius="99"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="99" Opacity="0"/>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Border Background="{TemplateBinding Background}" CornerRadius="99"/>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="99" Opacity="0"/>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
@@ -158,15 +161,18 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="1" CornerRadius="16"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
-              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1" CornerRadius="16"/>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
@@ -234,39 +240,42 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}"
-                      BorderThickness="1" CornerRadius="22"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="22" Opacity="0"/>
-              <StackPanel VerticalAlignment="Center">
-                <Border x:Name="Chip" Width="36" Height="36" CornerRadius="12" HorizontalAlignment="Center"
-                        Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
-                  <Border.RenderTransform>
-                    <ScaleTransform x:Name="ChipS"/>
-                  </Border.RenderTransform>
-                  <Grid>
-                    <!-- soft top highlight so the chip looks lit, not flat -->
-                    <Border CornerRadius="12">
-                      <Border.Background>
-                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                          <GradientStop Color="#40FFFFFF" Offset="0"/>
-                          <GradientStop Color="#00FFFFFF" Offset="0.55"/>
-                          <GradientStop Color="#1A000000" Offset="1"/>
-                        </LinearGradientBrush>
-                      </Border.Background>
-                    </Border>
-                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                               FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Grid>
-                </Border>
-                <ContentPresenter HorizontalAlignment="Center" Margin="0,8,0,0"
-                                  TextElement.FontSize="11.5" TextElement.Foreground="{DynamicResource Fg2}"/>
-              </StackPanel>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}"
+                        BorderThickness="1" CornerRadius="22"/>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="22" Opacity="0"/>
+                <StackPanel VerticalAlignment="Center">
+                  <Border x:Name="Chip" Width="36" Height="36" CornerRadius="12" HorizontalAlignment="Center"
+                          Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                      <ScaleTransform x:Name="ChipS"/>
+                    </Border.RenderTransform>
+                    <Grid>
+                      <!-- soft top highlight so the chip looks lit, not flat -->
+                      <Border CornerRadius="12">
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Color="#40FFFFFF" Offset="0"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+                            <GradientStop Color="#1A000000" Offset="1"/>
+                          </LinearGradientBrush>
+                        </Border.Background>
+                      </Border>
+                      <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                 FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                  <ContentPresenter HorizontalAlignment="Center" Margin="0,8,0,0"
+                                    TextElement.FontSize="11.5" TextElement.Foreground="{DynamicResource Fg2}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
@@ -326,28 +335,31 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="16" Opacity="0" BorderThickness="1">
-                <Border.BorderBrush>
-                  <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#66FFFFFF" Offset="0"/>
-                    <GradientStop Color="#10FFFFFF" Offset="0.5"/>
-                    <GradientStop Color="#30FFFFFF" Offset="1"/>
-                  </LinearGradientBrush>
-                </Border.BorderBrush>
-              </Border>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
-              <Border Background="Transparent" CornerRadius="16" Padding="10,7" MinWidth="34">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                  <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                             FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
-                  <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
-                </StackPanel>
-              </Border>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="16" Opacity="0" BorderThickness="1">
+                  <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                      <GradientStop Color="#66FFFFFF" Offset="0"/>
+                      <GradientStop Color="#10FFFFFF" Offset="0.5"/>
+                      <GradientStop Color="#30FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                  </Border.BorderBrush>
+                </Border>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
+                <Border Background="Transparent" CornerRadius="16" Padding="10,7" MinWidth="34">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                               FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                    <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
@@ -536,21 +548,24 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}"
-                      BorderThickness="1" CornerRadius="13"/>
-              <Border x:Name="On" Background="{StaticResource AccentGradient}" CornerRadius="13" Opacity="0"/>
-              <Border Padding="12,6" Background="Transparent">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                             VerticalAlignment="Center" Margin="0,1,6,0" Visibility="Collapsed"/>
-                  <ContentPresenter VerticalAlignment="Center"/>
-                </StackPanel>
-              </Border>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}"
+                        BorderThickness="1" CornerRadius="13"/>
+                <Border x:Name="On" Background="{StaticResource AccentGradient}" CornerRadius="13" Opacity="0"/>
+                <Border Padding="12,6" Background="Transparent">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                               VerticalAlignment="Center" Margin="0,1,6,0" Visibility="Collapsed"/>
+                    <ContentPresenter VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
                 <Trigger.EnterActions>
@@ -954,12 +969,15 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform>
-                <ScaleTransform x:Name="S"/>
-              </Grid.RenderTransform>
-              <Ellipse Fill="{TemplateBinding Background}" Stroke="#44FFFFFF" StrokeThickness="1"/>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform x:Name="S"/>
+                </Grid.RenderTransform>
+                <Ellipse Fill="{TemplateBinding Background}" Stroke="#44FFFFFF" StrokeThickness="1"/>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
@@ -1025,18 +1043,21 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid RenderTransformOrigin="0.5,0.5">
-              <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
-              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="20"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="20" Opacity="0"/>
-              <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
-                <Border Width="34" Height="34" CornerRadius="17" Background="{TemplateBinding Background}">
-                  <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"
-                             FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0" TextElement.FontSize="12.5"/>
-              </StackPanel>
-            </Grid>
+            <!-- Keep the hit area fixed while the visuals animate. -->
+            <Border Background="Transparent">
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
+                <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="20"/>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="20" Opacity="0"/>
+                <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
+                  <Border Width="34" Height="34" CornerRadius="17" Background="{TemplateBinding Background}">
+                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"
+                               FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0" TextElement.FontSize="12.5"/>
+                </StackPanel>
+              </Grid>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>

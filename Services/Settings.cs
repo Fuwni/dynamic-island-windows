@@ -257,6 +257,7 @@ public sealed class Settings
     public bool IconsWereVisible { get; set; } = true;
     public bool RecordSystemAudio { get; set; } = true;
     public bool RecordMicrophone { get; set; } = true;
+    public RecordingEncoding RecordingEncoding { get; set; } = new();
 
     /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
     public string MusicSource { get; set; } = "";

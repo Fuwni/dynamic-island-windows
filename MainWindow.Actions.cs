@@ -301,10 +301,34 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ recording
 
+    private bool _recordingStopRequested;
+
+    private void CompactRecordingStop_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        StopRecording();
+    }
+
+    private void StopRecording()
+    {
+        // Completion is asynchronous: ignore repeated clicks/hotkeys while the file is finalized.
+        if (!_recording.IsRecording || _recordingStopRequested) return;
+        _recordingStopRequested = true;
+        RecDot.IsEnabled = false;
+        try { _recording.Stop(); }
+        catch
+        {
+            _recordingStopRequested = false;
+            RecDot.IsEnabled = true;
+            throw;
+        }
+    }
+
     private void InitRecording()
     {
         _recording.Finished += (path, error) => Dispatcher.BeginInvoke(() =>
         {
+            _recordingStopRequested = false;
             BuildHome();
             UpdateEyesVisibility();
             if (_mode == Mode.Compact) MorphTo(TargetSize(Mode.Compact));
@@ -319,14 +343,38 @@ public partial class MainWindow
         });
     }
 
+    private RecordingDisplayPicker? _recordDisplayPicker;
+
     private void ToggleRecording()
     {
         if (_recording.IsRecording)
         {
-            _recording.Stop();
+            StopRecording();
             return;
         }
-        _recording.Start(_settings.RecordSystemAudio, _settings.RecordMicrophone);
+        if (_recordDisplayPicker != null)
+        {
+            _recordDisplayPicker.Activate();
+            return;
+        }
+        var picker = new RecordingDisplayPicker(_settings.DarkTheme) { Owner = this };
+        _recordDisplayPicker = picker;
+        _expandDelay.Stop();
+        _collapseDelay.Stop();
+        _pinnedOpen = false;
+        SetMode(Mode.Compact);
+        bool selected;
+        try { selected = picker.ShowDialog() == true; }
+        finally { _recordDisplayPicker = null; }
+        if (!selected || picker.SelectedDeviceName == null) return;
+
+        try { _recording.Start(_settings.RecordSystemAudio, _settings.RecordMicrophone, picker.SelectedDeviceName, _settings.RecordingEncoding); }
+        catch (Exception ex)
+        {
+            Log.Write("recording start failed: " + ex.Message);
+            ShowToast("", L.T("Запись не удалась"), ex.Message);
+            return;
+        }
         BuildHome();
         if (_mode != Mode.Compact) SetMode(Mode.Compact);
         UpdateEyesVisibility();
@@ -338,7 +386,7 @@ public partial class MainWindow
             (false, true) => L.T("с микрофоном"),
             _ => L.T("без звука"),
         };
-        ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: Ctrl+Alt+R или кнопка на «Главной»", what),
+        ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: кнопка на островке или Ctrl+Alt+R", what),
             null, (Brush)FindResource("Danger"), ms: 2200);
     }
 }
