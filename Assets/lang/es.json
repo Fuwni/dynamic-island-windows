@@ -1168,5 +1168,6 @@
  "Формат файла: MP4. H.265 и режим CBR требуют поддержки кодировщиком Windows. Изменения применяются к следующей записи.": "Formato: MP4. H.265 y CBR requieren compatibilidad del codificador de Windows. Los cambios se aplican a la siguiente grabación.",
  "Постоянная частота кадров": "Frecuencia de fotogramas constante",
  "Максимальная частота кадров": "Frecuencia máxima de fotogramas",
- "Дублировать кадры при неподвижном изображении. Без этого частота кадров может снижаться.": "Duplicar fotogramas en imágenes estáticas. De lo contrario, la frecuencia puede disminuir."
+ "Дублировать кадры при неподвижном изображении. Без этого частота кадров может снижаться.": "Duplicar fotogramas en imágenes estáticas. De lo contrario, la frecuencia puede disminuir.",
+ "{0} · стоп: кнопка на островке или Ctrl+Alt+R": "{0} · detener: botón de la isla o Ctrl+Alt+R"
 }

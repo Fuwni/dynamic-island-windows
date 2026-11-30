@@ -301,10 +301,34 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ recording
 
+    private bool _recordingStopRequested;
+
+    private void CompactRecordingStop_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        StopRecording();
+    }
+
+    private void StopRecording()
+    {
+        // Completion is asynchronous: ignore repeated clicks/hotkeys while the file is finalized.
+        if (!_recording.IsRecording || _recordingStopRequested) return;
+        _recordingStopRequested = true;
+        RecDot.IsEnabled = false;
+        try { _recording.Stop(); }
+        catch
+        {
+            _recordingStopRequested = false;
+            RecDot.IsEnabled = true;
+            throw;
+        }
+    }
+
     private void InitRecording()
     {
         _recording.Finished += (path, error) => Dispatcher.BeginInvoke(() =>
         {
+            _recordingStopRequested = false;
             BuildHome();
             UpdateEyesVisibility();
             if (_mode == Mode.Compact) MorphTo(TargetSize(Mode.Compact));
@@ -325,7 +349,7 @@ public partial class MainWindow
     {
         if (_recording.IsRecording)
         {
-            _recording.Stop();
+            StopRecording();
             return;
         }
         if (_recordDisplayPicker != null)
@@ -362,7 +386,7 @@ public partial class MainWindow
             (false, true) => L.T("с микрофоном"),
             _ => L.T("без звука"),
         };
-        ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: Ctrl+Alt+R или кнопка на «Главной»", what),
+        ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: кнопка на островке или Ctrl+Alt+R", what),
             null, (Brush)FindResource("Danger"), ms: 2200);
     }
 }

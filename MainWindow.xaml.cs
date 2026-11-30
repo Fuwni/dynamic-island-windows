@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         _gaze.Tick += (_, _) => Measure("gaze", UpdateGaze);
         _blink.Tick += (_, _) => Blink();
         // hover: not while typing (the cursor just happens to sit there), and on the tab that fits the moment
-        _expandDelay.Tick += (_, _) => { _expandDelay.Stop(); if (_mode == Mode.Compact && !_dragging && !Typing) OpenSmart(); };
+        _expandDelay.Tick += (_, _) => { _expandDelay.Stop(); if (_mode == Mode.Compact && !_dragging && !Typing && !_recording.IsRecording) OpenSmart(); };
         _collapseDelay.Tick += (_, _) => { _collapseDelay.Stop(); TryCollapse(); };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); if (_mode == Mode.Toast && !Island.IsMouseOver) SetMode(Mode.Compact); };
         _watch.Tick += (_, _) => Measure("fullscreen watch", WatchFullscreen);
@@ -3913,7 +3913,7 @@ public partial class MainWindow : Window
         {
             Squish(1.05); // swells a little under the cursor
             Kick(1.2);
-            if (_settings.ExpandOnHover) _expandDelay.Start();
+            if (_settings.ExpandOnHover && !_recording.IsRecording) _expandDelay.Start();
         }
     }
 
@@ -4407,6 +4407,9 @@ public partial class MainWindow : Window
         bool playing = _lastMedia?.IsPlaying == true;
         bool showArt = playing && _lastMedia?.Art != null && !_recording.IsRecording;
         RecDot.Visibility = _recording.IsRecording ? Visibility.Visible : Visibility.Collapsed;
+        RecDot.IsEnabled = !_recordingStopRequested;
+        RecDot.ToolTip = L.T("Остановить запись экрана");
+        System.Windows.Automation.AutomationProperties.SetName(RecDot, L.T("Остановить запись экрана"));
         MiniArt.Visibility = showArt ? Visibility.Visible : Visibility.Collapsed;
         Eyes.Visibility = !_recording.IsRecording ? Visibility.Visible : Visibility.Collapsed; // the character stays next to the cover
         EqBars.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;

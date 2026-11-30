@@ -141,7 +141,30 @@
             </StackPanel>
             <Border x:Name="MiniArt" Width="22" Height="22" CornerRadius="7" Margin="6,0,0,0" Background="{DynamicResource ChipBg}"
                     Visibility="Collapsed"/>
-            <Ellipse x:Name="RecDot" Width="10" Height="10" Fill="{DynamicResource Danger}" Visibility="Collapsed"/>
+            <Button x:Name="RecDot" Width="26" Height="26" Visibility="Collapsed"
+                    Cursor="Hand" Click="CompactRecordingStop_Click">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Background="Transparent" CornerRadius="13">
+                    <Border x:Name="Chip" Background="#30FF453A" CornerRadius="13">
+                      <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource Danger}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Chip" Property="Background" Value="#60FF453A"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                      <Setter TargetName="Chip" Property="Background" Value="#90FF453A"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter TargetName="Chip" Property="Opacity" Value="0.5"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
           </StackPanel>
 
           <TextBlock x:Name="CompactTime" Grid.Column="1" Text="00:00" FontSize="13" FontWeight="SemiBold"
