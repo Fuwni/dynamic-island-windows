@@ -241,6 +241,7 @@ public partial class MainWindow
     private async Task SlowTick()
     {
         NewYearMinute();
+        if (_slowCount % 15 == 7) WatchMemory();
         CheckAlarms();
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)

@@ -6,10 +6,11 @@ using DynamicIsland.Services;
 namespace DynamicIsland.Views;
 
 /// <summary>
-/// New Year snow falling over the island's screen: three depths of flakes (far ones small, faint and slow, near
-/// ones bigger, with a few six-pointed crystals) drifting in a soft wind. The near two depths land on the island
-/// when they reach its top (<see cref="Land"/> asks the island) and settle into its drift there. A transparent
-/// window that lets every click through, never takes the keyboard, and draws only while it is stepped.
+/// New Year snow falling on the desktop of the island's screen: three depths of flakes (far ones small, faint and
+/// slow, near ones bigger, with a few six-pointed crystals) drifting in a soft wind. The window lies just above the
+/// wallpaper, under every program's window, so the snow shows only where the desktop does. The near two depths land
+/// on the island when they reach its top (<see cref="Land"/> asks the island). It lets every click through, never
+/// takes the keyboard, and draws only while it is stepped.
 /// </summary>
 public sealed class SnowfallWindow : Window
 {
@@ -92,7 +93,7 @@ public sealed class SnowfallWindow : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Focusable = false;
-        Topmost = true;
+        Topmost = false;
         Title = "Atoll snow";
         Content = _sky;
         _sky.IsHitTestVisible = false;
@@ -107,6 +108,21 @@ public sealed class SnowfallWindow : Window
     }
 
     public IntPtr Handle => new WindowInteropHelper(this).Handle;
+
+    /// <summary>
+    /// Down to just above the desktop (the wallpaper and its icons), under every program's window. Called now and
+    /// then: "show the desktop" and new windows can change the order. Nothing about the desktop is changed.
+    /// </summary>
+    public void KeepOnDesktop()
+    {
+        var h = Handle;
+        var desk = Native.DesktopWindow();
+        if (h == IntPtr.Zero || desk == IntPtr.Zero || Native.NextWindow(h) == desk) return;
+        var above = Native.PreviousWindow(desk);
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        // under the window that is right above the desktop = right above the desktop
+        Native.SetWindowPos(h, above == IntPtr.Zero || above == h ? new IntPtr(1) : above, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
 
     /// <summary>Left out of screenshots and recordings together with the island.</summary>
     public bool HideFromCapture

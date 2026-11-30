@@ -53,13 +53,16 @@ public partial class MainWindow
     private DateTime _snowLast;
     private Views.SnowfallWindow? _snowfall;
 
+    /// <summary>Snow settles on the island (its own switch).</summary>
     private bool SnowOn => _newYearOn && _settings.NewYearSnow;
-    /// <summary>Snow over the whole screen (light graphics: only the island's own few flakes).</summary>
-    private bool SnowfallOn => SnowOn && _settings.NewYearSnowfall && !Lite;
+    /// <summary>Snow falls on the desktop (its own switch; light graphics: none).</summary>
+    private bool SnowfallOn => _newYearOn && _settings.NewYearSnowfall && !Lite;
 
     private void ApplySnow()
     {
+        // without the snowfall, a few flakes of the island's own fall onto it
         SnowLayer.Snow = SnowOn && !SnowfallOn;
+        if (!SnowOn) SnowLayer.Clear();
         SnowLayer.Visibility = _newYearOn && (_settings.NewYearSnow || _settings.NewYearFrost) ? Visibility.Visible : Visibility.Collapsed;
         if (!SnowfallOn) CloseSnowfall();
         if (_snowTimer.Tag == null)
@@ -82,7 +85,8 @@ public partial class MainWindow
         double dt = Math.Min((now - _snowLast).TotalSeconds, 0.1);
         _snowLast = now;
         bool seen = !_hidden && !_fullscreenHidden && !_fullscreenFront && !_gameMode && IsVisible && _hwnd != IntPtr.Zero;
-        if (SnowfallOn && seen) ShowSnowfall(); else _snowfall?.Hide();
+        if (++_snowLook % 15 == 0 || _snowLook == 1) LookAtDesktop();
+        if (SnowfallOn && seen && _desktopSeen) ShowSnowfall(); else _snowfall?.Hide();
         _snowTimer.Interval = TimeSpan.FromMilliseconds(_snowfall is { IsVisible: true } ? 33 : 66);
         if (!seen) return;
         ShapeSnow();
@@ -133,18 +137,49 @@ public partial class MainWindow
         if (_snowfall == null)
         {
             _snowfall = new Views.SnowfallWindow(monitor) { HideFromCapture = HideFromCapture };
+            // a flake lands on the island only when snow settles there and the desktop (not a window) is above it
             _snowfall.Land = (p, size) =>
             {
+                if (!SnowOn || !_snowOverDesktop) return false;
                 try { return SnowLayer.TryLand(SnowLayer.PointFromScreen(new Point(p.X * Dpi, p.Y * Dpi)), size); }
                 catch (InvalidOperationException) { return false; }
             };
             _snowfall.Closed += (_, _) => { _snowfall = null; MagCapture.Also = IntPtr.Zero; };
         }
-        else if (_snowfall.Monitor != monitor) _snowfall.MoveTo(monitor);
+        else if (!SameRect(_snowfall.Monitor, monitor)) _snowfall.MoveTo(monitor);
         if (_snowfall.IsVisible) return;
         _snowfall.Show();
+        _snowfall.KeepOnDesktop();
         MagCapture.Also = _snowfall.Handle;   // the glass looks through the snow: it would retake its picture for every flake
-        Native.KeepTopmost(_hwnd);            // the island stays over the snow: flakes land on it, not in front of it
+    }
+
+    private static bool SameRect(Rect a, Rect b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Width - b.Width) + Math.Abs(a.Height - b.Height) < 1;
+
+    private int _snowLook;
+    private bool _desktopSeen = true, _snowOverDesktop = true;
+
+    /// <summary>
+    /// Twice a second: can the desktop be seen at all (a maximized program in front hides it: no snowfall then, nothing
+    /// to draw), and is it the desktop right above the island (else no snow reaches the island: a window is in the way)?
+    /// The snowfall is put back just above the wallpaper in case "show the desktop" or a new window moved it.
+    /// </summary>
+    private void LookAtDesktop()
+    {
+        var fg = Native.GetForegroundWindow();
+        bool desk(IntPtr w)
+        {
+            if (w == IntPtr.Zero) return true;
+            if (Native.RootWindow(w) is var root && root != IntPtr.Zero) w = root;
+            return Native.ClassName(w) is "Progman" or "WorkerW" or "Shell_TrayWnd" || w == _hwnd || OwnsWindow(w) || (_snowfall != null && w == _snowfall.Handle);
+        }
+        _desktopSeen = desk(fg) || !(Native.IsZoomed(fg) || Native.IsFullscreenAppActive(_hwnd));
+        var box = IslandOnScreen();
+        if (!box.IsEmpty)
+        {
+            double k = Dpi, y = (box.Top - 6) * k;
+            _snowOverDesktop = Enumerable.Range(1, 3).All(i => desk(Native.WindowFromPoint(new Native.POINT { X = (int)((box.Left + box.Width * i / 4) * k), Y = (int)y })));
+        }
+        if (_snowfall is { IsVisible: true } fall) fall.KeepOnDesktop();
     }
 
     private void CloseSnowfall()
@@ -253,8 +288,8 @@ public partial class MainWindow
             choice(L.T("Гирлянда"), "IslandGarland",
                 [("", L.T("Нет")), ("lights", L.T("Огоньки")), ("tinsel", L.T("Мишура")), ("bulbs", L.T("Цветные лампы")), ("stars", L.T("Звёзды"))],
                 () => _settings.Garland ?? "lights", v => { _settings.Garland = v; _settings.Save(); ApplyGarland(); }),
-            Toggle(L.T("Снег на острове (встряхните — осыплется)"), () => _settings.NewYearSnow, v => _settings.NewYearSnow = v),
-            Toggle(L.T("Снегопад по всему экрану (снег падает и на остров)"), () => _settings.NewYearSnowfall, v => _settings.NewYearSnowfall = v),
+            Toggle(L.T("Снегопад на рабочем столе"), () => _settings.NewYearSnowfall, v => _settings.NewYearSnowfall = v),
+            Toggle(L.T("Снег оседает на острове (встряхните — осыплется)"), () => _settings.NewYearSnow, v => _settings.NewYearSnow = v),
             Toggle(L.T("Иней по краям, когда на улице мороз"), () => _settings.NewYearFrost, v => _settings.NewYearFrost = v),
             Toggle(L.T("Шапки Деда Мороза на персонажах"), () => _settings.NewYearHats, v => _settings.NewYearHats = v),
             Toggle(L.T("Салют в полночь 1 января"), () => _settings.NewYearFireworks, v => _settings.NewYearFireworks = v),
@@ -342,6 +377,19 @@ public partial class MainWindow
         ApplyNewYear(); Up();
         await Task.Delay(1500);
 
+        if (what is "all" or "frost")
+        {
+            _settings.Garland = ""; ApplyGarland();
+            for (int i = 0; i < 2; i++)
+            {
+                SnowLayer.Freezing = true; SnowLayer.TestFrost(1); await Task.Delay(900);
+                Shot($"frost-{i}", Around(60, 40, 50));
+                ApplyThemePreset(BuiltInThemes.First(t => t.Id == "midnight")); _settings.NewYearMode = "on"; ApplyNewYear(); Up();
+            }
+            ShowSnowfall(); await Task.Delay(1500);
+            Log.Write($"newyearshot: snowfall right above the desktop: {(_snowfall != null && Native.NextWindow(_snowfall.Handle) == Native.DesktopWindow())}, desktop window '{Native.ClassName(Native.DesktopWindow())}'");
+            _settings.Garland = "lights"; ApplyGarland();
+        }
         if (what is "all" or "garlands")
             foreach (var g in Views.GarlandView.Kinds)
             {
@@ -407,6 +455,51 @@ public partial class MainWindow
         _settings.NewYearSnowfall = true; ApplyNewYear();
         await Phase("garland and snowfall over the screen");
         CloseSnowfall();
+        Application.Current.Shutdown();
+    }
+#endif
+
+#if DEBUG
+    /// <summary>
+    /// Test (--run memprobe, with --cover): what each part of Atoll holds in memory. Parts are switched on one by
+    /// one, each time after a full garbage collection, and the private memory is logged with the change.
+    /// </summary>
+    private async Task RunMemProbeAsync()
+    {
+        Settings.ReadOnly = true;
+        Island.IsHitTestVisible = false; _settings.ExpandOnHover = false; _settings.LiteGraphics = false;
+        await Task.Delay(6000);
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        long last = 0;
+        async Task Step(string what)
+        {
+            await Task.Delay(2500);
+            for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+            await Task.Delay(1500);
+            me.Refresh();
+            long p = me.PrivateMemorySize64 / 1048576;
+            Log.Write($"memprobe: {what}: private {p} MB ({(last == 0 ? "" : (p - last).ToString("+0;-0"))}), working set {me.WorkingSet64 / 1048576} MB, managed {GC.GetTotalMemory(false) / 1048576} MB, windows {Application.Current.Windows.Count}, render tier {System.Windows.Media.RenderCapability.Tier >> 16}");
+            last = p;
+        }
+        await Step("started (demo, no glass, no widgets)");
+        ApplyThemePreset(BuiltInThemes.First(t => t.Id == "clear")); _settings.CaptureHidden = false; ApplyCaptureExclusion(); ApplyGlass();
+        await Step("theme See-through (no pictures)");
+        ApplyThemePreset(BuiltInThemes.First(t => t.Id == "liquid")); ApplyGlass();
+        await Step("theme Liquid glass (magnifier pictures)");
+        foreach (var id in new[] { "music", "weather", "month" }) AddWidget(id, pop: false);
+        await Step($"3 desktop widgets (wallpaper: {string.Join(", ", _wallpaper.Monitors.Select(m => $"{m.Blurred.PixelWidth}x{m.Blurred.PixelHeight} + {m.Clear.PixelWidth}x{m.Clear.PixelHeight}, {m.Pixels.Length / 1048576} MB of pixels"))})");
+        _pinnedOpen = true; TabMusic.IsChecked = true; Expand(); await Task.Delay(1500);
+        foreach (var t in new[] { TabHome, TabWeather, TabTimer, TabClip, TabNotes, TabCalendar, TabSystem, TabWidgets, TabSettings }) { t.IsChecked = true; await Task.Delay(700); }
+        _pinnedOpen = false; SetMode(Mode.Compact);
+        await Step("opened, every tab but Chat looked at once");
+        _settings.NewYearMode = "on"; _settings.Garland = "lights"; _settings.NewYearSnow = true; _settings.NewYearSnowfall = true; ApplyNewYear();
+        await Step("New Year: garland, snow on the island, snowfall over the screen");
+        await Task.Delay(60000);
+        await Step("one minute later, everything still on");
+        foreach (var id in _widgets.Keys.ToList()) RemoveWidget(id, undo: false);
+        await Step("desktop widgets removed again");
+        CloseSnowfall(); _settings.NewYearMode = "off"; ApplyNewYear();
+        await Step("New Year off again");
         Application.Current.Shutdown();
     }
 #endif

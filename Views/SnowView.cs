@@ -48,6 +48,15 @@ public sealed class SnowView : FrameworkElement
     private Rect Pill => new(-Margin.Left, -Margin.Top,
         Math.Max(1, ActualWidth + Margin.Left + Margin.Right), Math.Max(1, ActualHeight + Margin.Top + Margin.Bottom));
 
+    /// <summary>Snow on the island switched off: the drift and the flakes are gone at once.</summary>
+    public void Clear()
+    {
+        Array.Clear(_drift);
+        _flakes.Clear();
+        _dirty = false;
+        InvalidateVisual();
+    }
+
     /// <summary>Shaken: the drift slides off as a puff of loose snow.</summary>
     public void Shake()
     {
@@ -281,46 +290,66 @@ public sealed class SnowView : FrameworkElement
         }
     }
 
-    /// <summary>Frost: fern-like ice lines growing in from the folded pill's two rounded ends.</summary>
+    /// <summary>
+    /// Frost on the folded pill's two rounded ends: a thin icy rim along the edge that fades towards the middle, and
+    /// small six-pointed crystals of different sizes growing along it, with a couple of glints. Crisp lines, no haze.
+    /// </summary>
     private void DrawFrost(DrawingContext dc, Rect pill, double rad)
     {
         if (_frostLines == null || _frostFor != pill.Size)
         {
             _frostFor = pill.Size;
             var rnd = new Random(23);
-            var g = new StreamGeometry();
-            using (var ctx = g.Open())
+            var crystals = new StreamGeometry();
+            var glints = new List<Point>();
+            using (var ctx = crystals.Open())
             {
-                void Branch(Point p, double angle, double len, int depth)
+                void Crystal(Point c, double r, double turn)
                 {
-                    var q = p + new Vector(Math.Cos(angle), Math.Sin(angle)) * len;
-                    ctx.BeginFigure(p, false, false);
-                    ctx.LineTo(q, true, false);
-                    if (depth == 0) return;
-                    Branch(q, angle + 0.35 + rnd.NextDouble() * 0.4, len * 0.62, depth - 1);
-                    Branch(q, angle - 0.35 - rnd.NextDouble() * 0.4, len * 0.62, depth - 1);
-                    if (rnd.NextDouble() < 0.6) Branch(q, angle + (rnd.NextDouble() - 0.5) * 0.3, len * 0.75, depth - 1);
-                }
-                foreach (var (cx, dir) in new[] { (pill.Left + rad, Math.PI), (pill.Right - rad, 0.0) })
-                    for (double a = -1.3; a <= 1.3; a += 0.32)
+                    for (int i = 0; i < 6; i++)
                     {
-                        var at = new Point(cx + Math.Cos(dir + a) * rad * 0.97, pill.Top + rad + Math.Sin(dir + a) * rad * 0.97);
-                        Branch(at, dir + a + Math.PI + (rnd.NextDouble() - 0.5) * 0.5, rad * (0.28 + rnd.NextDouble() * 0.2), 3);
+                        double a = turn + i * Math.PI / 3;
+                        Vector d = new(Math.Cos(a), Math.Sin(a)), n = new(-d.Y, d.X);
+                        ctx.BeginFigure(c, false, false); ctx.LineTo(c + d * r, true, false);
+                        if (r < 2.2) continue;
+                        var b = c + d * r * 0.55;   // two little branches on each arm
+                        ctx.BeginFigure(b + (d * 0.35 + n * 0.35) * r, false, false); ctx.LineTo(b, true, false); ctx.LineTo(b + (d * 0.35 - n * 0.35) * r, true, false);
                     }
+                }
+                // at each rounded end: one crystal near the end itself and a smaller one beside it, well apart (tiny and
+                // many, they melt into grey noise on a pill this small)
+                foreach (var (cx, dir, tilt) in new[] { (pill.Left + rad, Math.PI, -0.5), (pill.Right - rad, 0.0, 0.45) })
+                {
+                    var big = new Point(cx + Math.Cos(dir + tilt * 0.3) * rad * 0.52, pill.Top + rad + Math.Sin(dir + tilt * 0.3) * rad * 0.52);
+                    var small = new Point(cx + Math.Cos(dir + tilt * 2) * rad * 0.62, pill.Top + rad + Math.Sin(dir + tilt * 2) * rad * 0.62);
+                    Crystal(big, rad * 0.34, rnd.NextDouble() * Math.PI);
+                    Crystal(small, rad * 0.2, rnd.NextDouble() * Math.PI);
+                    glints.Add(big + new Vector(Math.Cos(dir) * rad * 0.3, -rad * 0.12));
+                }
             }
-            g.Freeze();
+            crystals.Freeze();
             var group = new DrawingGroup();
             using (var gdc = group.Open())
             {
-                foreach (var cx in new[] { pill.Left + rad, pill.Right - rad })
-                    gdc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(0x55, 0xE6, 0xF2, 0xFF), Color.FromArgb(0, 0xE6, 0xF2, 0xFF)), null, new Point(cx, pill.Top + rad), rad * 1.3, rad * 1.1);
-                gdc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0xC0, 0xF2, 0xF8, 0xFF)), 0.7) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+                // the icy rim: the outline drawn wide and clipped inside, bright at the ends, gone by a third of the way in
+                var rim = new LinearGradientBrush { StartPoint = new Point(pill.Left, 0), EndPoint = new Point(pill.Right, 0), MappingMode = BrushMappingMode.Absolute };
+                double end = Math.Min(0.3, rad * 2.4 / Math.Max(1, pill.Width));
+                rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x60, 0xE8, 0xF4, 0xFF), 0));
+                rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0xE8, 0xF4, 0xFF), end));
+                rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0xE8, 0xF4, 0xFF), 1 - end));
+                rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x60, 0xE8, 0xF4, 0xFF), 1));
+                gdc.DrawRoundedRectangle(null, new Pen(rim, 3.2), pill, rad, rad);
+                gdc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0xE8, 0xF4, 0xFA, 0xFF)), 0.75) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, crystals);
+                foreach (var g in glints)
+                {
+                    gdc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(0xE0, 0xFF, 0xFF, 0xFF), Color.FromArgb(0, 0xFF, 0xFF, 0xFF)), null, g, 1.6, 1.6);
+                }
             }
             group.Freeze();
             _frostLines = group;
         }
         dc.PushClip(new RectangleGeometry(pill, rad, rad));
-        dc.PushOpacity(Math.Clamp(_frost, 0, 1) * 0.85);
+        dc.PushOpacity(Math.Clamp(_frost, 0, 1));
         dc.DrawDrawing(_frostLines);
         dc.Pop(); dc.Pop();
     }

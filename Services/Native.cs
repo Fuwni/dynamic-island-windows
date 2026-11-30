@@ -163,6 +163,24 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? title);
 
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    public static IntPtr RootWindow(IntPtr h) => GetAncestor(h, 2);     // GA_ROOT: the top-level window a child belongs to
+    public static IntPtr NextWindow(IntPtr h) => GetWindow(h, 2);       // GW_HWNDNEXT: the one below
+    public static IntPtr PreviousWindow(IntPtr h) => GetWindow(h, 3);   // GW_HWNDPREV: the one above
+
+    /// <summary>
+    /// The desktop's own top-level window: the one holding the icons (Progman, or a WorkerW when a live wallpaper
+    /// program has put one in between). Only looked up, never changed.
+    /// </summary>
+    public static IntPtr DesktopWindow()
+    {
+        var progman = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null);
+        if (progman != IntPtr.Zero && FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return progman;
+        for (var w = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "WorkerW", null); w != IntPtr.Zero; w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null))
+            if (FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return w;
+        return progman;
+    }
+
     /// <summary>The taskbars: the main one and one per other screen (when Windows shows the taskbar on all screens).</summary>
     public static IEnumerable<IntPtr> Taskbars()
     {
