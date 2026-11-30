@@ -575,24 +575,6 @@ public partial class MainWindow
             await Fold(); Check($"floating at the {name}, folded again: back, its place unchanged", Inside(Isl(), wa) && _settings.CenterX == x && _settings.Top == y);
         }
 
-        // the wheel over the open island goes through its tabs, one per notch, and stops at the ends
-        {
-            await Open();
-            var seen = new List<string>();
-            void Wheel(int delta) => TabStrip.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
-            string Cur() => Tabs.First(t => t.IsChecked == true).Name;
-            var order = PageTabs.Append(TabSettings).Where(t => t.Visibility == Visibility.Visible).Select(t => t.Name).ToList();
-            TabHome.IsChecked = true; await Task.Delay(300);
-            Wheel(-120); await Task.Delay(300); seen.Add(Cur());
-            Wheel(-60); await Task.Delay(200); seen.Add(Cur());
-            Wheel(-60); await Task.Delay(300); seen.Add(Cur());
-            Wheel(120); await Task.Delay(300); seen.Add(Cur());
-            Wheel(120); Wheel(120); await Task.Delay(300); seen.Add(Cur());
-            Check($"wheel over the open island: {string.Join(" → ", seen)} (tabs: {string.Join(", ", order.Take(4))}…)",
-                order.Count > 2 && seen[0] == order[1] && seen[1] == order[1] && seen[2] == order[2] && seen[3] == order[1] && seen[4] == order[0]);
-            await Fold();
-        }
-
         // the notch at the top edge, far right
         await Put("", true, b.Right / k, b.Top / k);
         Check("top edge, far right, folded: touching the top, whole on the screen", Inside(Isl(), b) && Math.Abs(Isl().Top - b.Top) < 2);

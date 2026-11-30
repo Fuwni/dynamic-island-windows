@@ -54,9 +54,13 @@ public partial class MainWindow
 
     private bool PausedTooLong => _pausedSince is DateTime p && DateTime.Now - p > PausedHideAfter;
 
+    /// <summary>What plays or is paused, even long paused: the music widget is a player and keeps showing it (the island hides it after a while).</summary>
+    private MediaSnapshot? _playerMedia;
+
     private void UpdateMediaUi()
     {
         var m = _demoIdle ? null : _demoMedia ?? _media.Current;
+        _playerMedia = m;
         // a forgotten paused tab shouldn't sit on the island forever
         if (m != null && !m.IsPlaying)
         {

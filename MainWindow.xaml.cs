@@ -2957,6 +2957,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (action == "edgeshot") { await RunEdgeShotsAsync(args[r + 2]); return; }
+                if (action == "musicwidgettest") { await RunMusicWidgetTestAsync(); return; }
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
@@ -4061,34 +4062,9 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (_mode == Mode.Expanded) { WheelTabs(e); return; }
         if (_mode != Mode.Compact) return;
         SwitchLive(e.Delta < 0 ? 1 : -1);
         e.Handled = true;
-    }
-
-    private int _wheelSum;
-
-    /// <summary>
-    /// The open island: the wheel goes through its tabs (down: the next one). A list that can scroll, a slider, a text box
-    /// or the equaliser under the cursor keep the wheel for themselves. A touchpad's small steps add up to one notch.
-    /// </summary>
-    private void WheelTabs(MouseWheelEventArgs e)
-    {
-        for (var d = e.OriginalSource as DependencyObject; d != null && d != Island; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
-        {
-            if (d is Slider or ComboBox or TextBoxBase or Views.EqView) return;
-            if (d is ScrollViewer sv && (sv.ScrollableHeight > 0.5 || sv.ScrollableWidth > 0.5)) return;
-        }
-        e.Handled = true;
-        _wheelSum += e.Delta;
-        if (Math.Abs(_wheelSum) < 120) return;
-        int step = _wheelSum < 0 ? 1 : -1;
-        _wheelSum = 0;
-        var tabs = PageTabs.Append(TabSettings).Where(t => t.Visibility == Visibility.Visible).ToList();
-        int i = tabs.FindIndex(t => t.IsChecked == true), j = Math.Clamp(i + step, 0, tabs.Count - 1);
-        if (i < 0 || j == i) { Kick(1.2); return; }   // the first or the last tab: a nudge, no wrap-around
-        tabs[j].IsChecked = true;
     }
 
     private void Island_PreviewMouseMove(object sender, MouseEventArgs e)
