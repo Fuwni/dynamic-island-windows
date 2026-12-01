@@ -97,6 +97,7 @@ public partial class MainWindow : Window
 
         PlaceWindow();
         _tick.Tick += (_, _) => Measure("tick", OnTick);
+        Island.LostMouseCapture += (_, _) => { if (_dragging) Dispatcher.BeginInvoke(EndLostDrag, DispatcherPriority.Input); };
         _gaze.Tick += (_, _) => Measure("gaze", UpdateGaze);
         _blink.Tick += (_, _) => Blink();
         // hover: not while typing (the cursor just happens to sit there), and on the tab that fits the moment
@@ -132,16 +133,25 @@ public partial class MainWindow : Window
 #endif
 
         // the last start never got as far as showing the island: light graphics before any glass or effect runs
+        // (only for this start, unless two starts in a row failed: being closed in its first seconds — by the setup, a
+        // shutdown — once switched light graphics on for good, and the island looked worse ever after)
         bool rescued = StartupGuard.PreviousFailed && _settings.LiteGraphics != true;
+        var liteBefore = _settings.LiteGraphics;
         if (rescued)
         {
+            _settings.StartRescues++;
             _settings.LiteGraphics = true;
             _settings.Save();
-            Log.Write("start: the last start did not finish — light graphics switched on");
+            Log.Write($"start: the last start did not finish — light graphics switched on ({(_settings.StartRescues >= 2 ? "for good: twice in a row" : "for this start")})");
         }
         // up for a few seconds: this start counts as good
         var up = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        up.Tick += (_, _) => { up.Stop(); StartupGuard.Done(); };
+        up.Tick += (_, _) =>
+        {
+            up.Stop(); StartupGuard.Done();
+            if (rescued && _settings.StartRescues < 2) { _settings.LiteGraphics = liteBefore; _settings.Save(); Log.Write("start: light graphics back as they were (from the next start)"); }
+            else if (!rescued && _settings.StartRescues != 0) { _settings.StartRescues = 0; _settings.Save(); }
+        };
         up.Start();
         Safely("theme", ApplyThemeLocal);
         Safely("character", () => Character.Kind = _settings.Character);
@@ -2966,6 +2976,7 @@ public partial class MainWindow : Window
                 if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetglasstest") { await RunWidgetGlassTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
+                if (action == "ocrtest") { await RunOcrTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "widgetshapes") { await RunWidgetShapesTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "musicwidgettest") { await RunMusicWidgetTestAsync(); return; }
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }

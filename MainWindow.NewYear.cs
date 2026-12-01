@@ -72,7 +72,8 @@ public partial class MainWindow
             _snowTimer.Tick += (_, _) => Measure("snow", SnowTick);
         }
         _snowLast = DateTime.UtcNow;
-        if (SnowLayer.Visibility == Visibility.Visible) _snowTimer.Start(); else _snowTimer.Stop();
+        // the timer moves the island's snow AND the snowfall on the desktop: on while either is (beta 1: the snowfall froze with the island's snow and frost off)
+        if (SnowLayer.Visibility == Visibility.Visible || SnowfallOn) _snowTimer.Start(); else _snowTimer.Stop();
     }
 
     /// <summary>

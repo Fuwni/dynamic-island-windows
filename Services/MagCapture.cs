@@ -138,7 +138,7 @@ public static class MagCapture
             }) { IsBackground = true, Name = "Atoll glass" };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-            ready.Wait();
+            if (!ready.Wait(TimeSpan.FromSeconds(5))) { Fail("its thread didn't start"); return null; }
             return _thread;
         }
     }

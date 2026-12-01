@@ -176,7 +176,7 @@ public sealed partial class CalendarService
         DateTime until = DateTime.MaxValue;
         if (rule.TryGetValue("UNTIL", out var u) && ParseDate("", u, out var ud, out _)) until = ud;
         var byDay = rule.TryGetValue("BYDAY", out var bd)
-            ? bd.Split(',').Select(d => d[^2..]).Select(DayOf).Where(d => d.HasValue).Select(d => d!.Value).ToList()
+            ? bd.Split(',').Where(d => d.Length >= 2).Select(d => d[^2..]).Select(DayOf).Where(d => d.HasValue).Select(d => d!.Value).ToList()
             : [];
 
         int n = 0;

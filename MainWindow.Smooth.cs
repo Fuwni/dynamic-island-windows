@@ -12,8 +12,39 @@ public partial class MainWindow
     /// now. The garland's twinkle, the season scene, the widgets and the periodic checks wait those few tenths of a
     /// second (measured with everything on: 35 frames a second opening without the wait, 44-50 with it).
     /// </summary>
-    private bool Morphing => !TestNoGates && (!(_w.IsSettled && _h.IsSettled) || !_press.IsSettled || !_sx.IsSettled || !_sy.IsSettled || _dragging || _posActive);
+    private bool Morphing
+    {
+        get
+        {
+            bool now = !TestNoGates && (!(_w.IsSettled && _h.IsSettled) || !_press.IsSettled || !_sx.IsSettled || !_sy.IsSettled || _dragging || _posActive);
+            if (!now) { _morphSince = default; return false; }
+            if (_morphSince == default) _morphSince = DateTime.UtcNow;
+            // at most 1.5 s: whatever keeps it "moving" (music, a stuck drag), the widgets, the garland and the checks
+            // never wait longer (in beta 1 a widget could stop changing altogether)
+            return (DateTime.UtcNow - _morphSince).TotalSeconds < 1.5;
+        }
+    }
+    private DateTime _morphSince;
     private static bool TestNoGates;
+
+    /// <summary>
+    /// A drag of the island whose mouse-up never came (another window took the mouse, the island hid mid-drag): it
+    /// ends as if let go. Otherwise it stayed "dragged" — redrawing without end, and everything waiting on it waited.
+    /// </summary>
+    private void EndLostDrag()
+    {
+        if (!_dragging) return;
+        Log.Write("island: a drag lost its mouse-up, ended");
+        _dragging = false;
+        _pressed = false;
+        _px.Stiffness = _py.Stiffness = 560;
+        _px.Damping = _py.Damping = 38;
+        _skew.Target = 0;
+        _sx.Target = _sy.Target = 1;
+        if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
+        DropAt(default);
+        StartRendering();
+    }
 
     /// <summary>The slow tick (a second's checks) waits while the island moves and runs as soon as it is still.</summary>
     private bool _slowDue;

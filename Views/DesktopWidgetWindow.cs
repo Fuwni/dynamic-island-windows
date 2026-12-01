@@ -645,6 +645,10 @@ public sealed class DesktopWidgetWindow : Window
     public void SendToBottom()
     {
         if (_hwnd == IntPtr.Zero || !_owned || Topmost) return;
-        Native.SetWindowPos(_hwnd, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        // right above the desktop: under the window that is right above it. HWND_BOTTOM could put it under the
+        // desktop itself (Windows 11 with a live wallpaper), hidden until a click on the desktop (beta 1)
+        var desk = Native.DesktopWindow();
+        var above = desk == IntPtr.Zero ? IntPtr.Zero : Native.PreviousWindow(desk);
+        Native.SetWindowPos(_hwnd, above == IntPtr.Zero || above == _hwnd ? new IntPtr(1) : above, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
     }
 }

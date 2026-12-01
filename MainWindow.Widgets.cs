@@ -776,6 +776,9 @@ public partial class MainWindow
     /// <summary>Dropped: onto the widget grid (like icons on a home screen), kept on screen, remembered.</summary>
     private void Placed(DesktopWidgetWindow w)
     {
+        // opening or closing (its window glides on a spring) or open: not put down by the hand. Landed at that rect,
+        // it took its neighbour's place and lost its way back (beta 1: the clock "turned into" another widget)
+        if (_openWidgets.ContainsKey(w.Id) || w.Spring.Running) { ShowGridTarget(null); return; }
         ShowGridTarget(null);
         if (!_widgetsEditing) { ShowGridOverlay(false); w.EditMode = false; }
         var want = w.CardRect;
@@ -827,7 +830,21 @@ public partial class MainWindow
     /// </summary>
     private void ExpandWidget(string id)
     {
-        if (_widgetsEditing || _openWidgets.ContainsKey(id) || !_widgets.TryGetValue(id, out var w) || w.Spring.Running) return;
+        if (_widgetsEditing || !_widgets.TryGetValue(id, out var w)) return;
+        // stale states from an interrupted open or close are cleared instead of refusing for good (beta 1: "the disk
+        // widget stops opening after a while")
+        if (_openWidgets.TryGetValue(id, out var was))
+        {
+            if (w.Host.Children.Contains(was.View) && was.View.IsHitTestVisible) return;   // it is open
+            Log.Write($"widget {id}: a stale open state, cleared");
+            _openWidgets.Remove(id);
+        }
+        if (w.Spring.Running)
+        {
+            if ((DateTime.UtcNow - w.Spring.Since).TotalSeconds < 2) return;
+            Log.Write($"widget {id}: its glide never ended, stopped");
+            w.Spring.Stop();
+        }
         var kind = WidgetKinds.FirstOrDefault(k => k.Id == id);
         if (kind == null || !(kind.Expands || id == "calc" && LayoutOf(SizeFor(kind)) != WidgetSize.Large)) return;
         _widgetEditor?.Close();

@@ -287,6 +287,7 @@ public partial class MainWindow
 
         if (_posActive)
         {
+            if (_dragging && _testCursor == null && !Native.KeyDown(SystemParameters.SwapButtons ? 0x02 : 0x01)) EndLostDrag();   // the primary button is up and no mouse-up came
             if (_dragging && !DragOnSpring)
             {
                 // while the hand holds it, the island sits exactly where the cursor is *now* (read this frame,

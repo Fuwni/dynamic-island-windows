@@ -60,9 +60,11 @@ public sealed class TimerService
     public void Pause()
     {
         if (!Running) return;
+        // what is left is read while it still runs: stopped, Remaining is the time it was paused at (or all of it)
+        var left = Remaining;
         Running = false;
         if (Kind == TimerKind.Stopwatch) _accumulated += DateTime.Now - _startedAt;
-        else _remainingWhenPaused = Remaining;
+        else _remainingWhenPaused = left;
     }
 
     public void Reset()

@@ -162,6 +162,41 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Test (--run ocrtest dir, with --cover): text recognition of two lines drawn tight in a crop (the first touching
+    /// its top edge), as in the beta report: both lines must come back. Pictures of the crops are kept in dir.
+    /// </summary>
+    private async Task RunOcrTestAsync(string dir)
+    {
+        Settings.ReadOnly = true;
+        Directory.CreateDirectory(dir);
+        int fails = 0;
+        var cases = new[]
+        {
+            ("gibberish", "лзбдбльотрпеа6ке7пнргошльбьотрипмасеква6еп7нр8гошщлзбдюже.жюбдльщоштргипнмаесвкчіквсеамнпиртоьлбдюдбальщтимсвчквсеамприотльдьоштригпмасевкчіквсеамнпиргтошьло", "тшргипмаесвкчсеамнпиртоьлбддбльтимсеамнроьлщбщьотшипменпиртоьл"),
+            ("russian", "Привет! Это первая строка текста, она довольно длинная и идёт через весь экран слева направо до самого края", "А это вторая строка"),
+            ("english", "The first line of the message runs right across the window from one edge to the other one", "and the second line is short"),
+        };
+        foreach (var (name, one, two) in cases)
+        {
+            var tb = new TextBlock { FontFamily = new FontFamily("Segoe UI"), FontSize = 15, Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromRgb(0x31, 0x33, 0x38)),
+                                     Text = one + "\n" + two, TextWrapping = TextWrapping.NoWrap, Padding = new Thickness(4, 0, 4, 1) };
+            tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); tb.Arrange(new Rect(tb.DesiredSize));
+            var bmp = new RenderTargetBitmap((int)Math.Ceiling(tb.ActualWidth * 1.5), (int)Math.Ceiling(tb.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
+            bmp.Render(tb); bmp.Freeze();
+            CaptureService.SavePng(bmp, Path.Combine(dir, "ocr-" + name + ".png"));
+            var got = await CaptureService.RecognizeTextAsync(bmp);
+            var lines = got.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            static string Squash(string x) => new string(x.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            // English read with the Russian language mixes letters ("Iine"): there only the two lines count
+            bool both = lines.Count >= 2 && (name == "english" || Squash(got).Contains(Squash(two)[..Math.Min(12, Squash(two).Length)]) && Squash(got).Contains(Squash(one)[..12]));
+            if (!both) fails++;
+            Log.Write($"ocrtest: {name}: {lines.Count} line(s): '{got.Replace("\r", "").Replace("\n", " / ")}' -> {(both ? "ok" : "FAIL")}");
+        }
+        Log.Write($"ocrtest: {(fails == 0 ? "all ok" : fails + " FAILED")}");
+        Application.Current.Shutdown();
+    }
+
     private static IEnumerable<T> FindAll<T>(DependencyObject d) where T : DependencyObject
     {
         if (d is T t) yield return t;

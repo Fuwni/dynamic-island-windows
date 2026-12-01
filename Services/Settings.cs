@@ -360,6 +360,8 @@ public sealed class Settings
     public Dictionary<string, string> WidgetEdgeOf { get; set; } = [];
     /// <summary>The folder widget: what is in it (apps, shortcuts, files, folders) and its name ("" = "Folder").</summary>
     public List<string> FolderApps { get; set; } = [];
+    /// <summary>Starts in a row that followed one that never finished (light graphics stay on from the second).</summary>
+    public int StartRescues { get; set; }
     public string FolderName { get; set; } = "";
     public bool WidgetTipShown { get; set; }
     /// <summary>The glass of the widgets: how much the rim bends the picture (0..1) and how soft the blur is (px).</summary>
@@ -410,7 +412,11 @@ public sealed class Settings
         }
         catch (Exception ex)
         {
-            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + ")");
+            // kept aside before anything is written over it: alarms, to-dos, widgets, keys can be got back from it
+            string kept = "";
+            try { kept = FilePath + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); File.Copy(FilePath, kept, overwrite: false); }
+            catch (Exception copy) { kept = "not kept: " + copy.GetType().Name; }
+            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + "), the old file: " + kept);
             s = new Settings();
         }
         if (!string.IsNullOrEmpty(plainKey))

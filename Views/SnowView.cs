@@ -109,6 +109,7 @@ public sealed class SnowView : FrameworkElement
                 });
             }
         }
+        int flakesBefore = _flakes.Count;
         for (int i = _flakes.Count - 1; i >= 0; i--)
         {
             var f = _flakes[i];
@@ -119,7 +120,9 @@ public sealed class SnowView : FrameworkElement
             if (f.Y > h + 4 || f.Alpha <= 0) { _flakes.RemoveAt(i); continue; }
             _flakes[i] = f;
         }
-        if (_flakes.Count > 0) _dirty = true;
+        // drawn again also when the last flake has just gone: else its last picture stayed on, flakes frozen in the
+        // air beside the island (beta 1, after a change of character made the island narrower)
+        if (_flakes.Count > 0 || flakesBefore > 0) _dirty = true;
 
         Relax(pill, dt);
 

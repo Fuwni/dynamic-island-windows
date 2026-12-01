@@ -270,6 +270,9 @@ public partial class MainWindow
         var top = new StackPanel();
         top.Children.Add(Caption("\uE916", L.T("Секундомер"), accent));
         top.Children.Add(fit);
+        // a small card: the last lap under the time (beta 1: "Lap" seemed to do nothing, the list is on the big one)
+        var lastLap = W("", 11.5, FontWeights.SemiBold, Dim);
+        if (!big) top.Children.Add(lastLap);
         if (big) { top.Children.Add(buttons); buttons.Margin = new Thickness(0, 10, 0, 0); top.Children.Add(laps); body.Children.Add(top); }
         else { body.Children.Add(top); body.Children.Add(buttons); }
 
@@ -283,6 +286,7 @@ public partial class MainWindow
             startLabel.Foreground = running ? Solid(0xFF, 0x6B, 0x60) : Solid(0x30, 0xD1, 0x58);
             start.Background = running ? red : green;
             lapLabel.Text = running || SwElapsed == TimeSpan.Zero ? L.T("Круг") : L.T("Сброс");
+            lastLap.Text = _swLaps.Count == 0 ? "" : L.F("Круг {0}", _swLaps.Count) + " · " + F(_swLaps[0] - (_swLaps.Count > 1 ? _swLaps[1] : TimeSpan.Zero));
             if (big && shownLaps != _swLaps.Count)
             {
                 shownLaps = _swLaps.Count;

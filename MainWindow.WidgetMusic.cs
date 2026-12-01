@@ -369,6 +369,13 @@ public partial class MainWindow
         string paused = Shown();
         bool islandHides = _lastMedia == null;
         Log.Write($"musicwidgettest: playing: '{playing}'; paused 3 min: island hides it={islandHides}, widget: '{paused}' -> {(islandHides && paused.Contains(_demoMedia.Title) ? "ok" : "FAIL")}");
+
+        // the song changes while music plays (the beta's bug: the card kept the song it was added with)
+        _demoMedia = _demoMedia with { IsPlaying = true, Title = "Second Song Test", Artist = "Other Artist" }; _pausedSince = null; UpdateMediaUi();
+        int morphing = 0;
+        for (int i = 0; i < 25; i++) { await Task.Delay(100); if (Morphing) morphing++; }
+        string after = Shown();
+        Log.Write($"musicwidgettest: song changed, 2.5 s later the card shows '{after}' (the island was moving {morphing} of 25 looks) -> {(after.Contains("Second Song Test") ? "ok" : "FAIL")}");
         Application.Current.Shutdown();
     }
 #endif

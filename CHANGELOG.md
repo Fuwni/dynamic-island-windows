@@ -2,6 +2,32 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.3.0 beta 2 — 2026-12-01
+
+Fixes for what beta testers found in beta 1. Thank you!
+
+- **Widgets stopped changing**: the music widget kept the song it was added with, taking a shortcut out of the folder did nothing, the garland came and went. Widgets, the garland and the periodic checks waited for the island to stop moving, and a drag of the island that lost its mouse-up kept it "moving" (and redrawing) for ever — the lag that went away after switching light graphics. Such a drag now ends by itself, and nothing waits longer than 1.5 s.
+- **Music**: the song is read again every 2 seconds (Yandex Music never says it changed); a cover sent after the title is taken, not the previous song's; Telegram's position no longer runs on from the year 1601; switching players no longer flashes "Nothing is playing".
+- **Widgets**: the stopwatch shows its last lap on a small card; a widget no longer vanishes after it is moved (it could go under the desktop with a live wallpaper); opening and closing a widget no longer pushes its neighbour aside (the clock "turned into" another widget); a widget that stopped opening repairs itself.
+- **Snow**: flakes no longer freeze in the air beside the island (after a change of character); the snowfall on the desktop no longer freezes when the island's snow and frost are off.
+- **Text from a screenshot**: a line touching the edge of the selection, or with a very long word (a link), is no longer lost.
+- **The timer** keeps the time left when paused (it went back to the start).
+- **Your data**: an unreadable settings.json or notes.json is kept as a copy instead of being written over; notes are saved safely; ZIP leaves no broken archive behind, keeps empty folders, gives two files of one name two names, takes files dated before 1980, folders with a dot in the name and whole drives.
+- **Light graphics** no longer switch on for good when Atoll was closed in its first seconds (by the setup, a shutdown).
+- Smaller fixes: the Claude Code bridge keeps listening after an error, the hook log is trimmed properly, the screenshot editor says when it can't save, selecting a region at the screen's edge, CPU and GPU readings come back after a failed start, and more.
+
+### По-русски
+
+- **Виджеты переставали обновляться**: виджет музыки держал песню, с которой его добавили, «Убрать из папки» не срабатывало, гирлянда появлялась и пропадала. Виджеты, гирлянда и периодические проверки ждали, пока островок перестанет двигаться, а перетаскивание, потерявшее отпускание мыши, оставляло его «в движении» (и в постоянной перерисовке) навсегда — это и были лаги, которые проходили после переключения облегчённой графики. Теперь такое перетаскивание завершается само, и ничего не ждёт дольше 1,5 с.
+- **Музыка**: песня перечитывается каждые 2 секунды (Яндекс Музыка сама не сообщает о смене трека); обложка, пришедшая позже названия, подхватывается, а не остаётся от прошлого трека; позиция в Telegram больше не считается от 1601 года; при смене плеера не мелькает «Ничего не играет».
+- **Виджеты**: секундомер показывает последний круг на маленькой карточке; виджет больше не пропадает после перемещения (при живых обоях он мог уйти под рабочий стол); открытие и закрытие виджета больше не выталкивает соседа (часы «превращались» в другой виджет); виджет, переставший раскрываться, сам приходит в себя.
+- **Снег**: снежинки больше не застывают в воздухе рядом с островком (после смены персонажа); снегопад на рабочем столе больше не замирает при выключенных снеге на острове и инее.
+- **Текст со скриншота**: строка у края выделения или с очень длинным словом (ссылкой) больше не теряется.
+- **Таймер** на паузе сохраняет оставшееся время (раньше сбрасывался на начало).
+- **Ваши данные**: нечитаемые settings.json или notes.json сохраняются копией, а не затираются; заметки записываются безопасно; ZIP не оставляет недописанный архив, сохраняет пустые папки, даёт двум одноимённым файлам разные имена, принимает файлы с датой до 1980 года, папки с точкой в имени и целые диски.
+- **Облегчённая графика** больше не включается навсегда, если Atoll закрыли в первые секунды после запуска (установщиком, выключением ПК).
+- Мелкие исправления: мост Claude Code продолжает слушать после ошибки, лог хуков обрезается правильно, редактор скриншотов сообщает, если не смог сохранить, выделение области у края экрана, показатели процессора и видеокарты возвращаются после неудачного старта и другое.
+
 ## 2.3.0 beta 1 — 2026-11-30
 
 A test version for beta testers: the New Year update and widgets of every size. Something may still be rough — please say what you notice.

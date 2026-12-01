@@ -127,7 +127,7 @@ public partial class MainWindow
                 catch (Exception e) { Log.Write("folder widget: show: " + e.Message); }
             }));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item(L.T("Убрать из папки"), () => { _settings.FolderApps.Remove(path); _settings.Save(); TickWidgets(); }));
+        menu.Items.Add(Item(L.T("Убрать из папки"), () => { _settings.FolderApps.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)); _settings.Save(); RefreshFolder(); }));
         press.ContextMenu = menu;
         press.MouseRightButtonUp += (_, e) => { e.Handled = true; menu.PlacementTarget = press; menu.IsOpen = true; };
         return press;
@@ -157,7 +157,13 @@ public partial class MainWindow
         if (added == 0) return;
         _settings.Save();
         Log.Write($"folder widget: {added} added, {_settings.FolderApps.Count} in all");
-        foreach (var id in new[] { "folder" }) if (_widgetUpdaters.TryGetValue(id, out var u)) try { u(); } catch (Exception e) { Log.Write("folder widget: " + e.Message); }
+        RefreshFolder();
+    }
+
+    /// <summary>The folder widget (and the opened one) drawn again now, not at the next tick.</summary>
+    private void RefreshFolder()
+    {
+        if (_widgetUpdaters.TryGetValue("folder", out var u)) try { u(); } catch (Exception e) { Log.Write("folder widget: " + e.Message); }
         if (_openWidgets.TryGetValue("folder", out var o)) try { o.Update(); } catch (Exception e) { Log.Write("folder widget: " + e.Message); }
     }
 
@@ -195,7 +201,7 @@ public partial class MainWindow
         var add = WKey(W(L.T("Добавить…"), 13, FontWeights.SemiBold, white), Solid(0xFF, 0xFF, 0xFF, 0x26), null, PickForFolder, double.NaN, 32, 16, evenWhenEditing: true);
         add.Padding = new Thickness(14, 0, 14, 0); add.Margin = new Thickness(0, 0, 8, 0);
         var clear = WKey(W(L.T("Очистить папку"), 13, FontWeights.SemiBold, Solid(0xFF, 0x6B, 0x60)), Solid(0xFF, 0x45, 0x3A, 0x26), null,
-                         () => { _settings.FolderApps.Clear(); _settings.Save(); TickWidgets(); }, double.NaN, 32, 16, evenWhenEditing: true);
+                         () => { _settings.FolderApps.Clear(); _settings.Save(); RefreshFolder(); }, double.NaN, 32, 16, evenWhenEditing: true);
         clear.Padding = new Thickness(14, 0, 14, 0);
         row.Children.Add(add); row.Children.Add(clear);
         s.Children.Add(row);

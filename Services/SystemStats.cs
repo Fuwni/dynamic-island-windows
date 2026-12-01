@@ -17,13 +17,16 @@ public sealed class SystemStats : IDisposable
 
     public Snapshot? Last { get; private set; }
 
+    private DateTime _retryAt;
+
     public Snapshot Sample()
     {
-        if (!_opened)
+        if (!_opened && DateTime.UtcNow >= _retryAt)
         {
-            _opened = true;
+            _retryAt = DateTime.UtcNow.AddSeconds(30);
             if (PdhOpenQuery(null, IntPtr.Zero, out _query) == 0)
             {
+                _opened = true;
                 if (PdhAddEnglishCounter(_query, @"\Processor Information(_Total)\% Processor Utility", IntPtr.Zero, out _cpu) != 0)
                     PdhAddEnglishCounter(_query, @"\Processor(_Total)\% Processor Time", IntPtr.Zero, out _cpu);
                 PdhAddEnglishCounter(_query, @"\GPU Engine(*engtype_3D)\Utilization Percentage", IntPtr.Zero, out _gpu);

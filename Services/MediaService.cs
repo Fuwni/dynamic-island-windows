@@ -202,6 +202,7 @@ public sealed class MediaService
             _session = session;
             _title = _artist = _source = _appId = _album = "";
             _art = null;
+            _artKey = "";
             _playing = false;
             _position = _duration = TimeSpan.Zero;
             _positionAt = default;
@@ -218,13 +219,13 @@ public sealed class MediaService
             }
         }
 
-        Changed?.Invoke();
+        // another player: told once its song is read (an empty title in between flashed "nothing plays" and
+        // restarted the lyrics); no player: told at once
         if (session != null) _ = ReadPropertiesAsync(session);
+        else Changed?.Invoke();
     }
 
-    private int _refreshes;
-
-    /// <summary>Reads the shown session again (state, position; its song now and then): missed events, a dead session.</summary>
+    /// <summary>Reads the shown session again (state, position, its song): missed events, a dead session.</summary>
     private void Refresh()
     {
         var s = _session;
@@ -239,17 +240,16 @@ public sealed class MediaService
             try { Attach(_manager.GetCurrentSession()); } catch (Exception e) { Log.Write("media: reattach: " + e.Message); }
             return;
         }
-        bool was, now; string title;
+        bool was, now;
         lock (_lock)
         {
             if (s != _session) return;
             was = _playing;
             ReadPlayback(s);
             now = _playing;
-            title = _title;
         }
         if (was != now) Changed?.Invoke();
-        if (title.Length == 0 || ++_refreshes % 5 == 0) _ = ReadPropertiesAsync(s);   // no song yet, or every 10 s: the song may have changed unheard
+        _ = ReadPropertiesAsync(s);   // every 2 s: the song may have changed unheard (Yandex Music never says); an unchanged cover isn't decoded again
     }
 
     private void OnPropertiesChanged(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e)
@@ -337,7 +337,8 @@ public sealed class MediaService
             var t = s.GetTimelineProperties();
             _position = t.Position;
             _duration = t.EndTime - t.StartTime;
-            _positionAt = t.LastUpdatedTime;
+            // Telegram gives no time of its last update (year 1601): the position is as of now, not run on for centuries
+            _positionAt = t.LastUpdatedTime.Year < 2000 ? DateTimeOffset.Now : t.LastUpdatedTime;
         }
         catch { /* session went away */ }
     }
@@ -348,24 +349,49 @@ public sealed class MediaService
         {
             var props = await s.TryGetMediaPropertiesAsync();
             if (props == null) return;
-            var art = props.Thumbnail != null ? await LoadArtAsync(props.Thumbnail) : null;
-
-            bool same;
+            // the cover is known by its bytes: read again unchanged it is not decoded again (no flicker, no new cover
+            // colour); changed — some players send the new cover a moment after the new title — it is taken
+            var bytes = props.Thumbnail != null ? await ReadArtAsync(props.Thumbnail) : null;
+            string artKey = bytes == null ? "" : ArtKey(bytes);
+            bool songChanged, artChanged;
             lock (_lock)
             {
                 if (s != _session) return;
-                same = _title == (props.Title ?? "") && _artist == (props.Artist ?? "") && _album == (props.AlbumTitle ?? "") && (_art != null) == (art != null);
+                songChanged = _title != (props.Title ?? "") || _artist != (props.Artist ?? "") || _album != (props.AlbumTitle ?? "");
+                artChanged = artKey != _artKey;
                 _title = props.Title ?? "";
                 _artist = props.Artist ?? "";
                 _album = props.AlbumTitle ?? "";
-                if (!same || _art == null) _art = art;   // the same song read again keeps its picture (no flicker, no new cover colour)
             }
-            if (!same) Changed?.Invoke();
+            var art = artChanged && bytes != null ? DecodeArt(bytes) : null;
+            lock (_lock)
+            {
+                if (s != _session) return;
+                if (artChanged) { _art = art; _artKey = artKey; }
+            }
+            if (songChanged || artChanged) Changed?.Invoke();
+            // a new song with the old song's cover still: the player sends its cover late — look again shortly
+            if (songChanged && !artChanged && artKey.Length > 0) LookAgain(s, 1200, 3500);
         }
-        catch { /* player refused or closed */ }
+        catch
+        {
+            if (s == _session) Changed?.Invoke();   // the session it attached to: show what is known (never a stale song)
+        }
     }
 
-    private static async Task<BitmapImage?> LoadArtAsync(IRandomAccessStreamReference reference)
+    private string _artKey = "";
+
+    /// <summary>The song's properties read again after these delays (ms): a cover sent after the title.</summary>
+    private void LookAgain(GlobalSystemMediaTransportControlsSession s, params int[] delays)
+    {
+        foreach (var ms in delays)
+            _ = Task.Delay(ms).ContinueWith(_ => { if (s == _session) _ = ReadPropertiesAsync(s); });
+    }
+
+    /// <summary>A cover's fingerprint: its length and a hash of its bytes.</summary>
+    private static string ArtKey(byte[] b) => b.Length + ":" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(b));
+
+    private static async Task<byte[]?> ReadArtAsync(IRandomAccessStreamReference reference)
     {
         try
         {
@@ -373,21 +399,25 @@ public sealed class MediaService
             using var stream = ras.AsStreamForRead();
             var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            ms.Position = 0;
+            return ms.Length > 0 ? ms.ToArray() : null;
+        }
+        catch { return null; }
+    }
 
+    private static BitmapImage? DecodeArt(byte[] bytes)
+    {
+        try
+        {
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             bmp.DecodePixelWidth = 400;   // fills a whole small widget at 150 %
-            bmp.StreamSource = ms;
+            bmp.StreamSource = new MemoryStream(bytes);
             bmp.EndInit();
             bmp.Freeze();
             return bmp;
         }
-        catch
-        {
-            return null;
-        }
+        catch { return null; }
     }
 
     public async Task TogglePlayPause()
