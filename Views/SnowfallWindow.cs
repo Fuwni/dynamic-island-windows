@@ -25,31 +25,28 @@ public sealed class SnowfallWindow : Window
             {
                 if (f.Crystal)
                 {
-                    dc.DrawEllipse(CrystalHalo, null, new Point(f.X, f.Y), f.Size * 1.1, f.Size * 1.1);
+                    double h = f.Size * 1.1;
+                    dc.DrawImage(CrystalHalo, new Rect(f.X - h, f.Y - h, h * 2, h * 2));
                     dc.PushTransform(new MatrixTransform(f.Size * Math.Cos(f.Spin), f.Size * Math.Sin(f.Spin), -f.Size * Math.Sin(f.Spin), f.Size * Math.Cos(f.Spin), f.X, f.Y));
                     dc.DrawGeometry(null, CrystalPen, Crystal);
                     dc.Pop();
                 }
-                else dc.DrawEllipse(Soft[f.Depth], null, new Point(f.X, f.Y), f.Size, f.Size);
+                else dc.DrawImage(Soft[f.Depth], new Rect(f.X - f.Size, f.Y - f.Size, f.Size * 2, f.Size * 2));
             }
         }
     }
 
-    // a soft round flake for each depth: a bright middle fading out, fainter the further away
-    private static readonly Brush[] Soft = [SoftFlake(0x70), SoftFlake(0xB0), SoftFlake(0xF0)];
-    private static Brush SoftFlake(byte a)
-    {
-        var b = new RadialGradientBrush(
-            [new GradientStop(Color.FromArgb(a, 0xFF, 0xFF, 0xFF), 0), new GradientStop(Color.FromArgb((byte)(a * 0.75), 0xF2, 0xF7, 0xFF), 0.45), new GradientStop(Color.FromArgb(0, 0xE8, 0xF1, 0xFF), 1)]);
-        b.Freeze();
-        return b;
-    }
+    // a soft round flake for each depth, a ready-made picture: a bright middle fading out, fainter the further away
+    // (as ellipses filled with a radial gradient, three hundred of them were the costliest thing Atoll drew)
+    private static readonly System.Windows.Media.Imaging.BitmapSource[] Soft = [SoftFlake(0x70), SoftFlake(0xB0), SoftFlake(0xF0)];
+    private static System.Windows.Media.Imaging.BitmapSource SoftFlake(byte a) =>
+        Sprites.Dot(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), Color.FromArgb(0, 0xE8, 0xF1, 0xFF), a / 255.0);
 
     // a six-pointed crystal on a unit circle, drawn with a thin bright pen
     private static readonly Geometry Crystal = MakeCrystal();
     private static readonly Pen CrystalPen = MakePen();
     // a soft glow behind each crystal, so it reads against any wallpaper
-    private static readonly Brush CrystalHalo = SoftFlake(0x55);
+    private static readonly System.Windows.Media.Imaging.BitmapSource CrystalHalo = SoftFlake(0x55);
     private static Geometry MakeCrystal()
     {
         var g = new StreamGeometry();
@@ -71,6 +68,25 @@ public sealed class SnowfallWindow : Window
     private readonly Random _rnd = new();
     private double _t, _wind;
     private bool _hideFromCapture;
+
+    /// <summary>How many flakes, 1 = the usual ("light" snowfall: half).</summary>
+    public double Density { get; set; } = 1;
+
+    /// <summary>
+    /// How often it is drawn (ms). The whole screen-sized picture goes from the graphics card back to memory on every
+    /// frame, on the one thread that draws the island too: a big screen gets fewer frames (beta: the PC stuttered).
+    /// </summary>
+    public int FrameMs
+    {
+        get
+        {
+            double mp = Monitor.Width * Monitor.Height * Dpi * Dpi / 1e6;
+            int ms = mp <= 2.4 ? 40 : mp <= 4.5 ? 50 : 66;   // 25, 20, 15 a second: the flakes drift slowly, it is enough
+            return Density < 1 ? ms * 3 / 2 : ms;
+        }
+    }
+
+    private double Dpi => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
 
     /// <summary>The screen it covers, in DIPs.</summary>
     public Rect Monitor { get; private set; }
@@ -167,7 +183,7 @@ public sealed class SnowfallWindow : Window
         _t += dt;
         // a soft wind that turns now and then
         _wind = Math.Sin(_t * 0.11) * 14 + Math.Sin(_t * 0.37 + 1.3) * 6;
-        int want = (int)Math.Clamp(Monitor.Width * Monitor.Height / 9500, 50, 320);
+        int want = (int)Math.Clamp(Monitor.Width * Monitor.Height / 9500 * Density, 20, 320);
         var flakes = _sky.Flakes;
         while (flakes.Count < want) flakes.Add(NewFlake(anywhere: flakes.Count < want / 2 && _t < 1));
         if (flakes.Count > want) flakes.RemoveRange(want, flakes.Count - want);

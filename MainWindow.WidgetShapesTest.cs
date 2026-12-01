@@ -271,6 +271,82 @@ public partial class MainWindow
         Application.Current.Shutdown();
     }
 
+    /// <summary>
+    /// Test (--run settingstest dir, with --cover): every settings page drawn whole (pictures to look at), each with
+    /// what it should hold; the garland goes at once as the island opens and comes back folded; frost alone brings
+    /// no falling snow; the island's own flakes fall when the snowfall can't reach it.
+    /// </summary>
+    private async Task RunSettingsTestAsync(string dir)
+    {
+        Settings.ReadOnly = true;
+        Directory.CreateDirectory(dir);
+        int fails = 0;
+        void Check(string what, bool ok) { if (!ok) fails++; Log.Write($"settingstest: {what} -> {(ok ? "ok" : "FAIL")}"); }
+        await Task.Delay(3000);
+        _settings.HideInApps = ["Zoom", "Minecraft"];   // made-up programs in the lists, not the user's
+        _settings.GameStatsApps = [];
+        _settings.LiteGraphics = false;
+        _settings.NewYearMode = "on"; _settings.Garland = "lights"; _settings.NewYearSnow = true; _settings.NewYearSnowfall = false; _settings.NewYearFrost = true;
+        ApplyNewYear();
+
+        // the garland: on while folded, gone at once as the island opens, back once folded again
+        await Task.Delay(1500);
+        Check($"folded: the garland shows (visible {Garland.Visibility}, opacity {Garland.Opacity:0.00})", Garland.Visibility == Visibility.Visible && Garland.Opacity > 0.9);
+        _pinnedOpen = true; TabSettings.IsChecked = true; Expand();
+        await Task.Delay(250);
+        Check($"opening: the garland is going (opacity {Garland.Opacity:0.00}, still moving {Morphing})", Garland.Opacity < 0.5);
+        await Task.Delay(1200);
+        Check($"open: the garland is not drawn (visible {Garland.Visibility})", Garland.Visibility == Visibility.Collapsed);
+
+        // every page, drawn whole
+        string[] want =
+        [
+            "ThemeGallery,LookHost,NewYearHost,LiteSwitch", "CharacterGallery", "IslandTopHost,HomeActionsChip,IslandHost",
+            "HoverSwitch,HoverDelayHost,PlacePerAppSwitch,HideAppChips,GameStatsSwitch", "NotifySwitch,CapsSwitch,DiscordShowSwitch,SoundHost",
+            "CommandBox,ShotModeBox,CaptureSwitch,OpenHotkeyBox", "ClaudeHooksButton", "LanguageBox,UpdatesTile,AutostartSwitch,UninstallButton", "CheckHost",
+        ];
+        Check($"{SettingsNav.Children.Count} pages ({string.Join(", ", SettingsNav.Children.OfType<RadioButton>().Select(r => r.Content))})", SettingsNav.Children.Count == want.Length);
+        for (int i = 0; i < SettingsNav.Children.Count && i < want.Length; i++)
+        {
+            var nav = (RadioButton)SettingsNav.Children[i];
+            nav.IsChecked = true;
+            await Task.Delay(900);
+            var sec = (FrameworkElement)SettingsSections.Children[i];
+            var missing = want[i].Split(',').Where(n => FindName(n) is not FrameworkElement e || !sec.IsAncestorOf(e)).ToList();
+            Check($"page {i + 1} '{nav.Content}': {(missing.Count == 0 ? "has all it should" : "missing " + string.Join(", ", missing))}", missing.Count == 0);
+            if (i == SettingsNav.Children.Count - 1) continue;   // the check page: the PC's own state, no picture
+            double k = Dpi, w = sec.ActualWidth, h = sec.ActualHeight;
+            if (w < 10 || h < 10) continue;
+            var rtb = new RenderTargetBitmap((int)(w * k), (int)(h * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E)), null, new Rect(0, 0, w, h));
+                dc.DrawRectangle(new VisualBrush(sec) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
+            }
+            rtb.Render(dv);
+            CaptureService.SavePng(rtb, Path.Combine(dir, $"settings-{i + 1}.png"));
+        }
+
+        _pinnedOpen = false; SetMode(Mode.Compact);
+        await Task.Delay(2000);
+        Check($"folded again: the garland is back (visible {Garland.Visibility}, opacity {Garland.Opacity:0.00})", Garland.Visibility == Visibility.Visible && Garland.Opacity > 0.9);
+
+        // frost by itself: no snow falls
+        _settings.NewYearSnow = false; _settings.NewYearSnowfall = false; _settings.NewYearFrost = true; _settings.NewYearFrostAlways = true;
+        ApplyNewYear();
+        await Task.Delay(3000);
+        Check($"frost alone: no flakes ({SnowLayer.TestState.Flakes}), frost growing ({SnowLayer.TestState.Frost:0.000})", !SnowLayer.Snow && SnowLayer.TestState.Flakes == 0 && SnowLayer.TestState.Frost > 0.01);
+        // snow settling with the snowfall on but unable to reach the island: the island's own flakes
+        _settings.NewYearSnow = true; _settings.NewYearSnowfall = true; ApplyNewYear();
+        await Task.Delay(1500);
+        Check($"snow on the island, snowfall reaches it: {SnowfallReaches}, the island's own flakes: {SnowLayer.Snow}", SnowLayer.Snow == !SnowfallReaches);
+        CloseSnowfall();
+
+        Log.Write($"settingstest: {(fails == 0 ? "all ok" : fails + " FAILED")}");
+        Application.Current.Shutdown();
+    }
+
     private static IEnumerable<T> FindAll<T>(DependencyObject d) where T : DependencyObject
     {
         if (d is T t) yield return t;

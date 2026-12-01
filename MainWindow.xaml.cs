@@ -181,7 +181,7 @@ public partial class MainWindow : Window
 
         if (rescued)
             _ = Dispatcher.InvokeAsync(() => ShowToast("\uE7BA", L.T("Включена облегчённая графика"),
-                L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Поведение."), ms: 8000),
+                L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Внешний вид → Графика."), ms: 8000),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (_settings.Hidden) HideIsland(animate: false);
 
@@ -2682,7 +2682,7 @@ public partial class MainWindow : Window
                     _settings.LockPosition = true;
                     _settings.IslandScale = 100;
                     TabSettings.IsChecked = true; _pinnedOpen = true; Expand();
-                    ((System.Windows.Controls.RadioButton)SettingsNav.Children[3]).IsChecked = true;
+                    ShowSettingsPageOf(HideAppChips);
                     await Task.Delay(900);
                     RefreshSettingsPage();
                     BuildHideAppChips();
@@ -2976,12 +2976,14 @@ public partial class MainWindow : Window
                 if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetglasstest") { await RunWidgetGlassTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
+                if (action == "settingstest") { await RunSettingsTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "alarmtest") { await RunAlarmTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "ocrtest") { await RunOcrTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "widgetshapes") { await RunWidgetShapesTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "musicwidgettest") { await RunMusicWidgetTestAsync(); return; }
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
+                if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
                 if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
                 if (action == "edgetest") { await RunEdgeTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -3856,6 +3858,7 @@ public partial class MainWindow : Window
     {
         var old = _mode;
         _mode = mode;
+        if (Garland.Kind.Length > 0 && mode != old) GarlandTick();   // the garland goes at once as the island opens (it stretched over it)
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
         if (Vertical && (mode == Mode.Compact) != (old == Mode.Compact)) UpdateGlassFill();   // on a side the folded pill shades across, the open island down
 

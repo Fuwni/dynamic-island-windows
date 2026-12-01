@@ -1,10 +1,11 @@
 using System.Windows;
+using System.Windows.Controls;
 using DynamicIsland.Services;
 
 namespace DynamicIsland;
 
 /// <summary>
-/// The New Year mood (Settings > Layout > New Year): by itself from 1 December to the Old New Year (14 January),
+/// The New Year mood (Settings > Appearance > New Year): by itself from 1 December to the Old New Year (14 January),
 /// always, or never. While it is on: the garland round the pill (fairy lights unless another is chosen), snow
 /// settling on it, frost in its corners when it is freezing outside, Santa hats on the characters (waving now
 /// and then in the last week of the year), fireworks at midnight, and — if asked for — sleigh bells when the
@@ -27,7 +28,7 @@ public partial class MainWindow
         if (!NewYearOn) _settings.NewYearMode = "on";   // far from December: just on
         _settings.Save();
         ApplyNewYear();
-        if (_layoutBuilt) { LayoutHost.Children.Clear(); _layoutBuilt = false; BuildLayoutPage(); }
+        if (_layoutBuilt) BuildNewYearTile();
     }
 
     /// <summary>The garland that shows now: the chosen one (fairy lights by default) while the mood is on, else none.</summary>
@@ -49,7 +50,9 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- snow
 
-    private readonly System.Windows.Threading.DispatcherTimer _snowTimer = new(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+    // below input: a click or a key is never kept waiting for the snow (it ran before them, and with the screen-wide
+    // snowfall a slower PC "froze")
+    private readonly System.Windows.Threading.DispatcherTimer _snowTimer = new(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(33) };
     private DateTime _snowLast;
     private Views.SnowfallWindow? _snowfall;
 
@@ -60,11 +63,12 @@ public partial class MainWindow
 
     private void ApplySnow()
     {
-        // without the snowfall, a few flakes of the island's own fall onto it
-        SnowLayer.Snow = SnowOn && !SnowfallOn;
+        // without the snowfall (or while it can't reach the island), a few flakes of the island's own fall onto it
+        SnowLayer.Snow = SnowOn && !SnowfallReaches;
         if (!SnowOn) SnowLayer.Clear();
         SnowLayer.Visibility = _newYearOn && (_settings.NewYearSnow || _settings.NewYearFrost) ? Visibility.Visible : Visibility.Collapsed;
         if (!SnowfallOn) CloseSnowfall();
+        else if (_snowfall != null) _snowfall.Density = _settings.NewYearSnowfallLight ? 0.5 : 1;
         if (IsLoaded && Math.Abs(Island.Margin.Top - IslandTopMargin) > 0.1) ApplyDock(animate: false);   // room above for the drift
         if (_snowTimer.Tag == null)
         {
@@ -89,17 +93,30 @@ public partial class MainWindow
         bool seen = !_hidden && !_fullscreenHidden && !_fullscreenFront && !_gameMode && IsVisible && _hwnd != IntPtr.Zero;
         if (++_snowLook % 15 == 0 || _snowLook == 1) LookAtDesktop();
         if (SnowfallOn && seen && _desktopSeen) ShowSnowfall(); else _snowfall?.Hide();
-        _snowTimer.Interval = TimeSpan.FromMilliseconds(_snowfall is { IsVisible: true } ? 33 : 66);
+        // "Snow settles on the island" works by itself: when the snowfall is off, hidden behind a maximized window or a
+        // window is above the island, the island's own flakes fall (it used to wait for the snowfall's)
+        SnowLayer.Snow = SnowOn && !SnowfallReaches;
+        _snowTimer.Interval = TimeSpan.FromMilliseconds(_snowfall is { IsVisible: true } fall0 ? fall0.FrameMs : 66);
         if (!seen) return;
         ShapeSnow();
         SnowLayer.Warmed = Island.IsMouseOver;
         SnowLayer.Step(dt);
         if (_snowfall is { IsVisible: true } fall)
         {
+            // while the island opens, folds or is dragged, every other frame: they draw on one thread, the island first
+            _fallDt += dt;
+            if (Morphing && ++_fallSkip % 2 == 1) return;
             fall.Island = IslandOnScreen();
-            fall.Step(dt);
+            fall.Step(Math.Min(_fallDt, 0.15));
+            _fallDt = 0;
         }
     }
+
+    private double _fallDt;
+    private int _fallSkip;
+
+    /// <summary>The snowfall is up and flakes can reach the island (the desktop, not a window, right above it).</summary>
+    private bool SnowfallReaches => _snowfall is { IsVisible: true } && _snowOverDesktop;
 
     /// <summary>Tells the drift the island's shape: its top corners, where it is on the screen, whether it has a top at all.</summary>
     private void ShapeSnow()
@@ -138,7 +155,7 @@ public partial class MainWindow
         var monitor = new Rect(b.X / k, b.Y / k, b.Width / k, b.Height / k);
         if (_snowfall == null)
         {
-            _snowfall = new Views.SnowfallWindow(monitor) { HideFromCapture = HideFromCapture };
+            _snowfall = new Views.SnowfallWindow(monitor) { HideFromCapture = HideFromCapture, Density = _settings.NewYearSnowfallLight ? 0.5 : 1 };
             // a flake lands on the island only when snow settles there and the desktop (not a window) is above it
             _snowfall.Land = (p, size) =>
             {
@@ -190,8 +207,19 @@ public partial class MainWindow
         _snowfall = null;
     }
 
+    /// <summary>Frost: always, or while it is freezing outside (the weather's temperature at or below 0°).</summary>
     private void UpdateFrost() =>
-        SnowLayer.Freezing = NewYearOn && _settings.NewYearFrost && _lastWeather is { } w && w.Temp <= 0;
+        SnowLayer.Freezing = NewYearOn && _settings.NewYearFrost && (_settings.NewYearFrostAlways || _lastWeather is { } w && w.Temp <= 0);
+
+    /// <summary>What the frost does now, for Settings: "freezing: it's on the ends", "+3°: it comes when it freezes"…</summary>
+    private string FrostNow()
+    {
+        if (!_settings.NewYearFrost) return "";
+        if (_settings.NewYearFrostAlways) return L.T("Иней на краях свёрнутого острова; наведите курсор — тает");
+        if (_lastWeather is not { } w) return L.T("Погода ещё не загружена: иней появится, когда станет известно, что на улице мороз. Или выберите «Всегда»");
+        return w.Temp <= 0 ? L.F("Сейчас {0}° — иней на краях свёрнутого острова", Math.Round(w.Temp))
+                           : L.F("Сейчас +{0}° — иней появится в мороз. Чтобы видеть его сейчас, выберите «Всегда»", Math.Round(w.Temp));
+    }
 
     /// <summary>Once a second from the slow tick; does its work once a minute.</summary>
     private void NewYearMinute()
@@ -251,54 +279,88 @@ public partial class MainWindow
         if (_newYearOn && _settings.NewYearBells && DateTime.Today.Month == 12 && !Settings.ReadOnly) Jingle.Play();
     }
 
-    /// <summary>Settings > Layout: the New Year tile.</summary>
-    private UIElement NewYearTile(
-        Func<string, string, (string, string)[], Func<string>, Action<string>, UIElement> choice,
-        Func<string, Func<bool>, Action<bool>, System.Windows.Controls.CheckBox> toggle)
+    /// <summary>Settings > Appearance: the New Year tile (made again when the mood is switched on early).</summary>
+    private void BuildNewYearTile()
     {
-        System.Windows.Controls.CheckBox Toggle(string text, Func<bool> get, Action<bool> set) =>
-            toggle(text, get, v => { set(v); _settings.Save(); ApplyNewYear(); });
-        var preview = new System.Windows.Controls.Button
-        {
-            Style = (Style)FindResource("GhostPill"), Content = L.T("Показать салют"), Padding = new Thickness(12, 5, 12, 5),
-            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0),
-        };
-        preview.Click += (_, _) => { if (_fireworks == null) ShowFireworks(); };
-        var bells = new System.Windows.Controls.Button
-        {
-            Style = (Style)FindResource("GhostPill"), Content = L.T("Послушать"), Padding = new Thickness(12, 5, 12, 5),
-            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 4, 0, 0),
-        };
-        bells.Click += (_, _) => Jingle.Play(0.3f);
-        var buttons = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { preview, bells } };
-        var early = new System.Windows.Controls.Button
+        NewYearHost.Children.Clear();
+        NewYearHost.Children.Add(NewYearTile());
+    }
+
+    /// <summary>
+    /// The mood, then what it brings, each switch doing only what it says: the garland, the snowfall on the desktop
+    /// (none, light, usual), snow settling on the island, frost (none, while it freezes, always — with what it does
+    /// right now), hats, fireworks, bells. While the mood is off they are dimmed: they wait for it.
+    /// </summary>
+    private UIElement NewYearTile()
+    {
+        var details = new StackPanel();
+        var early = new Button
         {
             Style = (Style)FindResource("AccentPill"), Content = L.T("Включить уже сейчас"), Padding = new Thickness(14, 6, 14, 6),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10),
-            Visibility = NewYearOn ? Visibility.Collapsed : Visibility.Visible,
             ToolTip = L.T("До праздников; 15 января выключится само"),
         };
         early.Click += (_, _) => NewYearEarly();
-        var stack = new System.Windows.Controls.StackPanel();
-        stack.Children.Add(new System.Windows.Controls.TextBlock { Style = (Style)FindResource("Caption"), Text = L.T("НОВЫЙ ГОД"), Margin = new Thickness(0, 0, 0, 10) });
-        foreach (var row in new[]
+        var fallHint = SettingsHint("");
+        fallHint.Margin = new Thickness(92, -4, 0, 8);
+        var frostHint = SettingsHint("");
+        frostHint.Margin = new Thickness(92, -4, 0, 8);
+        void Refresh()
         {
-            early,
-            choice(L.T("Настроение"), "NewYearMode",
-                [("auto", L.T("Само с 1 декабря по 14 января")), ("on", L.T("Всегда")), ("off", L.T("Выключено"))],
-                () => _settings.NewYearMode ?? "auto", v => { _settings.NewYearMode = v; _settings.Save(); ApplyNewYear(); }),
-            choice(L.T("Гирлянда"), "IslandGarland",
+            bool on = NewYearOn;
+            early.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            details.IsEnabled = on;
+            details.Opacity = on ? 1 : 0.45;
+            fallHint.Text = !_settings.NewYearSnowfall ? "" : Lite ? L.T("В облегчённой графике снегопада нет")
+                          : L.T("Падает на обои, за окнами программ; не мешает кликам");
+            fallHint.Visibility = fallHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            frostHint.Text = FrostNow();
+            frostHint.Visibility = frostHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        void Changed() { _settings.Save(); ApplyNewYear(); Refresh(); }
+        CheckBox Toggle(string text, Func<bool> get, Action<bool> set)
+        {
+            var c = new CheckBox { Style = (Style)FindResource("Switch"), Content = text, IsChecked = get() };
+            c.Click += (_, _) => { set(c.IsChecked == true); Changed(); };
+            return c;
+        }
+        UIElement Choice(string label, string group, (string, string)[] options, Func<string> get, Action<string> set) =>
+            SettingsChoice(label, group, options, get, v => { set(v); Changed(); });
+
+        var preview = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Показать салют"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 4, 0, 0) };
+        preview.Click += (_, _) => { if (_fireworks == null) ShowFireworks(); };
+        var bells = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Послушать"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 4, 0, 0) };
+        bells.Click += (_, _) => Jingle.Play(0.3f);
+
+        foreach (var row in new UIElement[]
+        {
+            Choice(L.T("Гирлянда"), "IslandGarland",
                 [("", L.T("Нет")), ("lights", L.T("Огоньки")), ("tinsel", L.T("Мишура")), ("bulbs", L.T("Цветные лампы")), ("stars", L.T("Звёзды"))],
-                () => _settings.Garland ?? "lights", v => { _settings.Garland = v; _settings.Save(); ApplyGarland(); }),
-            Toggle(L.T("Снегопад на рабочем столе"), () => _settings.NewYearSnowfall, v => _settings.NewYearSnowfall = v),
+                () => _settings.Garland ?? "lights", v => { _settings.Garland = v; ApplyGarland(); }),
+            Choice(L.T("Снегопад"), "NewYearSnowfall", [("off", L.T("Нет")), ("light", L.T("Лёгкий")), ("on", L.T("Обычный"))],
+                () => !_settings.NewYearSnowfall ? "off" : _settings.NewYearSnowfallLight ? "light" : "on",
+                v => { _settings.NewYearSnowfall = v != "off"; _settings.NewYearSnowfallLight = v == "light"; }),
+            fallHint,
+            Choice(L.T("Иней"), "NewYearFrost", [("off", L.T("Нет")), ("cold", L.T("В мороз")), ("always", L.T("Всегда"))],
+                () => !_settings.NewYearFrost ? "off" : _settings.NewYearFrostAlways ? "always" : "cold",
+                v => { _settings.NewYearFrost = v != "off"; _settings.NewYearFrostAlways = v == "always"; }),
+            frostHint,
             Toggle(L.T("Снег оседает на острове (встряхните — осыплется)"), () => _settings.NewYearSnow, v => _settings.NewYearSnow = v),
-            Toggle(L.T("Иней по краям, когда на улице мороз"), () => _settings.NewYearFrost, v => _settings.NewYearFrost = v),
             Toggle(L.T("Шапки Деда Мороза на персонажах"), () => _settings.NewYearHats, v => _settings.NewYearHats = v),
             Toggle(L.T("Салют в полночь 1 января"), () => _settings.NewYearFireworks, v => _settings.NewYearFireworks = v),
             Toggle(L.T("Бубенцы, когда остров открывается (в декабре)"), () => _settings.NewYearBells, v => _settings.NewYearBells = v),
-            buttons,
-        }) stack.Children.Add(row);
-        return new System.Windows.Controls.Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(0, 0, 0, 10), Child = stack };
+            new StackPanel { Orientation = Orientation.Horizontal, Children = { preview, bells } },
+        }) details.Children.Add(row);
+
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Style = (Style)FindResource("Caption"), Text = SentenceCase(L.T("НОВЫЙ ГОД")), Margin = new Thickness(0, 0, 0, 10) });
+        stack.Children.Add(early);
+        stack.Children.Add(Choice(L.T("Настроение"), "NewYearMode",
+            [("auto", L.T("Само с 1 декабря по 14 января")), ("on", L.T("Всегда")), ("off", L.T("Выключено"))],
+            () => _settings.NewYearMode ?? "auto", v => _settings.NewYearMode = v));
+        stack.Children.Add(details);
+        Refresh();
+        return new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(0, 0, 0, 10), Child = stack };
     }
 
 #if DEBUG
@@ -430,6 +492,105 @@ public partial class MainWindow
         }
         backdrop.Close();
         CloseSnowfall();
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>
+    /// Test (--run snowfalltest dir, with --cover): the snowfall, usual and light, over our own calm picture against
+    /// none: what it costs (Atoll's and DWM's processor and graphics card), that the snow shows and the picture shows
+    /// through it (not black), and that clicks pass through it.
+    /// </summary>
+    private async Task RunSnowfallTestAsync(string dir)
+    {
+        Settings.ReadOnly = true;
+        Island.IsHitTestVisible = false; _settings.ExpandOnHover = false; _settings.LiteGraphics = false;
+        _settings.NewYearSnowfall = false; ApplySnow();
+        System.IO.Directory.CreateDirectory(dir);
+        await Task.Delay(4000);
+        var scr = System.Windows.Forms.Screen.FromHandle(_hwnd).Bounds;
+        double k = Dpi;
+        var backColor = System.Windows.Media.Color.FromRgb(0x2B, 0x4A, 0x6F);
+        var backdrop = new Window
+        {
+            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false,
+            Left = scr.Left / k + 120, Top = scr.Top / k + 140, Width = 900, Height = 480, Background = new System.Windows.Media.SolidColorBrush(backColor),
+        };
+        backdrop.Show();
+        var monitor = new Rect(scr.Left / k, scr.Top / k, scr.Width / k, scr.Height / k);
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        var dwm = System.Diagnostics.Process.GetProcessesByName("dwm").FirstOrDefault();
+        double DwmMs() { try { dwm?.Refresh(); return dwm?.TotalProcessorTime.TotalMilliseconds ?? double.NaN; } catch { return double.NaN; } }
+        int fails = 0;
+        var variants = new (string Name, bool Layered, int Ms, double Density, double Height)[]
+        {
+            ("none (the island alone)", true, 0, 0, 0), ("snowfall", true, -1, 1, 1), ("light snowfall", true, -1, 0.5, 1),
+            ("none again", true, 0, 0, 0), ("snowfall again", true, -1, 1, 1),
+        };
+        int dwmPid = dwm?.Id ?? 0;
+        foreach (var (name, layered, msWanted, density, height) in variants)
+        {
+            int ms = msWanted;
+            if (ms == 0)
+            {
+                await Task.Delay(2500);
+                me.Refresh(); var b0 = me.TotalProcessorTime.TotalMilliseconds; double db0 = DwmMs(); var tb0 = DateTime.UtcNow;
+                var bg = Services.SystemStats.GpuOf(Environment.ProcessId, 8000); var bgd = Services.SystemStats.GpuOf(dwmPid, 8000);
+                await Task.WhenAll(bg, bgd);
+                me.Refresh(); double bw = (DateTime.UtcNow - tb0).TotalMilliseconds;
+                Log.Write($"snowfalltest: {name}: Atoll {(me.TotalProcessorTime.TotalMilliseconds - b0) / bw * 100:0.0}% of one core, GPU {bg.Result:0.0}%; DWM {(DwmMs() - db0) / bw * 100:0.0}% of one core, GPU {bgd.Result:0.0}%");
+                continue;
+            }
+            var w = new Views.SnowfallWindow(new Rect(monitor.X, monitor.Y, monitor.Width, monitor.Height * height)) { Density = density };
+            w.Show();
+            if (msWanted < 0) ms = w.FrameMs;
+            Native.KeepTopmost(w.Handle);
+            var last = DateTime.UtcNow;
+            var tick = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(ms) };
+            tick.Tick += (_, _) => { var n = DateTime.UtcNow; w.Step(Math.Min(0.1, (n - last).TotalSeconds)); last = n; };
+            tick.Start();
+            await Task.Delay(2500);
+            me.Refresh(); var c0 = me.TotalProcessorTime.TotalMilliseconds; double d0 = DwmMs(); var t0 = DateTime.UtcNow;
+            var g1 = Services.SystemStats.GpuOf(Environment.ProcessId, 8000); var g2 = Services.SystemStats.GpuOf(dwmPid, 8000);
+            await Task.WhenAll(g1, g2);
+            me.Refresh(); double wall = (DateTime.UtcNow - t0).TotalMilliseconds, cpu = me.TotalProcessorTime.TotalMilliseconds - c0, dw = DwmMs() - d0;
+            // the picture: only the backdrop's middle (ours: the backdrop, and the snow that clicks pass through)
+            var r = new System.Drawing.Rectangle((int)((scr.Left / k + 140) * k), (int)((scr.Top / k + 160) * k), (int)(860 * k), (int)(440 * k));
+            bool ours = true, through = true;
+            for (int i = 0; i <= 10; i++)
+                for (int j = 0; j <= 8; j++)
+                {
+                    var h = Native.WindowFromPoint(new Native.POINT { X = r.Left + r.Width * i / 10, Y = r.Top + r.Height * j / 8 });
+                    if (h == w.Handle) through = false;
+                    if (h == IntPtr.Zero || Native.GetWindowThreadProcessId(h, out uint pid) == 0 || pid != (uint)Environment.ProcessId) ours = false;
+                }
+            string look = "no picture: another program's window is in the way";
+            if (ours)
+            {
+                using var bmp = new System.Drawing.Bitmap(r.Width, r.Height);
+                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, r.Size);
+                bmp.Save(System.IO.Path.Combine(dir, $"snowfall-{ms}-{density}-{height}.png"));
+                long back = 0, snow = 0, other = 0;
+                for (int y = 0; y < bmp.Height; y += 2)
+                    for (int x = 0; x < bmp.Width; x += 2)
+                    {
+                        var c = bmp.GetPixel(x, y);
+                        int dist = Math.Abs(c.R - backColor.R) + Math.Abs(c.G - backColor.G) + Math.Abs(c.B - backColor.B);
+                        if (dist < 12) back++;
+                        else if (c.R > backColor.R + 20 && c.G > backColor.G + 20 && c.B > backColor.B + 10) snow++;
+                        else other++;
+                    }
+                long all = back + snow + other;
+                look = $"see-through {back * 100.0 / all:0.0}%, snow {snow * 100.0 / all:0.00}%, other {other * 100.0 / all:0.00}%";
+                if (back * 100.0 / all < 80 || snow == 0 && height == 1) fails++;
+            }
+            if (!through) fails++;
+            Log.Write($"snowfalltest: {name} ({1000 / ms} frames a second): Atoll {cpu / wall * 100:0.0}% of one core, GPU {g1.Result:0.0}%; DWM {dw / wall * 100:0.0}% of one core, GPU {g2.Result:0.0}%; {look}; clicks pass through: {through}; flakes {w.TestState.Flakes}");
+            tick.Stop();
+            w.Close();
+            await Task.Delay(1500);
+        }
+        backdrop.Close();
+        Log.Write($"snowfalltest: {(fails == 0 ? "all ok" : fails + " FAILED")}");
         Application.Current.Shutdown();
     }
 

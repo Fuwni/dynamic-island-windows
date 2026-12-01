@@ -771,6 +771,13 @@ public partial class MainWindow
 
     // ================================================================ settings: sidebar, look controls
 
+    /// <summary>Opens the settings page that holds this element (pages are found by what is on them, not by their place).</summary>
+    private void ShowSettingsPageOf(FrameworkElement element)
+    {
+        foreach (RadioButton nav in SettingsNav.Children)
+            if (SettingsSections.Children[SettingsNav.Children.IndexOf(nav)] is FrameworkElement sec && (sec == element || sec.IsAncestorOf(element))) { nav.IsChecked = true; return; }
+    }
+
     private void BuildSettingsNav()
     {
         bool first = true;

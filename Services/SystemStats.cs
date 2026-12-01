@@ -73,6 +73,23 @@ public sealed class SystemStats : IDisposable
         finally { Marshal.FreeHGlobal(buf); }
     }
 
+#if DEBUG
+    /// <summary>Tests: how busy the graphics card was for one process over <paramref name="ms"/> (all its engines, % of one engine).</summary>
+    public static async Task<double> GpuOf(int pid, int ms)
+    {
+        if (PdhOpenQuery(null, IntPtr.Zero, out var q) != 0) return double.NaN;
+        try
+        {
+            if (PdhAddEnglishCounter(q, $@"\GPU Engine(pid_{pid}_*)\Utilization Percentage", IntPtr.Zero, out var c) != 0) return double.NaN;
+            await Task.Run(() => PdhCollectQueryData(q));
+            await Task.Delay(ms);
+            await Task.Run(() => PdhCollectQueryData(q));
+            return SumArray(c);
+        }
+        finally { PdhCloseQuery(q); }
+    }
+#endif
+
     private static string GpuName() => Native.GraphicsCards().FirstOrDefault() ?? "";
 
     public void Dispose()

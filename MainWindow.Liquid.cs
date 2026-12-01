@@ -54,7 +54,7 @@ public partial class MainWindow
             _slowPcSeen = true;
             Log.Write($"slow animations ({_animSlow}/{_animFrames} late frames): light graphics on");
             ApplyGlass(); UpdateAuraVisibility();
-            ShowToast("", L.T("Включена облегчённая графика"), L.T("Анимации шли рывками — эффекты выключены для плавности. Вернуть: Настройки → Поведение."));
+            ShowToast("", L.T("Включена облегчённая графика"), L.T("Анимации шли рывками — эффекты выключены для плавности. Вернуть: Настройки → Внешний вид → Графика."));
         }
         _animFrames = _animSlow = 0;
     }

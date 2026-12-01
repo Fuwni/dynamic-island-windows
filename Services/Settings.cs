@@ -109,6 +109,10 @@ public sealed class Settings
     /// <summary>Snow falls over the whole screen (and lands on the island), not just a few flakes round it.</summary>
     public bool NewYearSnowfall { get; set; } = true;
     public bool NewYearFrost { get; set; } = true;
+    /// <summary>Frost whatever the weather (else only while it is freezing outside).</summary>
+    public bool NewYearFrostAlways { get; set; }
+    /// <summary>A lighter snowfall: half the flakes, fewer frames (for a slower PC).</summary>
+    public bool NewYearSnowfallLight { get; set; }
     public bool NewYearHats { get; set; } = true;
     public bool NewYearFireworks { get; set; } = true;
     public bool NewYearBells { get; set; }
