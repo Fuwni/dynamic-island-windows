@@ -1157,9 +1157,12 @@ public partial class MainWindow
             var now = DateTime.Now;
             weekday.Text = now.ToString("dddd", Loc.Culture).ToUpper(Loc.Culture);
             day.Text = now.Day.ToString();
-            var e = _calendar.Upcoming(7).FirstOrDefault(x => x.AllDay ? x.Start.Date >= now.Date : x.Start > now.AddMinutes(-5));
+            var soon = _calendar.Upcoming(7).Where(x => x.AllDay ? x.Start.Date >= now.Date : (x.End ?? x.Start.AddMinutes(5)) > now).ToList();
+            var e = soon.FirstOrDefault(x => !x.AllDay && x.Start.Date == now.Date) ?? soon.FirstOrDefault();
             next.Text = e?.Title ?? L.T("Нет событий");
-            when.Text = e == null ? L.T("на этой неделе") : e.AllDay ? L.T("весь день") : e.Start.Date == now.Date ? e.Start.ToString("HH:mm") : e.Start.ToString("ddd, HH:mm", Loc.Culture);
+            when.Text = e == null ? L.T("на этой неделе") : e.AllDay ? L.T("весь день")
+                      : e.Start <= now && e.End is { } till ? L.F("идёт до {0}", till.ToString("HH:mm"))
+                      : e.Start.Date == now.Date ? e.Start.ToString("HH:mm") : e.Start.ToString("ddd, HH:mm", Loc.Culture);
             bar.Visibility = e == null ? Visibility.Collapsed : Visibility.Visible;
         };
     }
@@ -1272,11 +1275,12 @@ public partial class MainWindow
         return () =>
         {
             var now = DateTime.Now;
-            var items = _calendar.Upcoming(big ? 7 : 2).Where(e => e.AllDay || e.Start > now.AddMinutes(-5)).Take(big ? 7 : 3).ToList();
-            var key = string.Join("|", items.Select(e => e.Title + e.Start.Ticks));
+            var all = _calendar.Upcoming(big ? 7 : 2).Where(e => e.AllDay || e.Start > now.AddMinutes(-5)).ToList();
+            var items = all.Take(big ? 7 : 3).ToList();
+            var key = now.Date.Ticks + "|" + all.Count + "|" + string.Join("|", items.Select(e => e.Title + e.Start.Ticks));
             if (key == last) return;
             last = key;
-            count.Text = items.Count.ToString();
+            count.Text = all.Count.ToString();
             list.Children.Clear();
             if (items.Count == 0) list.Children.Add(W(L.T("Ничего не запланировано"), 13, null, Dim));
             foreach (var e in items)

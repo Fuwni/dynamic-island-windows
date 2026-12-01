@@ -197,6 +197,80 @@ public partial class MainWindow
         Application.Current.Shutdown();
     }
 
+    /// <summary>
+    /// Test (--run alarmtest dir, with --cover): an alarm rings without a sound; its card is below the island with
+    /// "Snooze" and "Stop"; Snooze puts it off five minutes and the card goes; with the island hidden the card is at
+    /// the top of the screen; a running pomodoro isn't replaced by the clock's timer at the first press.
+    /// </summary>
+    private async Task RunAlarmTestAsync(string dir)
+    {
+        Settings.ReadOnly = true;
+        TestMuteAlarm = true;
+        Directory.CreateDirectory(dir);
+        int fails = 0;
+        void Check(string what, bool ok) { if (!ok) fails++; Log.Write($"alarmtest: {what} -> {(ok ? "ok" : "FAIL")}"); }
+        await Task.Delay(2500);
+
+        void Shot(string name)
+        {
+            var card = (FrameworkElement)_alarmCard!.Content;
+            double k = Dpi;
+            var rtb = new RenderTargetBitmap((int)(card.ActualWidth * k * 2), (int)(card.ActualHeight * k * 2), 192 * k, 192 * k, PixelFormats.Pbgra32);
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x5A, 0x63, 0x70)), null, new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+                dc.DrawRectangle(new VisualBrush(card), null, new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+            }
+            rtb.Render(dv);
+            CaptureService.SavePng(rtb, Path.Combine(dir, name));
+        }
+        Border? Button(string label) => FindAll<Border>((DependencyObject)_alarmCard!.Content)
+            .FirstOrDefault(b => System.Windows.Automation.AutomationProperties.GetName(b) == label);
+        void Press(UIElement e) => e.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+
+        var a = new Alarm { Time = new TimeSpan(7, 0, 0), Days = 0, Label = "Демо" };
+        RingAlarm(a);
+        await Task.Delay(700);
+        Check("the card is up", _alarmCard?.TestState.Shown == true);
+        Check("the sound is on (muted here)", _alarmRinging);
+        // below the island, or above it when the island is at the bottom of the screen (by the taskbar)
+        double islandTop = Island.PointToScreen(new Point(0, 0)).Y, islandBottom = Island.PointToScreen(new Point(0, Island.ActualHeight)).Y;
+        double cardTop = _alarmCard!.PointToScreen(new Point(0, 0)).Y, cardBottom = _alarmCard.PointToScreen(new Point(0, _alarmCard.ActualHeight)).Y;
+        Check($"beside the island, not over it (island {islandTop:0}..{islandBottom:0}, card {cardTop:0}..{cardBottom:0})", cardTop >= islandBottom - 2 || cardBottom <= islandTop + 2);
+        Check("two buttons", Button(L.T("Отложить")) != null && Button(L.T("Выключить")) != null);
+        Shot("alarm-card.png");
+        Press(Button(L.T("Отложить"))!);
+        await Task.Delay(400);
+        Check($"snoozed till {a.Snoozed:HH:mm:ss}", a.Snoozed is { } s && Math.Abs((s - DateTime.Now - AlarmService.SnoozeFor).TotalSeconds) < 5);
+        Check("the card went", _alarmCard.TestState.Shown == false);
+        Check("the sound stopped", !_alarmRinging);
+
+        // the island hidden: at the top of its screen
+        _hidden = true;
+        RingAlarm(a);
+        await Task.Delay(700);
+        var area = System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea;
+        var at = _alarmCard.PointToScreen(new Point(_alarmCard.ActualWidth / 2, 0));
+        Check($"island hidden: at the top middle ({at.X:0},{at.Y:0} in {area})", Math.Abs(at.X - (area.Left + area.Width / 2.0)) < 40 && at.Y - area.Top < 60);
+        Shot("alarm-card-hidden.png");
+        Press(Button(L.T("Выключить"))!);
+        await Task.Delay(400);
+        _hidden = false;
+        Check("stopped: the card went, the sound stopped", _alarmCard.TestState.Shown == false && !_alarmRinging);
+
+        // the clock's timer tab and a running pomodoro
+        _timer.SetKind(TimerKind.Pomodoro);
+        _timer.Start();
+        Check("a pomodoro running is kept at the first press", !MayReplaceTimer(TimerKind.Timer) && _timer.Kind == TimerKind.Pomodoro && _timer.Running);
+        Check("a second press replaces it", MayReplaceTimer(TimerKind.Timer));
+        _timer.SetKind(TimerKind.Timer);
+
+        Log.Write($"alarmtest: {(fails == 0 ? "all ok" : fails + " FAILED")}");
+        Application.Current.Shutdown();
+    }
+
     private static IEnumerable<T> FindAll<T>(DependencyObject d) where T : DependencyObject
     {
         if (d is T t) yield return t;

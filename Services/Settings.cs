@@ -205,6 +205,8 @@ public sealed class Settings
     /// <summary>Files parked on the shelf (paths only, the files stay where they are).</summary>
     public List<string> Shelf { get; set; } = [];
     public List<Reminder> Reminders { get; set; } = [];
+    /// <summary>Reminders keep whether they rang (Notified): a missed one rings late. False only before 2.3.0 beta 3.</summary>
+    public bool RemindersRingOnce { get; set; }
     public bool PomodoroFocus { get; set; } = true;
     /// <summary>Pomodoro phases, minutes, and the sessions finished today.</summary>
     public int PomodoroWorkMin { get; set; } = 25;

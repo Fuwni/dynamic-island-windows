@@ -1216,5 +1216,17 @@
  "Свечение края": "Borde luminoso",
  "Свои приложения и ярлыки: перетащите их сюда": "Tus apps y accesos directos: arrástralos aquí",
  "Размер {0}": "Tamaño {0}",
- "Не удалось сохранить": "No se pudo guardar"
+ "Не удалось сохранить": "No se pudo guardar",
+ "Пропущено напоминание · {0}": "Recordatorio perdido · {0}",
+ "Пропущено напоминаний: {0}": "Recordatorios perdidos: {0}",
+ "Не понял время. Например: 18:30 · завтра 9:00 · через 20 мин · через 2 дня · 15.11 14:00": "No entendí la hora. Por ejemplo: 18:30 · mañana 9:00 · en 20 min · en 2 días · 15.11 14:00",
+ "Это время уже прошло: {0}": "Esa hora ya pasó: {0}",
+ "Идёт: {0} · {1}": "En marcha: {0} · {1}",
+ "Нажмите ещё раз, чтобы заменить": "Pulsa de nuevo para reemplazarlo",
+ "Нажмите, чтобы выключить": "Haz clic para apagar",
+ "Отложить": "Posponer",
+ "Отложено до {0:HH:mm}": "Pospuesto hasta las {0:HH:mm}",
+ "идёт до {0}": "hasta las {0}",
+ "{0} с прошло": "Pasaron {0} s",
+ "{0} мин {1} с прошло": "Pasaron {0} min {1} s"
 }

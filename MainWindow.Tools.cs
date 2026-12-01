@@ -409,10 +409,26 @@ public partial class MainWindow
     private void ReminderAdd_Click(object sender, RoutedEventArgs e)
     {
         var title = ReminderTitleBox.Text.Trim();
-        var when = CalendarService.ParseWhen(ReminderWhenBox.Text);
+        var whenText = ReminderWhenBox.Text.Trim();
+        var now = DateTime.Now;
+        var when = CalendarService.ParseWhen(whenText, now);
+        // the time written in the first box: "18:30" there and the words in the second, or "call mum at 18:30" in one
+        if (when == null && CalendarService.ParseWhen(title, now) is { } inTitle && CalendarService.WithoutWhen(title) is var rest && rest != title)
+        {
+            when = inTitle;
+            title = rest.Length > 0 ? rest : whenText.Length > 0 ? whenText : L.T("Напоминание");
+        }
         if (title.Length == 0 || when == null)
         {
-            ReminderHint.Text = title.Length == 0 ? L.T("Напишите, о чём напомнить") : L.T("Не понял время. Примеры: 18:30, завтра 9:00, через 20 мин, 15.11 14:00");
+            ReminderHint.Text = title.Length == 0 ? L.T("Напишите, о чём напомнить")
+                : L.T("Не понял время. Например: 18:30 · завтра 9:00 · через 20 мин · через 2 дня · 15.11 14:00");
+            ReminderHint.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+            return;
+        }
+        if (when.Value < now.AddSeconds(-30))
+        {
+            // "сегодня 14:00" after 14:00, "01.01": said, not quietly moved to another day
+            ReminderHint.Text = L.F("Это время уже прошло: {0}", when.Value.ToString(L.T("dd.MM в HH:mm")));
             ReminderHint.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
             return;
         }

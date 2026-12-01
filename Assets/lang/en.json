@@ -1216,5 +1216,17 @@
  "Свечение края": "Glowing edge",
  "Свои приложения и ярлыки: перетащите их сюда": "Your own apps and shortcuts: drag them here",
  "Размер {0}": "Size {0}",
- "Не удалось сохранить": "Couldn't save"
+ "Не удалось сохранить": "Couldn't save",
+ "Пропущено напоминание · {0}": "Missed reminder · {0}",
+ "Пропущено напоминаний: {0}": "Missed reminders: {0}",
+ "Не понял время. Например: 18:30 · завтра 9:00 · через 20 мин · через 2 дня · 15.11 14:00": "Couldn't read the time. For example: 18:30 · tomorrow 9:00 · in 20 min · in 2 days · 15.11 14:00",
+ "Это время уже прошло: {0}": "That time has already passed: {0}",
+ "Идёт: {0} · {1}": "Running: {0} · {1}",
+ "Нажмите ещё раз, чтобы заменить": "Press again to replace it",
+ "Нажмите, чтобы выключить": "Click to stop",
+ "Отложить": "Snooze",
+ "Отложено до {0:HH:mm}": "Snoozed until {0:HH:mm}",
+ "идёт до {0}": "until {0}",
+ "{0} с прошло": "{0} s passed",
+ "{0} мин {1} с прошло": "{0} min {1} s passed"
 }

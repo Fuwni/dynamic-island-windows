@@ -187,6 +187,14 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ the small month and world clock
 
+    /// <summary>A day's name over a month's column: "Пн", "Вт" (one letter told Monday from Friday by place only), "Mo", "一".</summary>
+    private static string DayHead(DayOfWeek d)
+    {
+        var n = Loc.Culture.DateTimeFormat.GetShortestDayName(d);
+        if (n.Length > 2) n = n[..2];
+        return n.Length == 0 ? n : char.ToUpper(n[0], Loc.Culture) + n[1..];
+    }
+
     /// <summary>
     /// The month on a small card: its name, the days in a 7-column grid with today in red; 1×2 adds what is on today
     /// and the next days under it.
@@ -206,7 +214,7 @@ public partial class MainWindow
         return () =>
         {
             var today = DateTime.Today;
-            var key = today.ToString("d") + (tall ? _calendar.Upcoming(7).Count : 0);
+            var key = today.ToString("d") + (tall ? string.Join(",", _calendar.Upcoming(7).Take(4).Select(e => e.Start.Ticks + e.Title)) : "");
             if (key == built) return;
             built = key;
             title.Text = today.ToString("MMMM", Loc.Culture).ToUpper(Loc.Culture);
@@ -214,7 +222,7 @@ public partial class MainWindow
             var monday = new DateTime(2024, 1, 1);   // a Monday: the week starts on Monday, as on the island's calendar
             for (int i = 0; i < 7; i++)
             {
-                var d = W(monday.AddDays(i).ToString("ddd", Loc.Culture)[..1].ToUpper(Loc.Culture), 8.5, FontWeights.SemiBold, Dim);
+                var d = W(DayHead(monday.AddDays(i).DayOfWeek), 8.5, FontWeights.SemiBold, Dim);
                 d.HorizontalAlignment = HorizontalAlignment.Center; d.Margin = new Thickness(0, 0, 0, 2);
                 grid.Children.Add(d);
             }

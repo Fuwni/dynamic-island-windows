@@ -1216,5 +1216,17 @@
  "Свечение края": "Leuchtender Rand",
  "Свои приложения и ярлыки: перетащите их сюда": "Eigene Apps und Verknüpfungen: hierher ziehen",
  "Размер {0}": "Größe {0}",
- "Не удалось сохранить": "Speichern fehlgeschlagen"
+ "Не удалось сохранить": "Speichern fehlgeschlagen",
+ "Пропущено напоминание · {0}": "Verpasste Erinnerung · {0}",
+ "Пропущено напоминаний: {0}": "Verpasste Erinnerungen: {0}",
+ "Не понял время. Например: 18:30 · завтра 9:00 · через 20 мин · через 2 дня · 15.11 14:00": "Zeit nicht verstanden. Zum Beispiel: 18:30 · morgen 9:00 · in 20 min · in 2 Tagen · 15.11 14:00",
+ "Это время уже прошло: {0}": "Diese Zeit ist schon vorbei: {0}",
+ "Идёт: {0} · {1}": "Läuft: {0} · {1}",
+ "Нажмите ещё раз, чтобы заменить": "Noch einmal drücken, um es zu ersetzen",
+ "Нажмите, чтобы выключить": "Klicken zum Ausschalten",
+ "Отложить": "Schlummern",
+ "Отложено до {0:HH:mm}": "Verschoben bis {0:HH:mm}",
+ "идёт до {0}": "bis {0}",
+ "{0} с прошло": "{0} s vergangen",
+ "{0} мин {1} с прошло": "{0} min {1} s vergangen"
 }

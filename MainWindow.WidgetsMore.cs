@@ -239,7 +239,7 @@ public partial class MainWindow
     private static DateTime? _swStarted;
     private static TimeSpan _swBefore;
     private static readonly List<TimeSpan> _swLaps = [];
-    private static TimeSpan SwElapsed => _swBefore + (_swStarted is { } s ? DateTime.Now - s : TimeSpan.Zero);
+    private static TimeSpan SwElapsed => _swBefore + (_swStarted is { } s ? DateTime.UtcNow - s : TimeSpan.Zero);
 
     private Action StopwatchWidget(Grid body, bool big = false)
     {
@@ -253,8 +253,8 @@ public partial class MainWindow
         Action after = () => { };
         var start = WKey(startLabel, green, null, () =>
         {
-            if (_swStarted is { } s) { _swBefore += DateTime.Now - s; _swStarted = null; }
-            else _swStarted = DateTime.Now;
+            if (_swStarted is { } s) { _swBefore += DateTime.UtcNow - s; _swStarted = null; }
+            else _swStarted = DateTime.UtcNow;
             after();
         }, bs, bs);
         var lap = WKey(lapLabel, null, null, () =>
@@ -709,7 +709,7 @@ public partial class MainWindow
             var today = DateTime.Today;
             if (builtFor != today) { builtFor = today; selected = today; }
             dayTexts();
-            var key = today.ToString("d") + selected.ToString("d") + _calendar.Upcoming(31).Count();
+            var key = today.ToString("d") + selected.ToString("d") + string.Join(",", _calendar.Upcoming(31).Select(e => e.Start.Ticks + e.Title));
             if (key == last) return;
             last = key;
             title.Text = big ? today.ToString("MMMM yyyy", Loc.Culture) : today.ToString("MMMM", Loc.Culture);
@@ -721,10 +721,9 @@ public partial class MainWindow
             double rh = big ? 34 : (SmallSide - 28) / 7.0;
             for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(rh) });
             var busy = _calendar.Upcoming(31).Select(e => e.Start.Date).ToHashSet();
-            var names = Loc.Culture.DateTimeFormat.AbbreviatedDayNames;
             for (int i = 0; i < 7; i++)
             {
-                var h = W(names[(i + 1) % 7][..1].ToUpper(Loc.Culture), big ? 11.5 : 9.5, FontWeights.SemiBold, Dim);
+                var h = W(DayHead((DayOfWeek)((i + 1) % 7)), big ? 11.5 : 9.5, FontWeights.SemiBold, Dim);
                 h.HorizontalAlignment = HorizontalAlignment.Center; h.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(h, i); grid.Children.Add(h);
             }

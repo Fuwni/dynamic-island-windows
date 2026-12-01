@@ -2,6 +2,26 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.3.0 beta 3 — 2026-12-01
+
+The calendar, reminders, alarms and timers, from the beta testers' reports. Thank you!
+
+- **Calendar repeats**: a monthly meeting on the 31st skips the short months (it moved to the 28th), "the first Monday" stays a Monday, the 29th of February comes back in leap years, a daily series begun years ago is still shown, "every weekday" skips the weekend. A meeting moved or cancelled on its own shows only where it is now. A repeat keeps its own time zone's time across a change of the clocks (09:00 in Berlin stays 09:00 in Berlin).
+- **Calendar**: an e-mail reminder inside an event no longer becomes its title and loses its call link; a call keeps its "join" until it ends, not 5 minutes after it begins; 40 days ahead are read (14 before), so the month card shows them all; another calendar address drops the old events at once; an unknown time zone is said in the log.
+- **Reminders** understand "in 2 months" (it was 2 minutes), "in 3 days", "in 2 weeks", "tomorrow 9.05", "14.30", "3pm". A time already past ("today 14:00" at 15:00) is said, not moved to tomorrow. The time written in the title's box is found. A reminder missed while the PC slept or Atoll was closed comes later as "Missed reminder".
+- **Alarms**: an alarm for 23:59 rings when the PC wakes at 00:01; one set for a time already past waits for tomorrow instead of ringing at once; the ring is louder and repeats for a minute, even with the island's sounds off; its own card with "Snooze" (5 min) and "Stop", at the top of the screen when the island is hidden; a time the clocks skip rings at the first minute that exists.
+- **Timers**: the stopwatch shows 25:01:01 after a day, not 1:01:01; a short timer says "30 s passed", not "0 min passed"; timers don't move when the clocks change; the clock widget's timer tab doesn't end a running pomodoro without a second press; the ring fills the same way everywhere.
+- **Widgets**: the calendar card shows the next meeting, not a whole-day event; the month card moves a dot when an event moves, and names the days with two letters (Mo, Tu…); the reminders card counts all that are coming and changes "Thu 10:00" to "10:00" when Thursday comes.
+
+### По-русски
+
+- **Повторы в календаре**: ежемесячная встреча на 31-е пропускает короткие месяцы (раньше съезжала на 28-е), «первый понедельник» остаётся понедельником, 29 февраля возвращается в високосные годы, ежедневная серия, начатая годы назад, видна, «по будням» не попадает на выходные. Перенесённая или отменённая встреча из серии показывается только там, где она сейчас. Повтор держит время своего часового пояса после перевода часов (09:00 по Берлину остаётся 09:00 по Берлину).
+- **Календарь**: напоминание на почту внутри события больше не становится его названием и не съедает ссылку на звонок; у созвона кнопка «войти» держится до его конца, а не 5 минут после начала; загружается 40 дней вперёд (было 14), поэтому карточка «Месяц» показывает всё; при смене адреса календаря старые события исчезают сразу; неизвестный часовой пояс записывается в лог.
+- **Напоминания** понимают «через 2 месяца» (было 2 минуты), «через 3 дня», «через 2 недели», «завтра 9.05», «14.30», «3pm». Прошедшее время («сегодня 14:00» в 15:00) — предупреждение, а не перенос на завтра. Время, написанное в поле названия, находится. Напоминание, пропущенное, пока ПК спал или Atoll был закрыт, приходит позже как «Пропущено напоминание».
+- **Будильник**: на 23:59 звонит, когда ПК проснулся в 00:01; поставленный на уже прошедшее время ждёт завтра, а не звонит сразу; звонок громче и повторяется минуту, даже при выключенных звуках островка; своя карточка с «Отложить» (5 мин) и «Выключить», вверху экрана, если островок скрыт; время, пропадающее при переводе часов, звонит в первую существующую минуту.
+- **Таймеры**: секундомер после суток показывает 25:01:01, а не 1:01:01; короткий таймер пишет «30 с прошло», а не «0 мин прошло»; таймеры не сдвигаются при переводе часов; вкладка таймера в виджете «Часы» не сбрасывает идущий Помодоро без второго нажатия; кольцо заполняется одинаково везде.
+- **Виджеты**: «Календарь» показывает ближайшую встречу, а не событие на весь день; «Месяц» переставляет точку при переносе события и подписывает дни двумя буквами (Пн, Вт…); «Напоминания» считают все предстоящие и меняют «чт 10:00» на «10:00», когда наступает четверг.
+
 ## 2.3.0 beta 2 — 2026-12-01
 
 Fixes for what beta testers found in beta 1. Thank you!
