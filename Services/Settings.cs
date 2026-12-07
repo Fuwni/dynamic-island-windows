@@ -288,6 +288,12 @@ public sealed class Settings
     public Dictionary<string, List<string>> TileOrder { get; set; } = [];
     /// <summary>The Atelier's looks: element.property → value ("clock.font" → "Georgia", "pill.stroke" → "1.5"…).</summary>
     public Dictionary<string, string> Atelier { get; set; } = [];
+    /// <summary>The one-time notice about the Atelier (Alt+click a part of the island) was shown.</summary>
+    public bool AtelierTipShown { get; set; }
+    /// <summary>From 23:00 to 7:00 the folded island dims and its chimes are quieter.</summary>
+    public bool NightDim { get; set; }
+    /// <summary>A message lights the island's edge in its app's colour for a moment.</summary>
+    public bool NotifyFlash { get; set; } = true;
     /// <summary>On Home, the weather before the music.</summary>
     public bool HomeWeatherFirst { get; set; }
     /// <summary>Clean desktop: hide the desktop icons (undone on exit). The taskbar is left alone.</summary>

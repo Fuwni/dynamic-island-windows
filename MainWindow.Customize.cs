@@ -380,6 +380,7 @@ public partial class MainWindow
         LookHost.Children.Add(SettingsTile(L.T("ФОРМА И ВИД"),
             SettingsSlider(L.T("Скругление углов"), 0, 100, 5, () => _settings.Roundness, v => _settings.Roundness = v, v => v + "%"),
             SettingsSlider(L.T("Прозрачность в покое"), 30, 100, 5, () => _settings.IdleOpacity, v => _settings.IdleOpacity = v, v => v >= 100 ? L.T("нет") : v + "%"),
+            SettingsSwitch(L.T("Ночью тише: остров приглушён, звуки негромкие (23:00–7:00)"), () => _settings.NightDim, v => { _settings.NightDim = v; _idleDim = null; }),
             SettingsSwitch(L.T("Тень под островом"), () => _settings.ShowShadow, v => _settings.ShowShadow = v),
             SettingsSwitch(L.T("Кнопка меню ☰ в заголовке острова"), () => _settings.MenuButton, v => _settings.MenuButton = v),
             SettingsChoice(L.T("Шрифт"), "IslandFont", fonts, () => _settings.Font, v => { _settings.Font = v; ApplyLook(); }),
@@ -401,7 +402,7 @@ public partial class MainWindow
         IslandTopHost.Children.Add(SettingsTile(L.T("ПИЛЮЛЯ"),
             SettingsHint(L.T("Свёрнутый остров можно тянуть за край: вправо — шире, вниз — крупнее. То же — правым кликом по острову.")),
             buttons,
-            SettingsChoice(L.T("В центре"), "PillClock", [("time", L.T("Время")), ("timedate", L.T("Время и дата")), ("date", L.T("Дата"))], () => _settings.PillClock, v => _settings.PillClock = v),
+            SettingsChoice(L.T("В центре"), "PillClock", [("time", L.T("Время")), ("timedate", L.T("Время и дата")), ("date", L.T("Дата")), ("custom", L.T("Свой формат"))], () => _settings.PillClock, v => _settings.PillClock = v),
             SettingsChoice(L.T("Справа"), "PillRight", right.ToArray(), () => _settings.PillRight, v => _settings.PillRight = v),
             SettingsSwitch(L.T("12-часовой формат времени"), () => _settings.Clock12, v => _settings.Clock12 = v),
             SettingsSwitch(L.T("Показывать секунды"), () => _settings.ClockSeconds, v => _settings.ClockSeconds = v)));
@@ -441,6 +442,9 @@ public partial class MainWindow
         SoundHost.Children.Add(SettingsTile(L.T("ЗВУК"),
             SettingsSwitch(L.T("Звук таймера и напоминаний"), () => _settings.Sounds, v => _settings.Sounds = v),
             SettingsHint(L.T("Будильник звенит всегда, даже когда звуки выключены."))));
+        SoundHost.Children.Add(SettingsTile(L.T("ВСПЫШКА"),
+            SettingsSwitch(L.T("Край острова вспыхивает цветом приложения"), () => _settings.NotifyFlash, v => _settings.NotifyFlash = v),
+            SettingsHint(L.T("Сообщение из Telegram подсветит край голубым, из Discord — фиолетовым."))));
     }
 
     // ================================================================ shape, shadow, font, clock, hover
@@ -467,7 +471,7 @@ public partial class MainWindow
         ApplyAtelier();
     }
 
-    private bool? _idleDim;
+    private double? _idleDim;
 
     /// <summary>
     /// Every 250 ms: the folded island turns a little see-through while the cursor is away from it (if the
@@ -476,11 +480,14 @@ public partial class MainWindow
     private void UpdateIdleDim()
     {
         if (_hidden || _fullscreenHidden) { _idleDim = null; return; }
-        bool dim = _settings.IdleOpacity < 100 && _mode == Mode.Compact && !Island.IsMouseOver && !_editMode && !_dragging
+        int idle = Math.Clamp(_settings.IdleOpacity, 30, 100);
+        if (QuietNight) idle = Math.Min(idle, 45);   // night: dimmer still
+        bool dim = idle < 100 && _mode == Mode.Compact && !Island.IsMouseOver && !_editMode && !_dragging
                    && _reach.Target < 0.02 && !_recording.IsRecording && _demoMedia == null;
-        if (dim == _idleDim) return;
-        _idleDim = dim;
-        Fade(Island, dim ? Math.Clamp(_settings.IdleOpacity, 30, 100) / 100.0 : 1, dim ? 600 : 160, dim ? 900 : 0);
+        double to = dim ? idle / 100.0 : 1;
+        if (to == _idleDim) return;
+        _idleDim = to;
+        Fade(Island, to, dim ? 600 : 160, dim ? 900 : 0);
     }
 
     // ================================================================ what the idle pill shows
@@ -496,8 +503,20 @@ public partial class MainWindow
         {
             "timedate" => $"{time} · {now.ToString("ddd d", culture)}",
             "date" => now.ToString("ddd, d MMM", culture),
+            "custom" => OwnClockText(now, culture) ?? time,
             _ => time,
         };
+    }
+
+    /// <summary>The clock by the user's own pattern (the Atelier); a pattern .NET can't read gives the plain time.</summary>
+    private string? OwnClockText(DateTime now, System.Globalization.CultureInfo culture)
+    {
+        try
+        {
+            var s = now.ToString(Look("clock.format", DefaultClockFormat), culture).Trim();
+            return s.Length == 0 ? null : s.Length > 40 ? s[..40] : s;
+        }
+        catch (FormatException) { return null; }
     }
 
     /// <summary>Battery charge, 0…100, or -1 on a computer without one.</summary>

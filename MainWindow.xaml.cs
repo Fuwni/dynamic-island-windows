@@ -168,6 +168,7 @@ public partial class MainWindow : Window
         Safely("look", ApplyLook);
         Safely("island size", ApplyIslandScale);
         Safely("atelier", InitAtelier);
+        Safely("details", InitDetails);
         Safely("claude", InitClaude);
         Safely("recording", InitRecording);
         Safely("extras", InitExtras);
@@ -3920,7 +3921,7 @@ public partial class MainWindow : Window
             SetMode(Mode.Compact);
             return;
         }
-        if (_pinnedOpen || _dragging || _mode != Mode.Expanded) return;
+        if (_pinnedOpen || _userPinned || _dragging || _mode != Mode.Expanded) return;
         if (IslandMenu.IsOpen) return;
         if (IsActive && IsKeyboardFocusWithin) return;              // typing (city, chat…)
         if (IsActive && TabChat.IsChecked == true) return;           // chatting
@@ -4198,6 +4199,7 @@ public partial class MainWindow : Window
     private void HideIsland(bool animate)
     {
         if (_hidden && animate) return;
+        SetPinned(false);   // put away on purpose: not to come back open by itself
         if (_mode != Mode.Compact && _mode != Mode.Claude) SetMode(Mode.Compact);
         _hidden = true;
         if (_yield.Reset()) StopYield(reopen: false);   // the gaze loop rests while hidden: the handle would stay see-through
@@ -4378,12 +4380,13 @@ public partial class MainWindow : Window
         if (_recording.IsRecording)
         {
             var t = DateTime.Now - _recording.StartedAt;
+            ClearClockFx();
             CompactTime.Text = $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
             CompactTime.Foreground = (Brush)FindResource("Danger");
         }
         else
         {
-            CompactTime.Text = PillClockText(now);
+            SetPillClock(PillClockText(now));
             PaintClock();
         }
 
@@ -4393,6 +4396,9 @@ public partial class MainWindow : Window
         Measure("brightness", WatchBrightness);
         Measure("lyrics line", UpdateLyricLine);
         UpdateLive();
+        UpdateCoverAccent();
+        WatchAltPeek();
+        KeepPinnedOpen();
         if (_tickCount % 8 == 0) _media.PollInBackground();
         if (_tickCount % 4 == 0) _slowDue = true;
         if (_slowDue && !Morphing)
@@ -4519,7 +4525,7 @@ public partial class MainWindow : Window
 
     /// <param name="keep">A notification (a message, Claude, a timer, a download…), not an answer to what the user just
     /// did: it also goes on the Home page's stack, shown or not.</param>
-    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false)
+    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, Color? glow = null)
     {
         Views.NotificationStack.Item? kept = null;
         if (keep)
@@ -4554,7 +4560,7 @@ public partial class MainWindow : Window
         _toastAction = onClick;
         Character.Cheer();
         MenuBuddy.Cheer();
-        PulseGlow(badge is SolidColorBrush sb ? sb.Color : Color.FromRgb(0x0A, 0x84, 0xFF));
+        PulseGlow(glow ?? (badge is SolidColorBrush sb ? sb.Color : Color.FromRgb(0x0A, 0x84, 0xFF)));
         bool already = _mode == Mode.Toast;
         SetMode(Mode.Toast);
         if (already) { Kick(3); Squish(1.04); Dispatcher.InvokeAsync(async () => { await Task.Delay(140); Unsquish(1); }); }

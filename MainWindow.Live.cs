@@ -164,6 +164,7 @@ public partial class MainWindow
         if (kara) Karaoke.Tint = _albumColor;
         else if (text != null)
         {
+            ClearClockFx();
             CompactTime.Text = text;
             PaintClock();
         }
@@ -340,9 +341,10 @@ public partial class MainWindow
             if (FocusMode.IsOn) continue; // quiet, only the counter grows
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
             var msg = m;
+            var color = AppColor(m.App, m.Logo);
             // the smart island holds messages while you type and shows them at the first pause
-            WhenNotTyping(() => ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
-                () => FocusApp(msg.App), badge, ms: 5000, keep: true));
+            WhenNotTyping(() => { FlashEdge(color); ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
+                () => FocusApp(msg.App), badge, ms: 5000, keep: true, glow: color); });
         }
     }
 
@@ -438,7 +440,8 @@ public partial class MainWindow
         try
         {
             var wav = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Windows Notify Calendar.wav");
-            if (File.Exists(wav)) new System.Media.SoundPlayer(wav).Play();
+            if (File.Exists(wav) && QuietNight) PlayQuietly(wav, 0.35f);
+            else if (File.Exists(wav)) new System.Media.SoundPlayer(wav).Play();
             else System.Media.SystemSounds.Asterisk.Play();
         }
         catch (Exception ex) { Log.Write("calendar: sound: " + ex.GetType().Name + ": " + ex.Message); }

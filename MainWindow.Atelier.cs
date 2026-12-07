@@ -129,6 +129,7 @@ public partial class MainWindow
 
     private void EnterAtelier(string part)
     {
+        _peek = false;
         if (_atelier) { ChooseAtelierPart(part); _atelierPanel?.Activate(); return; }
         if (_mode is Mode.Claude or Mode.Drop or Mode.Command) return;   // an agent's question, a file being dropped, the command bar: not now
         if (_editMode) ExitEditMode();
@@ -218,7 +219,7 @@ public partial class MainWindow
 
     private void AtelierTick()
     {
-        if (!_atelier) return;
+        if (!_atelier) { PeekTick(); return; }
         if (_hidden || _fullscreenHidden) { ExitAtelier(); return; }
         // a notice may have folded the island meanwhile: back to what the chosen part needs
         bool open = _atelierPart is "tabs" or "tiles";
@@ -256,10 +257,15 @@ public partial class MainWindow
         Mark(_atelierChosenMark!, chosen);
         Mark(_atelierHoverMark!, hover);
 
-        var named = hover ?? chosen;
-        if (BoxIn(named) is not Rect r) { _atelierLabel!.Visibility = Visibility.Collapsed; return; }
+        PlaceAtelierLabel(BoxIn(hover ?? chosen), PartName(hover != null ? _atelierHoverPart ?? _atelierPart : _atelierPart));
+    }
+
+    /// <summary>A name tag under a box (above it when there is no room), its letters dark or light for the accent behind them.</summary>
+    private void PlaceAtelierLabel(Rect? box, string name)
+    {
+        if (box is not Rect r) { _atelierLabel!.Visibility = Visibility.Collapsed; return; }
         var text = (TextBlock)_atelierLabel!.Child;
-        text.Text = PartName(hover != null ? _atelierHoverPart ?? _atelierPart : _atelierPart);
+        text.Text = name;
         // dark letters on a light accent, light on a dark one
         var accent = (TryFindResource("Accent") as SolidColorBrush)?.Color ?? Colors.White;
         text.Foreground = 0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B > 150 ? Brushes.Black : Brushes.White;
@@ -295,7 +301,7 @@ public partial class MainWindow
 
     // ================================================================ the looks
 
-    private readonly Dictionary<string, string> _tabGlyphs = [];
+    private readonly Dictionary<string, string> _tabGlyphs = [], _tabNames = [];
     private string _clockColor = "";
     private Brush? _clockBrush;
     private RotateTransform? _coverTurn;
@@ -388,7 +394,9 @@ public partial class MainWindow
         foreach (var tab in Tabs)
         {
             if (!_tabGlyphs.ContainsKey(tab.Name)) _tabGlyphs[tab.Name] = tab.Tag as string ?? "";
+            if (!_tabNames.ContainsKey(tab.Name)) _tabNames[tab.Name] = tab.Content as string ?? "";
             tab.Tag = Look($"tab.{tab.Name}.icon", _tabGlyphs[tab.Name]);
+            tab.Content = Look($"tab.{tab.Name}.name", _tabNames[tab.Name]);
             tab.ApplyTemplate();
             if (tab.Template?.FindName("Icon", tab) is TextBlock icon) PaintLook(icon, TextBlock.ForegroundProperty, Look($"tab.{tab.Name}.color"), null);
         }
@@ -456,7 +464,7 @@ public partial class MainWindow
         // the clock's text in its new format (not the whole tick: that also reads the screen's brightness and more)
         var now = _demoClock ?? DateTime.Now.ToString(ClockFormat, CultureInfo.InvariantCulture);
         ExpandedTime.Text = now;
-        if (!_recording.IsRecording) CompactTime.Text = PillClockText(now);
+        if (!_recording.IsRecording) SetPillClock(PillClockText(now));
         UpdateLive();
         UpdatePillRight();
         UpdateEyesVisibility();
@@ -584,14 +592,57 @@ public partial class MainWindow
     private static (string Id, string Name)[] Weights() =>
         [("Light", L.T("Тонкий")), ("Normal", L.T("Обычный")), ("Medium", L.T("Средний")), ("SemiBold", L.T("Полужирный")), ("Bold", L.T("Жирный")), ("Black", L.T("Сверхжирный"))];
 
-    private UIElement ClockBody() => AtelierStack(
-        AtelierChoice(L.T("Показывает"), [("time", L.T("Время")), ("timedate", L.T("Время и дата")), ("date", L.T("Дата"))], _settings.PillClock, "clock.show", v =>
+    private const string DefaultClockFormat = "HH:mm · ddd d MMM";
+
+    // ready patterns for the clock's own format (each chip shows how it reads now)
+    private static readonly string[] ClockPresets = ["HH:mm", "HH:mm:ss", "ddd HH:mm", "d MMM · HH:mm", "dddd", "HH:mm · dd.MM"];
+
+    private UIElement ClockBody()
+    {
+        var own = ClockFormatBox();
+        own.Visibility = _settings.PillClock == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        return AtelierStack(
+            AtelierChoice(L.T("Показывает"), [("time", L.T("Время")), ("timedate", L.T("Время и дата")), ("date", L.T("Дата")), ("custom", L.T("Свой формат"))], _settings.PillClock, "clock.show", v =>
+            {
+                _settings.PillClock = v;
+                own.Visibility = v == "custom" ? Visibility.Visible : Visibility.Collapsed;
+                AtelierRefresh();
+            }),
+            own,
+            AtelierSwitch(L.T("12-часовой формат времени"), _settings.Clock12, "clock.12", v => { _settings.Clock12 = v; AtelierRefresh(); }),
+            AtelierSwitch(L.T("Показывать секунды"), _settings.ClockSeconds, "clock.seconds", v => { _settings.ClockSeconds = v; AtelierRefresh(); }),
+            AtelierSwitch(L.T("Двоеточие мигает"), Look("clock.blink") == "1", "clock.blink", v => { SetLook("clock.blink", v ? "1" : ""); AtelierRefresh(); }),
+            AtelierSwitch(L.T("Цифры перелистываются"), Look("clock.roll") == "1", "clock.roll", v => { SetLook("clock.roll", v ? "1" : ""); AtelierRefresh(); }),
+            ClockLooks());
+    }
+
+    /// <summary>The clock's own pattern: a box for any, and ready ones shown as they read now.</summary>
+    private FrameworkElement ClockFormatBox()
+    {
+        var box = new TextBox { Style = (Style)FindResource("SoftBox"), Height = 30, MaxLength = 40, Text = Look("clock.format", DefaultClockFormat) };
+        var ready = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        foreach (var f in ClockPresets)
         {
-            _settings.PillClock = v;
+            var chip = new Button { Style = (Style)FindResource("GhostPill"), Content = DateTime.Now.ToString(f, Loc.Culture), ToolTip = f, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 4, 4) };
+            var pattern = f;
+            chip.Click += (_, _) => box.Text = pattern;
+            ready.Children.Add(chip);
+        }
+        box.TextChanged += (_, _) =>
+        {
+            var f = box.Text.Trim();
+            Remember("clock.format");
+            SetLook("clock.format", f == DefaultClockFormat ? "" : f);
             AtelierRefresh();
-        }),
-        AtelierSwitch(L.T("12-часовой формат времени"), _settings.Clock12, "clock.12", v => { _settings.Clock12 = v; AtelierRefresh(); }),
-        AtelierSwitch(L.T("Показывать секунды"), _settings.ClockSeconds, "clock.seconds", v => { _settings.ClockSeconds = v; AtelierRefresh(); }),
+        };
+        return new StackPanel
+        {
+            Margin = new Thickness(0, 0, 0, 4),
+            Children = { box, ready, AtelierHint(L.T("HH — часы, mm — минуты, ss — секунды, ddd — день недели, d MMM — число и месяц. Текст в кавычках остаётся как есть.")) },
+        };
+    }
+
+    private UIElement ClockLooks() => AtelierStack(
         AtelierFonts("clock.font"),
         AtelierSlider(L.T("Размер"), 10, 20, 0.5, ClockSize, v => v.ToString("0.#", CultureInfo.CurrentCulture), "clock.size", v => SetLookNum("clock.size", v, 13)),
         AtelierChoice(L.T("Начертание"), Weights(), Look("clock.weight", "SemiBold"), "clock.weight", v =>
@@ -606,7 +657,9 @@ public partial class MainWindow
         AtelierChoice(L.T("Форма"), [("square", L.T("Квадрат")), ("rounded", L.T("Скруглённая")), ("circle", L.T("Круг")), ("record", L.T("Пластинка"))],
             Look("cover.shape", "rounded"), "cover.shape", v => { SetLook("cover.shape", v == "rounded" ? "" : v); AtelierRefresh(); }),
         AtelierSlider(L.T("Размер"), 16, 30, 1, LookNum("cover.size", 22), v => v.ToString("0", CultureInfo.CurrentCulture), "cover.size", v => SetLookNum("cover.size", v, 22)),
-        AtelierSwitch(L.T("Крутится, пока играет музыка"), Look("cover.spin") == "1", "cover.spin", v => { SetLook("cover.spin", v ? "1" : ""); AtelierRefresh(); }));
+        AtelierSwitch(L.T("Крутится, пока играет музыка"), Look("cover.spin") == "1", "cover.spin", v => { SetLook("cover.spin", v ? "1" : ""); AtelierRefresh(); }),
+        AtelierSwitch(L.T("Акцент — из цвета обложки"), Look("cover.accent") == "1", "cover.accent", v => { SetLook("cover.accent", v ? "1" : ""); AtelierRefresh(); UpdateCoverAccent(); }),
+        AtelierHint(L.T("Пока играет музыка, цвет акцента плавно перетекает в цвет обложки, а после — обратно.")));
 
     private UIElement CharacterBody()
     {
@@ -670,7 +723,7 @@ public partial class MainWindow
         var iconFont = (FontFamily)FindResource("IconFont");
 
         var which = new WrapPanel();
-        TextBlock? chosenIcon = null;
+        TextBlock? chosenIcon = null, chosenName = null;
         foreach (var t in Tabs.Where(t => t == TabSettings || PageTabs.Contains(t)))
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -678,7 +731,9 @@ public partial class MainWindow
             PaintLook(mark, TextBlock.ForegroundProperty, Look($"tab.{t.Name}.color"), null);
             if (t == tab) chosenIcon = mark;
             row.Children.Add(mark);
-            row.Children.Add(new TextBlock { Text = t.Content as string ?? t.Name, VerticalAlignment = VerticalAlignment.Center });
+            var label = new TextBlock { Text = t.Content as string ?? t.Name, VerticalAlignment = VerticalAlignment.Center };
+            if (t == tab) chosenName = label;
+            row.Children.Add(label);
             var chip = new RadioButton { Style = (Style)FindResource("Segment"), GroupName = "atelier.tab", Content = row, IsChecked = t == tab, Margin = new Thickness(0, 0, 4, 4) };
             var name = t.Name;
             chip.Checked += (_, _) =>
@@ -710,6 +765,16 @@ public partial class MainWindow
             glyphs.Children.Add(chip);
         }
 
+        var title = new TextBox { Style = (Style)FindResource("SoftBox"), Height = 30, MaxLength = 18, Text = Look($"tab.{tab.Name}.name") };
+        title.TextChanged += (_, _) =>
+        {
+            Remember("tab.name");
+            SetLook($"tab.{tab.Name}.name", title.Text.Trim());
+            AtelierRefresh();
+            if (chosenName != null) chosenName.Text = tab.Content as string ?? tab.Name;
+            UpdatePageDots();   // the header's page name
+        };
+
         return AtelierStack(
             AtelierChoice(L.T("Значки в заголовке"), [("hover", L.T("При наведении")), ("always", L.T("Всегда"))], _settings.TabIcons, "tabs.mode", v =>
             {
@@ -717,6 +782,7 @@ public partial class MainWindow
                 AtelierRefresh();
             }),
             AtelierLabeled(L.T("Вкладка"), which),
+            AtelierLabeled(L.T("Название"), AtelierPlaceholder(title, _tabNames.GetValueOrDefault(tab.Name, tab.Name))),
             AtelierLabeled(L.T("Значок"), glyphs),
             AtelierColors(L.T("Цвет значка"), $"tab.{tab.Name}.color", "Fg2",
                 () => { if (chosenIcon != null) PaintLook(chosenIcon, TextBlock.ForegroundProperty, Look($"tab.{tab.Name}.color"), null); }));
