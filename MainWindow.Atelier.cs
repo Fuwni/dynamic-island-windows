@@ -400,6 +400,7 @@ public partial class MainWindow
             tab.ApplyTemplate();
             if (tab.Template?.FindName("Icon", tab) is TextBlock icon) PaintLook(icon, TextBlock.ForegroundProperty, Look($"tab.{tab.Name}.color"), null);
         }
+        FitTabStrip();   // a name may be longer, or short enough to be shown again
 
         // the tiles take their corners and border from these (a change reaches every tile at once)
         var res = Application.Current.Resources;
