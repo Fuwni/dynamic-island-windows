@@ -169,6 +169,7 @@ public partial class MainWindow : Window
         Safely("island size", ApplyIslandScale);
         Safely("atelier", InitAtelier);
         Safely("details", InitDetails);
+        Safely("gestures", InitGestures);
         Safely("claude", InitClaude);
         Safely("recording", InitRecording);
         Safely("extras", InitExtras);
@@ -2987,6 +2988,7 @@ public partial class MainWindow : Window
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
                 if (action == "comptest") { await RunCompositionTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
+                if (action == "tailortest") { await RunTailorTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "ateliertest") { await RunAtelierTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
                 if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
@@ -4067,6 +4069,7 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_mode == Mode.Compact && TakeDoubleClick(e)) return;
         // every touch: a soft light under the cursor (and a wave, in liquid glass)
         SpawnPressLight(e.GetPosition(RippleLayer));
         SpawnRipple(e.GetPosition(RippleLayer));
@@ -4094,7 +4097,7 @@ public partial class MainWindow : Window
     private void Island_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (_mode != Mode.Compact) return;
-        SwitchLive(e.Delta < 0 ? 1 : -1);
+        WheelGesture(e.Delta);
         e.Handled = true;
     }
 
@@ -4183,8 +4186,8 @@ public partial class MainWindow : Window
         Unsquish(1.6);
         // easter egg: poking a character shows one of seven emotions
         if (TryEmote(e)) return;
-        // plain click on the compact pill opens it
-        if (_mode == Mode.Compact && !_editMode) OpenSmart();
+        // plain click on the compact pill opens it (a double click chosen: once it is sure no second click follows)
+        if (_mode == Mode.Compact && !_editMode) PillClicked();
     }
 
     // ================================================================ hide / show

@@ -952,7 +952,7 @@ public partial class MainWindow
 
     private void SampleNet()
     {
-        if (!_widgets.ContainsKey("net") && !_widgets.ContainsKey("system") && !_openWidgets.ContainsKey("system") && _galleryUpdaters.Count == 0) return;
+        if (!_widgets.ContainsKey("net") && !_widgets.ContainsKey("system") && !_openWidgets.ContainsKey("system") && _galleryUpdaters.Count == 0 && !PillWants("net")) return;
         long down = 0, up = 0;
         try
         {

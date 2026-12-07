@@ -39,7 +39,7 @@ public partial class MainWindow
     private static (string Id, string Name)[] AtelierParts() =>
     [
         ("pill", L.T("Пилюля")), ("clock", L.T("Часы")), ("cover", L.T("Обложка")), ("character", L.T("Персонаж")),
-        ("right", L.T("Справа")), ("tabs", L.T("Вкладки")), ("tiles", L.T("Плитки")),
+        ("right", L.T("Справа")), ("tabs", L.T("Вкладки")), ("tiles", L.T("Плитки")), ("outfits", L.T("Образы")),
     ];
 
     private static string PartName(string id) => AtelierParts().FirstOrDefault(p => p.Id == id).Name ?? id;
@@ -562,6 +562,7 @@ public partial class MainWindow
         "right" => RightBody(),
         "tabs" => TabsBody(),
         "tiles" => TilesBody(),
+        "outfits" => OutfitsBody(),
         _ => PillBody(),
     };
 
@@ -619,7 +620,7 @@ public partial class MainWindow
     /// <summary>The clock's own pattern: a box for any, and ready ones shown as they read now.</summary>
     private FrameworkElement ClockFormatBox()
     {
-        var box = new TextBox { Style = (Style)FindResource("SoftBox"), Height = 30, MaxLength = 40, Text = Look("clock.format", DefaultClockFormat) };
+        var box = new TextBox { Style = (Style)FindResource("SoftBox"), Height = 30, MaxLength = 80, Text = Look("clock.format", DefaultClockFormat) };
         var ready = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         foreach (var f in ClockPresets)
         {
@@ -638,7 +639,11 @@ public partial class MainWindow
         return new StackPanel
         {
             Margin = new Thickness(0, 0, 0, 4),
-            Children = { box, ready, AtelierHint(L.T("HH — часы, mm — минуты, ss — секунды, ddd — день недели, d MMM — число и месяц. Текст в кавычках остаётся как есть.")) },
+            Children =
+            {
+                box, ready, AtelierHint(L.T("HH — часы, mm — минуты, ss — секунды, ddd — день недели, d MMM — число и месяц. Текст в кавычках остаётся как есть.")),
+                PillTokenChips(box), AtelierHint(L.T("Живые данные в фигурных скобках обновляются сами. Если сказать нечего (встреч нет), значение пропадает вместе с разделителем.")),
+            },
         };
     }
 

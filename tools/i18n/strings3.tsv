@@ -1051,3 +1051,62 @@ HH — часы, mm — минуты, ss — секунды, ddd — день н
 Alt + клик по части острова — и она настраивается прямо здесь. Нажмите, чтобы попробовать	Alt + click a part of the island to customize it right there. Click to try	Alt + клік по частині острова — і вона налаштовується просто тут. Натисніть, щоб спробувати	Alt + clic en una parte de la isla para personalizarla ahí mismo. Pulsa para probar	Alt + Klick auf einen Teil der Insel – und er lässt sich direkt dort anpassen. Klicken zum Ausprobieren	Alt + clique numa parte da ilha para a personalizar ali mesmo. Clique para experimentar	按住 Alt 点击岛的某个部分，即可在原地自定义。点击试试
 Alt + клик по части острова	Alt + click a part of the island	Alt + клік по частині острова	Alt + clic en una parte de la isla	Alt + Klick auf einen Teil der Insel	Alt + clique numa parte da ilha	按住 Alt 点击岛的某个部分
 Ателье: часы, обложка, пилюля и вкладки настраиваются прямо на острове.	Atelier: the clock, cover, pill and tabs are customized right on the island.	Ательє: годинник, обкладинка, пілюля й вкладки налаштовуються просто на острові.	Atelier: el reloj, la portada, la píldora y las pestañas se personalizan en la propia isla.	Atelier: Uhr, Cover, Pille und Tabs passt du direkt auf der Insel an.	Ateliê: o relógio, a capa, a pílula e os separadores personalizam-se na própria ilha.	工坊：时钟、封面、胶囊和标签页都能直接在岛上自定义。
+Образы	Outfits	Образи	Estilos	Outfits	Visuais	造型
+Образ	Outfit	Образ	Estilo	Outfit	Visual	造型
+Живые данные в фигурных скобках обновляются сами. Если сказать нечего (встреч нет), значение пропадает вместе с разделителем.	Live values in curly braces update by themselves. When one has nothing to show (no meetings), it disappears along with its separator.	Живі дані у фігурних дужках оновлюються самі. Якщо сказати нічого (зустрічей немає), значення зникає разом із роздільником.	Los datos en vivo entre llaves se actualizan solos. Si no hay nada que mostrar (sin reuniones), el valor desaparece junto con su separador.	Live-Werte in geschweiften Klammern aktualisieren sich selbst. Gibt es nichts zu zeigen (keine Termine), verschwindet der Wert samt Trennzeichen.	Os dados ao vivo entre chaves se atualizam sozinhos. Se não houver nada a mostrar (sem reuniões), o valor some junto com o separador.	花括号中的实时数据会自动更新。没有内容时（例如没有会议），该值会连同分隔符一起消失。
+ЖЕСТЫ	GESTURES	ЖЕСТИ	GESTOS	GESTEN	GESTOS	手势
+Что делает остров по колёсику, двойному клику и средней кнопке мыши.	What the island does on the mouse wheel, a double click and the middle button.	Що робить острів на коліщатко, подвійний клік і середню кнопку миші.	Qué hace la isla con la rueda del ratón, el doble clic y el botón central.	Was die Insel bei Mausrad, Doppelklick und mittlerer Maustaste tut.	O que a ilha faz com a roda do mouse, o clique duplo e o botão do meio.	岛对鼠标滚轮、双击和中键的响应。
+Колёсико	Wheel	Коліщатко	Rueda	Mausrad	Roda	滚轮
+Двойной клик	Double click	Подвійний клік	Doble clic	Doppelklick	Clique duplo	双击
+Средний клик	Middle click	Середній клік	Clic central	Mittelklick	Clique do meio	中键单击
+Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже.	The wheel and the double click work on the folded island. With a double click set, a single click opens the island a fraction of a second later.	Коліщатко й подвійний клік — на згорнутому острові. З подвійним кліком одинарний розкриває острів на частку секунди пізніше.	La rueda y el doble clic actúan sobre la isla plegada. Con el doble clic activado, un clic simple abre la isla una fracción de segundo más tarde.	Mausrad und Doppelklick wirken auf die eingeklappte Insel. Mit Doppelklick öffnet ein einfacher Klick die Insel einen Sekundenbruchteil später.	A roda e o clique duplo funcionam na ilha recolhida. Com o clique duplo ativado, um clique simples abre a ilha uma fração de segundo depois.	滚轮和双击作用于折叠的岛。设置双击后，单击展开岛会稍慢一点。
+Закрепить	Pin	Закріпити	Fijar	Anheften	Fixar	固定
+Снимок области	Region screenshot	Знімок області	Captura de región	Bereichsaufnahme	Captura de região	区域截图
+Спрятать	Hide	Сховати	Ocultar	Ausblenden	Ocultar	隐藏
+Активности	Activities	Активності	Actividades	Aktivitäten	Atividades	活动
+Треки	Tracks	Треки	Pistas	Titel	Faixas	曲目
+Звук включён	Sound on	Звук увімкнено	Sonido activado	Ton an	Som ligado	已取消静音
+Пока ни одного. Настройте остров как нравится и сохраните — потом он надевается одним кликом.	None yet. Set the island up the way you like and save it — then it goes on in one click.	Поки жодного. Налаштуйте острів як подобається і збережіть — потім він вдягається одним кліком.	Aún no hay ninguno. Ajusta la isla a tu gusto y guárdala: luego se aplica con un clic.	Noch keins. Die Insel nach Wunsch einrichten und speichern – dann ist sie mit einem Klick angelegt.	Nenhum ainda. Ajuste a ilha do seu jeito e salve — depois ela é aplicada com um clique.	还没有。按喜好设置好岛并保存——之后一键即可换上。
+Сохранить как образ	Save as outfit	Зберегти як образ	Guardar como estilo	Als Outfit speichern	Salvar como visual	保存为造型
+Образ {0}	Outfit {0}	Образ {0}	Estilo {0}	Outfit {0}	Visual {0}	造型 {0}
+Игры	Games	Ігри	Juegos	Spiele	Jogos	游戏
+Вечер	Evening	Вечір	Noche	Abend	Noite	夜晚
+Стрим	Stream	Стрім	Stream	Stream	Live	直播
+Сохранить в файл…	Save to file…	Зберегти у файл…	Guardar en archivo…	In Datei speichern…	Salvar em arquivo…	保存到文件…
+Открыть файл…	Open file…	Відкрити файл…	Abrir archivo…	Datei öffnen…	Abrir arquivo…	打开文件…
+Образ — весь вид острова под именем: тема, шрифт, часы, обложка, пилюля. Надевается кликом здесь или в меню острова, а может и сам: пока открыта программа или в свои часы.	An outfit is the island's whole look under a name: theme, font, clock, cover, pill. Put it on with a click here or in the island's menu — or let it go on by itself while a program is open or at its own hours.	Образ — увесь вигляд острова під іменем: тема, шрифт, годинник, обкладинка, пігулка. Вдягається кліком тут або в меню острова, а може й сам: поки відкрита програма або у свої години.	Un estilo es todo el aspecto de la isla con un nombre: tema, fuente, reloj, portada, píldora. Se aplica con un clic aquí o en el menú de la isla, o solo: mientras un programa está abierto o en sus horas.	Ein Outfit ist das ganze Aussehen der Insel unter einem Namen: Design, Schrift, Uhr, Cover, Pille. Per Klick hier oder im Inselmenü angelegt – oder von selbst, solange ein Programm offen ist oder zu seinen Stunden.	Um visual é toda a aparência da ilha com um nome: tema, fonte, relógio, capa, pílula. Aplica-se com um clique aqui ou no menu da ilha — ou sozinho, enquanto um programa está aberto ou no seu horário.	造型就是岛的整体外观加上名字：主题、字体、时钟、封面、胶囊。可在这里或岛的菜单中一键换上，也可自动换上：在某个程序打开时或在设定的时段。
+Новый образ	New outfit	Новий образ	Nuevo estilo	Neues Outfit	Novo visual	新造型
+Надеть	Put on	Вдягнути	Aplicar	Anlegen	Aplicar	换上
+Записать в образ то, что сейчас на острове	Save the island as it is now into this outfit	Записати в образ те, що зараз на острові	Guardar en este estilo la isla tal como está ahora	Die Insel, wie sie jetzt ist, in dieses Outfit übernehmen	Salvar neste visual a ilha como está agora	将岛当前的样子保存到此造型
+Удалить образ	Delete outfit	Видалити образ	Eliminar estilo	Outfit löschen	Excluir visual	删除造型
+программы: steam, obs	programs: steam, obs	програми: steam, obs	programas: steam, obs	Programme: steam, obs	programas: steam, obs	程序：steam, obs
+часы: 9-18	hours: 9-18	години: 9-18	horas: 9-18	Stunden: 9-18	horas: 9-18	时段：9-18
+Настроить образы…	Edit outfits…	Налаштувати образи…	Editar estilos…	Outfits bearbeiten…	Editar visuais…	编辑造型…
+Сохранить нынешний вид…	Save the current look…	Зберегти теперішній вигляд…	Guardar el aspecto actual…	Aktuellen Look speichern…	Salvar a aparência atual…	保存当前外观…
+Образов пока нет	No outfits yet	Образів поки немає	Aún no hay estilos	Noch keine Outfits	Ainda não há visuais	还没有造型
+Сначала сохраните хотя бы один	Save at least one first	Спершу збережіть хоча б один	Primero guarda al menos uno	Zuerst mindestens eins speichern	Primeiro salve pelo menos um	请先保存至少一个
+Образов в файле: {0}	Outfits in the file: {0}	Образів у файлі: {0}	Estilos en el archivo: {0}	Outfits in der Datei: {0}	Visuais no arquivo: {0}	文件中的造型：{0}
+Не удалось сохранить файл	Couldn't save the file	Не вдалося зберегти файл	No se pudo guardar el archivo	Datei konnte nicht gespeichert werden	Não foi possível salvar o arquivo	无法保存文件
+Файл слишком большой	The file is too big	Файл завеликий	El archivo es demasiado grande	Die Datei ist zu groß	O arquivo é grande demais	文件太大
+Образов прочитано: {0}	Outfits read: {0}	Образів прочитано: {0}	Estilos leídos: {0}	Outfits gelesen: {0}	Visuais lidos: {0}	已读取造型：{0}
+Не удалось прочитать файл	Couldn't read the file	Не вдалося прочитати файл	No se pudo leer el archivo	Datei konnte nicht gelesen werden	Não foi possível ler o arquivo	无法读取文件
+Темп. процессора	CPU temp	Темп. процесора	Temp. CPU	CPU-Temp.	Temp. CPU	CPU 温度
+Темп. видеокарты	GPU temp	Темп. відеокарти	Temp. GPU	GPU-Temp.	Temp. GPU	GPU 温度
+Встреча	Meeting	Зустріч	Reunión	Termin	Reunião	会议
+Песня	Song	Пісня	Canción	Song	Música	歌曲
+Непрочитанные	Unread	Непрочитані	No leídos	Ungelesen	Não lidas	未读
+{0}/с	{0}/s	{0}/с	{0}/s	{0}/s	{0}/s	{0}/秒
++ Правило	+ Rule	+ Правило	+ Regla	+ Regel	+ Regra	+ 规则
+Важные слова	Important words	Важливі слова	Palabras importantes	Wichtige Wörter	Palavras importantes	重要词语
+ПРАВИЛА	RULES	ПРАВИЛА	REGLAS	REGELN	REGRAS	规则
+Для программы или отправителя: свой цвет вспышки, без текста (для стрима), дольше на экране или не показывать вовсе.	For a program or a sender: its own flash color, no text (for streams), longer on screen, or not shown at all.	Для програми чи відправника: свій колір спалаху, без тексту (для стріму), довше на екрані або не показувати зовсім.	Para un programa o remitente: su propio color de destello, sin texto (para streams), más tiempo en pantalla o no mostrar nada.	Für ein Programm oder einen Absender: eigene Farbe beim Aufleuchten, ohne Text (für Streams), länger sichtbar oder gar nicht anzeigen.	Para um programa ou remetente: cor própria do clarão, sem texto (para lives), mais tempo na tela ou não mostrar.	针对某个程序或发件人：自定闪光颜色、隐藏文字（适合直播）、显示更久，或完全不显示。
+срочно, созвон, пароль	urgent, call, password	терміново, дзвінок, пароль	urgente, llamada, contraseña	dringend, Anruf, Passwort	urgente, chamada, senha	紧急, 通话, 密码
+Сообщение с этими словами видно дольше, звучит и приходит даже в режиме «Не беспокоить».	A message with these words stays longer, plays a sound and comes through even in Do Not Disturb.	Повідомлення з цими словами видно довше, воно звучить і приходить навіть у режимі «Не турбувати».	Un mensaje con estas palabras se ve más tiempo, suena y llega incluso en No molestar.	Eine Nachricht mit diesen Wörtern bleibt länger, ertönt und kommt sogar bei „Nicht stören“ durch.	Uma mensagem com essas palavras fica mais tempo, toca um som e chega mesmo no Não perturbe.	包含这些词的消息会显示更久、发出提示音，即使在勿扰模式下也会显示。
+Программа или имя	Program or name	Програма або ім'я	Programa o nombre	Programm oder Name	Programa ou nome	程序或名称
+Цвет программы	The program's color	Колір програми	Color del programa	Farbe des Programms	Cor do programa	程序的颜色
+Убрать правило	Remove rule	Прибрати правило	Quitar regla	Regel entfernen	Remover regra	删除规则
+Без текста	No text	Без тексту	Sin texto	Ohne Text	Sem texto	隐藏文字
+Дольше	Longer	Довше	Más tiempo	Länger	Mais tempo	更久
+Не показывать	Don't show	Не показувати	No mostrar	Nicht zeigen	Não mostrar	不显示
+Поиск настроек	Search settings	Пошук налаштувань	Buscar ajustes	Einstellungen suchen	Buscar configurações	搜索设置
+Ничего не нашлось. Попробуйте другое слово.	Nothing found. Try another word.	Нічого не знайшлося. Спробуйте інше слово.	No se encontró nada. Prueba otra palabra.	Nichts gefunden. Ein anderes Wort versuchen.	Nada encontrado. Tente outra palavra.	没有找到。换个词试试。

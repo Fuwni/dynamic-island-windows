@@ -23,6 +23,7 @@ public partial class MainWindow
         {
             PinMenuItem.Header = _userPinned ? L.T("Открепить") : L.T("Закрепить открытым");
             PinMenuIcon.Text = _userPinned ? "" : "";
+            FillOutfitMenu();
         };
         InitAtelierTip();
     }

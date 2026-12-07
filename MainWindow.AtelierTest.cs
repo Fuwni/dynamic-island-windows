@@ -74,7 +74,7 @@ public partial class MainWindow
             // the clock's own pattern; its colon blinking; the digits that change rolling in
             Chip(L.T("Свой формат")).IsChecked = true;
             await Task.Delay(300);
-            Find<TextBox>(t => t.MaxLength == 40).Text = "'T'HH:mm";
+            Find<TextBox>(t => t.MaxLength == 80).Text = "'T'HH:mm";
             await Task.Delay(600);
             Check($"the clock: its own pattern ({CompactTime.Text})", System.Text.RegularExpressions.Regex.IsMatch(CompactTime.Text, @"^T\d\d:\d\d$"));
             bool calm = _upright || Lite || Motion.Reduced;

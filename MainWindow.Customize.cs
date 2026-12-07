@@ -445,6 +445,16 @@ public partial class MainWindow
         SoundHost.Children.Add(SettingsTile(L.T("ВСПЫШКА"),
             SettingsSwitch(L.T("Край острова вспыхивает цветом приложения"), () => _settings.NotifyFlash, v => _settings.NotifyFlash = v),
             SettingsHint(L.T("Сообщение из Telegram подсветит край голубым, из Discord — фиолетовым."))));
+        SoundHost.Children.Add(NotifyRulesTile());
+
+        // Behaviour: the gestures, next to how soon it opens under the cursor
+        if (TileOf(HoverDelayHost) is { Parent: Panel behaviour } hoverTile)
+            behaviour.Children.Insert(behaviour.Children.IndexOf(hoverTile) + 1, SettingsTile(L.T("ЖЕСТЫ"),
+                SettingsHint(L.T("Что делает остров по колёсику, двойному клику и средней кнопке мыши.")),
+                SettingsChoice(L.T("Колёсико"), "WheelAction", WheelActions(), () => _settings.WheelAction, v => _settings.WheelAction = v),
+                SettingsChoice(L.T("Двойной клик"), "DoubleClickAction", GestureActions(), () => _settings.DoubleClickAction, v => _settings.DoubleClickAction = v),
+                SettingsChoice(L.T("Средний клик"), "MiddleClickAction", GestureActions(), () => _settings.MiddleClickAction, v => _settings.MiddleClickAction = v),
+                SettingsHint(L.T("Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже."))));
     }
 
     // ================================================================ shape, shadow, font, clock, hover
@@ -503,20 +513,9 @@ public partial class MainWindow
         {
             "timedate" => $"{time} · {now.ToString("ddd d", culture)}",
             "date" => now.ToString("ddd, d MMM", culture),
-            "custom" => OwnClockText(now, culture) ?? time,
+            "custom" => OwnClockText(now, culture, time) ?? time,
             _ => time,
         };
-    }
-
-    /// <summary>The clock by the user's own pattern (the Atelier); a pattern .NET can't read gives the plain time.</summary>
-    private string? OwnClockText(DateTime now, System.Globalization.CultureInfo culture)
-    {
-        try
-        {
-            var s = now.ToString(Look("clock.format", DefaultClockFormat), culture).Trim();
-            return s.Length == 0 ? null : s.Length > 40 ? s[..40] : s;
-        }
-        catch (FormatException) { return null; }
     }
 
     /// <summary>Battery charge, 0…100, or -1 on a computer without one.</summary>

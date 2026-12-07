@@ -307,6 +307,8 @@ public partial class MainWindow
         if (_liveDemo) _discordInCall = _discordSpeaking = _demoDiscord;
 
         CheckCalendar();
+        if (PillWants("net")) SampleNet();
+        if (_slowCount % 2 == 1) CheckOutfitRules();
 
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
@@ -320,11 +322,13 @@ public partial class MainWindow
         }
 
         bool systemVisible = _mode == Mode.Expanded && TabSystem.IsChecked == true;
-        if ((_gameMode || systemVisible) && !_statsBusy)
+        // the pill's own line shows the load or the temperatures: read them for it too (the sensors every few seconds)
+        bool pillTemps = PillWants("cputemp", "gputemp") && _slowCount % 4 == 0;
+        if ((_gameMode || systemVisible || pillTemps || PillWants("cpu", "gpu", "ram")) && !_statsBusy)
         {
             _statsBusy = true;
             await Task.Run(_stats.Sample);
-            if (systemVisible) _sensors = await Task.Run(HardwareSensors.Read);
+            if (systemVisible || pillTemps) _sensors = await Task.Run(HardwareSensors.Read);
             _statsBusy = false;
             if (systemVisible) await RefreshSystemAsync(full: false);
         }
@@ -335,17 +339,7 @@ public partial class MainWindow
         // read on the thread pool: Windows can take its time, the island must not wait for it
         bool all = _settings.MirrorAllApps;
         var messages = await Task.Run(() => _notifications.PollAsync(all));
-        foreach (var m in messages)
-        {
-            _unread++;
-            if (FocusMode.IsOn) continue; // quiet, only the counter grows
-            Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
-            var msg = m;
-            var color = AppColor(m.App, m.Logo);
-            // the smart island holds messages while you type and shows them at the first pause
-            WhenNotTyping(() => { FlashEdge(color); ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
-                () => FocusApp(msg.App), badge, ms: 5000, keep: true, glow: color); });
-        }
+        foreach (var m in messages) ShowNotice(m);
     }
 
     private void ClearUnread() => _unread = 0;
