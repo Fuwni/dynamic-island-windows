@@ -170,6 +170,8 @@ public partial class MainWindow : Window
         Safely("atelier", InitAtelier);
         Safely("details", InitDetails);
         Safely("gestures", InitGestures);
+        Safely("outputs", InitOutputs);
+        Safely("sleep timer", InitSleepTimer);
         Safely("claude", InitClaude);
         Safely("recording", InitRecording);
         Safely("extras", InitExtras);
@@ -2990,6 +2992,7 @@ public partial class MainWindow : Window
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "tailortest") { await RunTailorTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "ateliertest") { await RunAtelierTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
+                if (action == "budnitest") { await RunBudniTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
                 if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
                 if (action == "edgetest") { await RunEdgeTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -3416,6 +3419,11 @@ public partial class MainWindow : Window
         {
             Dispatcher.BeginInvoke(OnClipboardChanged, DispatcherPriority.Background);
             return IntPtr.Zero;
+        }
+        if (msg == 0x0021 && OverClickablePill())   // WM_MOUSEACTIVATE
+        {
+            handled = true;
+            return (IntPtr)3;   // MA_NOACTIVATE: the word is put back in the window that still has the keyboard
         }
         if (_shellHookMsg != 0 && msg == _shellHookMsg)
         {

@@ -14,7 +14,7 @@ public partial class MainWindow
     private static (string Id, string Name)[] GestureActions() =>
     [
         ("none", L.T("Ничего")), ("play", L.T("Пауза")), ("next", L.T("Следующий трек")), ("mute", L.T("Без звука")),
-        ("pin", L.T("Закрепить")), ("region", L.T("Снимок области")), ("hide", L.T("Спрятать")), ("atelier", L.T("Ателье")),
+        ("pin", L.T("Закрепить")), ("region", L.T("Снимок области")), ("hide", L.T("Спрятать")), ("atelier", L.T("Ателье")), ("output", L.T("Колонки ↔ наушники")),
     ];
 
     private static (string Id, string Name)[] WheelActions() =>
@@ -95,6 +95,7 @@ public partial class MainWindow
             case "region": _ = RunAction("region"); break;
             case "hide": HideIsland(animate: true); break;
             case "atelier": EnterAtelier("pill"); break;
+            case "output": _ = SwitchOutput(); break;
         }
     }
 }

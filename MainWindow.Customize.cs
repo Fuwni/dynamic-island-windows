@@ -455,6 +455,13 @@ public partial class MainWindow
                 SettingsChoice(L.T("Двойной клик"), "DoubleClickAction", GestureActions(), () => _settings.DoubleClickAction, v => _settings.DoubleClickAction = v),
                 SettingsChoice(L.T("Средний клик"), "MiddleClickAction", GestureActions(), () => _settings.MiddleClickAction, v => _settings.MiddleClickAction = v),
                 SettingsHint(L.T("Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже."))));
+
+        // Actions: the layout fix, after the keys
+        if (TileOf(OpenHotkeyBox) is { Parent: Panel actionsHost } keysTile)
+            actionsHost.Children.Insert(actionsHost.Children.IndexOf(keysTile) + 1, LayoutFixTile());
+
+        // Notifications: the morning card and the evening alarm, after the sound
+        SoundHost.Children.Add(DayTile());
     }
 
     // ================================================================ shape, shadow, font, clock, hover

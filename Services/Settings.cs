@@ -345,6 +345,20 @@ public sealed class Settings
     public string WheelAction { get; set; } = "live";
     public string DoubleClickAction { get; set; } = "none";
     public string MiddleClickAction { get; set; } = "none";
+    /// <summary>A word typed in the wrong layout ("ghbdtn") is typed again in the right one after the space, and the layout switches.</summary>
+    public bool LayoutFix { get; set; } = true;
+    /// <summary>Programs (exe names) where the layout is never fixed.</summary>
+    public string LayoutFixApps { get; set; } = "";
+    /// <summary>Words never fixed: the ones put back by hand go here.</summary>
+    public string LayoutFixKeep { get; set; } = "";
+    /// <summary>At the PC for the first time in the morning: the weather, what to take, the day's first meeting.</summary>
+    public bool MorningCard { get; set; } = true;
+    /// <summary>In the evening, before an early meeting with no alarm before it: an offer to set one.</summary>
+    public bool EveningAlarm { get; set; } = true;
+    public DateTime MorningShownOn { get; set; }
+    public DateTime EveningShownOn { get; set; }
+    /// <summary>The sleep timer: what it does at the end (pause, sleep, shutdown).</summary>
+    public string SleepAction { get; set; } = "pause";
     /// <summary>On Home, the weather before the music.</summary>
     public bool HomeWeatherFirst { get; set; }
     /// <summary>Clean desktop: hide the desktop icons (undone on exit). The taskbar is left alone.</summary>

@@ -72,6 +72,13 @@
             <MenuItem Header="Сохранить нынешний вид…"/>
           </MenuItem>
           <Separator/>
+          <MenuItem x:Name="OutputMenu" Header="Вывод звука"><MenuItem.Icon><TextBlock x:Name="OutputMenuIcon" FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE7F5;"/></MenuItem.Icon>
+            <MenuItem Header="…" IsEnabled="False"/>
+          </MenuItem>
+          <MenuItem x:Name="SleepMenu" Header="Таймер сна"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE708;"/></MenuItem.Icon>
+            <MenuItem Header="…" IsEnabled="False"/>
+          </MenuItem>
+          <Separator/>
           <MenuItem x:Name="PinMenuItem" Header="Закрепить открытым" Click="PinMenu_Click"><MenuItem.Icon><TextBlock x:Name="PinMenuIcon" FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE718;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Настройки" Click="OpenSettings_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>

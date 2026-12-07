@@ -136,6 +136,7 @@ public partial class MainWindow
                 string? karaoke = _settings.Karaoke && !NoKaraokeHere && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
+            if (_sleep.Active) lives.Add(("sleep", "", SleepPillText(), SleepProgress(), _sleepBrush));
         }
         if (_atelier && _atelierPart == "clock") lives.Clear();   // the Atelier shows the clock itself, not what covers it
         var pick = lives.FirstOrDefault(l => l.Id == _liveChoice);
@@ -245,6 +246,8 @@ public partial class MainWindow
         NewYearMinute();
         if (_slowCount % 15 == 7) WatchMemory();
         CheckAlarms();
+        WatchDay();
+        WatchSleepTimer();
         VizControl();   // the sound followed for the folded island's bars too, with no widget on the desktop
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)
