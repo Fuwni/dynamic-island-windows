@@ -167,6 +167,7 @@ public partial class MainWindow : Window
         Safely("scene", ApplyScene);
         Safely("look", ApplyLook);
         Safely("island size", ApplyIslandScale);
+        Safely("atelier", InitAtelier);
         Safely("claude", InitClaude);
         Safely("recording", InitRecording);
         Safely("extras", InitExtras);
@@ -2983,7 +2984,9 @@ public partial class MainWindow : Window
                 if (action == "musicwidgettest") { await RunMusicWidgetTestAsync(); return; }
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
+                if (action == "comptest") { await RunCompositionTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
+                if (action == "ateliertest") { await RunAtelierTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "newyearshot") { await RunNewYearShotsAsync(args[r + 2], args.ElementAtOrDefault(r + 3) ?? "all"); return; }
                 if (action == "hatsheet") { CaptureService.SavePng(Views.CharacterView.TestSheet(), args[r + 2]); Application.Current.Shutdown(); return; }
                 if (action == "edgetest") { await RunEdgeTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -3926,7 +3929,7 @@ public partial class MainWindow : Window
 
     private void Island_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (_editMode) return;   // its size is being changed: it stays folded
+        if (_editMode || _atelier) return;   // its size or its look is being changed: it stays as it is
         _collapseDelay.Stop();
         _shrinkTimer.Stop();
         GrowWindow();   // room to open, before anything moves (resizing mid-animation would stutter)
@@ -4381,7 +4384,7 @@ public partial class MainWindow : Window
         else
         {
             CompactTime.Text = PillClockText(now);
-            CompactTime.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            PaintClock();
         }
 
         UpdateProgress();
@@ -4403,12 +4406,13 @@ public partial class MainWindow : Window
     private void UpdateEyesVisibility()
     {
         bool playing = _lastMedia?.IsPlaying == true;
-        bool showArt = playing && _lastMedia?.Art != null && !_recording.IsRecording;
+        bool showArt = (playing && _lastMedia?.Art != null || _atelier && _atelierPart == "cover") && !_recording.IsRecording;   // the Atelier shows the cover's place
         RecDot.Visibility = _recording.IsRecording ? Visibility.Visible : Visibility.Collapsed;
         MiniArt.Visibility = showArt ? Visibility.Visible : Visibility.Collapsed;
         Eyes.Visibility = !_recording.IsRecording ? Visibility.Visible : Visibility.Collapsed; // the character stays next to the cover
         EqBars.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         UpdatePillRight();
+        UpdateCoverSpin();
     }
 
     private readonly List<Views.CharacterView> _previewCharacters = [];

@@ -65,6 +65,7 @@
             <MenuItem Header="На панели задач" Tag="taskbar" Click="PlacementItem_Click"/>
           </MenuItem>
           <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Ателье…" Click="Atelier_Click" ToolTip="Alt+клик по части острова"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE771;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
           <Separator/>
@@ -879,7 +880,7 @@
             <!-- ======== SYSTEM ======== -->
             <StackPanel x:Name="SystemPage" Width="600" Visibility="Collapsed">
               <!-- control centre: radios, VPN, clean desktop, dock, power -->
-              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+              <Border Uid="control" Style="{StaticResource Tile}" Margin="0,0,0,10">
                 <StackPanel>
                   <DockPanel>
                     <TextBlock x:Name="BatteryLine" DockPanel.Dock="Right" Style="{StaticResource Muted}" Visibility="Collapsed"/>
@@ -895,26 +896,28 @@
                   <StackPanel x:Name="MixerRows" Margin="0,8,0,0"/>
                 </StackPanel>
               </Border>
-              <UniformGrid Columns="3">
-                <Border Style="{StaticResource Tile}" Margin="0,0,5,0">
+              <UniformGrid x:Name="SystemLoads" Columns="3">
+                <Border Uid="cpu" Style="{StaticResource Tile}" Margin="0,0,5,0">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="ПРОЦЕССОР"/>
                     <TextBlock x:Name="CpuText" Text="—" FontSize="24" FontFamily="{StaticResource DisplayFont}" Margin="0,4,0,8"/>
                     <Grid Height="5"><Border Background="{DynamicResource TrackBg}" CornerRadius="2.5"/>
                       <Border Background="{DynamicResource AccentBlue}" CornerRadius="2.5" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform><ScaleTransform x:Name="CpuBar" ScaleX="0"/></Border.RenderTransform></Border></Grid>
+                    <TextBlock x:Name="CpuSensorText" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Tile}" Margin="5,0,5,0">
+                <Border Uid="gpu" Style="{StaticResource Tile}" Margin="5,0,5,0">
                   <StackPanel>
                     <TextBlock x:Name="GpuCaption" Style="{StaticResource Caption}" Text="ВИДЕОКАРТА" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="GpuText" Text="—" FontSize="24" FontFamily="{StaticResource DisplayFont}" Margin="0,4,0,8"/>
                     <Grid Height="5"><Border Background="{DynamicResource TrackBg}" CornerRadius="2.5"/>
                       <Border Background="{DynamicResource Accent}" CornerRadius="2.5" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform><ScaleTransform x:Name="GpuBar" ScaleX="0"/></Border.RenderTransform></Border></Grid>
+                    <TextBlock x:Name="GpuSensorText" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Tile}" Margin="5,0,0,0">
+                <Border Uid="ram" Style="{StaticResource Tile}" Margin="5,0,0,0">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="ПАМЯТЬ"/>
                     <TextBlock x:Name="RamText" Text="—" FontSize="24" FontFamily="{StaticResource DisplayFont}" Margin="0,4,0,8"/>
@@ -925,9 +928,9 @@
                 </Border>
               </UniformGrid>
 
-              <UniformGrid Columns="2" Margin="0,10,0,0">
+              <UniformGrid x:Name="SystemRow2" Columns="2" Margin="0,10,0,0">
                 <!-- Discord voice -->
-                <Border Style="{StaticResource Tile}" Margin="0,0,5,0">
+                <Border Uid="discord" Style="{StaticResource Tile}" Margin="0,0,5,0">
                   <StackPanel>
                     <DockPanel>
                       <Border x:Name="DiscordBadge" Width="34" Height="34" CornerRadius="17" Background="#5865F2">
@@ -948,7 +951,7 @@
                   </StackPanel>
                 </Border>
                 <!-- focus -->
-                <Border Style="{StaticResource Tile}" Margin="5,0,0,0">
+                <Border Uid="focus" Style="{StaticResource Tile}" Margin="5,0,0,0">
                   <StackPanel>
                     <DockPanel>
                       <Border Width="34" Height="34" CornerRadius="17" Background="#5E5CE6">
@@ -970,14 +973,14 @@
                 </Border>
               </UniformGrid>
 
-              <UniformGrid Columns="2" Margin="0,10,0,0">
-                <Border Style="{StaticResource Tile}" Margin="0,0,5,0">
+              <UniformGrid x:Name="SystemRow3" Columns="2" Margin="0,10,0,0">
+                <Border Uid="privacy" Style="{StaticResource Tile}" Margin="0,0,5,0">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="МИКРОФОН И КАМЕРА СЕЙЧАС"/>
                     <TextBlock x:Name="PrivacyText" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12.5" Text="Никто не использует"/>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Tile}" Margin="5,0,0,0">
+                <Border Uid="battery" Style="{StaticResource Tile}" Margin="5,0,0,0">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="ЗАРЯД УСТРОЙСТВ"/>
                     <TextBlock x:Name="BatteryText" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12.5" Text="Проверяю…"/>
@@ -1220,6 +1223,8 @@
                       <CheckBox x:Name="HomeWeatherChip" Style="{StaticResource ChipToggle}" Content="Погода" Click="HomeLayout_Click"/>
                       <CheckBox x:Name="HomeAppsChip" Style="{StaticResource ChipToggle}" Content="Приложения" Click="HomeLayout_Click"/>
                     </WrapPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Порядок плиток меняется прямо на острове: зажмите Ctrl и перетащите плитку — на «Главной» и во вкладке «Система»."/>
                   </StackPanel>
                 </Border>
                 <StackPanel x:Name="IslandHost"/>
@@ -1435,6 +1440,20 @@
                       <Border/>
                     </DockPanel>
                     <TextBlock x:Name="CodexHooksStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock Text="▲" FontSize="15" Foreground="#4285F4" VerticalAlignment="Center"/>
+                      <TextBlock Style="{StaticResource Caption}" Text="ANTIGRAVITY (GOOGLE)" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                      <Button x:Name="AntigravityHooksButton" Style="{StaticResource Pill}" DockPanel.Dock="Right"
+                              Content="Подключить" Click="AntigravityHooks_Click"/>
+                      <Button x:Name="AntigravityCheckButton" Style="{StaticResource GhostPill}" DockPanel.Dock="Right" Margin="0,0,6,0" Padding="12,6"
+                              Content="Проверить" Click="AntigravityCheck_Click" ToolTip="Запустить установленный хук с тестовым событием и дождаться его на острове"/>
+                      <Border/>
+                    </DockPanel>
+                    <TextBlock x:Name="AntigravityHooksStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                   </StackPanel>
                 </Border>
                   </StackPanel>

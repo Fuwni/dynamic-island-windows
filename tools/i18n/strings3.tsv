@@ -976,3 +976,60 @@ Alt+Space занят другой программой — работает Ctrl
 Основные	General	Основні	General	Allgemein	Geral	常规
 ЗАПУСК	STARTUP	ЗАПУСК	INICIO	START	INICIALIZAÇÃO	启动
 КОМАНДА, ПЕРЕВОД, ЗАПИСЬ	COMMAND, TRANSLATION, RECORDING	КОМАНДА, ПЕРЕКЛАД, ЗАПИС	COMANDO, TRADUCCIÓN, GRABACIÓN	BEFEHL, ÜBERSETZUNG, AUFNAHME	COMANDO, TRADUÇÃO, GRAVAÇÃO	命令、翻译、录屏
+{0} об/мин	{0} rpm	{0} об/хв	{0} rpm	{0} U/min	{0} rpm	{0} 转/分
+вентилятор стоит	fan stopped	вентилятор стоїть	ventilador parado	Lüfter steht	ventoinha parada	风扇停转
+Слова раньше на 0,1 с	Words 0.1 s earlier	Слова раніше на 0,1 с	Letra 0,1 s antes	Text 0,1 s früher	Letra 0,1 s antes	歌词提前 0.1 秒
+Слова позже на 0,1 с	Words 0.1 s later	Слова пізніше на 0,1 с	Letra 0,1 s después	Text 0,1 s später	Letra 0,1 s depois	歌词延后 0.1 秒
+Ищу трек…	Looking for the track…	Шукаю трек…	Buscando la canción…	Suche den Titel…	Procurando a faixa…	正在查找曲目…
+Включаю	Playing	Вмикаю	Reproduciendo	Spiele ab	Tocando	正在播放
+Включить	Play	Увімкнути	Reproducir	Abspielen	Tocar	播放
+Найти в {0}	Find in {0}	Знайти в {0}	Buscar en {0}	In {0} suchen	Procurar no {0}	在 {0} 中查找
+Порядок плиток меняется прямо на острове: зажмите Ctrl и перетащите плитку — на «Главной» и во вкладке «Система».	You can reorder tiles right on the island: hold Ctrl and drag a tile, on Home and in the System tab.	Порядок плиток змінюється просто на острові: затисніть Ctrl і перетягніть плитку — на «Головній» і у вкладці «Система».	Puedes reordenar los mosaicos en la isla: mantén Ctrl y arrastra un mosaico, en Inicio y en la pestaña Sistema.	Kacheln lassen sich direkt auf der Insel umordnen: Strg halten und eine Kachel ziehen, auf Start und im Tab System.	Reordene os blocos na própria ilha: segure Ctrl e arraste um bloco, no Início e na aba Sistema.	可直接在灵动岛上调整磁贴顺序：按住 Ctrl 拖动磁贴（主页和“系统”标签页）。
+Antigravity закончил	Antigravity finished	Antigravity завершив	Antigravity terminó	Antigravity ist fertig	Antigravity terminou	Antigravity 已完成
+Antigravity: ошибка	Antigravity: error	Antigravity: помилка	Antigravity: error	Antigravity: Fehler	Antigravity: erro	Antigravity：出错
+Задача:	Task:	Завдання:	Tarea:	Aufgabe:	Tarefa:	任务：
+Хук установлен, ждём первое событие — начните новый разговор с агентом в Antigravity.	The hook is installed, waiting for the first event: start a new conversation with the agent in Antigravity.	Хук встановлено, чекаємо на першу подію — почніть нову розмову з агентом в Antigravity.	El hook está instalado, esperando el primer evento: inicia una nueva conversación con el agente en Antigravity.	Der Hook ist installiert und wartet auf das erste Ereignis: Starte ein neues Gespräch mit dem Agenten in Antigravity.	O hook está instalado, aguardando o primeiro evento: inicie uma nova conversa com o agente no Antigravity.	钩子已安装，正在等待第一个事件：请在 Antigravity 中与智能体开始新的对话。
+«Готово» от агента Antigravity на острове: проект и задача, по клику — подробнее. Добавит хук в ~/.gemini/config/hooks.json (резервная копия сохранится рядом). Запросов разрешений Antigravity хукам не передаёт.	"Done" from the Antigravity agent on the island: the project and the task, click for more. Adds a hook to ~/.gemini/config/hooks.json (a backup is kept next to it). Antigravity does not pass permission requests to hooks.	«Готово» від агента Antigravity на острові: проєкт і завдання, по кліку — докладніше. Додасть хук у ~/.gemini/config/hooks.json (резервна копія збережеться поруч). Запитів дозволів Antigravity хукам не передає.	«Listo» del agente de Antigravity en la isla: el proyecto y la tarea, haz clic para más. Añade un hook a ~/.gemini/config/hooks.json (se guarda una copia al lado). Antigravity no pasa las solicitudes de permiso a los hooks.	„Fertig" vom Antigravity-Agenten auf der Insel: Projekt und Aufgabe, Klick für mehr. Fügt einen Hook in ~/.gemini/config/hooks.json ein (eine Sicherung bleibt daneben). Berechtigungsanfragen gibt Antigravity nicht an Hooks weiter.	"Pronto" do agente do Antigravity na ilha: o projeto e a tarefa, clique para mais. Adiciona um hook em ~/.gemini/config/hooks.json (um backup fica ao lado). O Antigravity não repassa pedidos de permissão aos hooks.	灵动岛上显示 Antigravity 智能体的“完成”：项目和任务，点击查看详情。会在 ~/.gemini/config/hooks.json 中添加钩子（旁边保留备份）。Antigravity 不会把权限请求交给钩子。
+Пилюля	Pill	Пілюля	Píldora	Pille	Pílula	胶囊
+Обложка	Cover	Обкладинка	Portada	Cover	Capa	封面
+Вкладки	Tabs	Вкладки	Pestañas	Tabs	Separadores	标签页
+Плитки	Tiles	Плитки	Tarjetas	Kacheln	Cartões	卡片
+Ширина	Width	Ширина	Ancho	Breite	Largura	宽度
+Обводка	Outline	Обведення	Contorno	Kontur	Contorno	描边
+Цвет обводки	Outline color	Колір обведення	Color del contorno	Konturfarbe	Cor do contorno	描边颜色
+Тонкий	Light	Тонкий	Fina	Leicht	Fina	细
+Полужирный	Semibold	Напівжирний	Seminegrita	Halbfett	Seminegrito	半粗
+Жирный	Bold	Жирний	Negrita	Fett	Negrito	粗
+Сверхжирный	Black	Наджирний	Extranegrita	Extrafett	Extranegrito	特粗
+Показывает	Shows	Показує	Muestra	Zeigt	Mostra	显示
+Начертание	Weight	Накреслення	Grosor	Schriftstärke	Espessura	字重
+Цвет	Color	Колір	Color	Farbe	Cor	颜色
+Сейчас ничего не играет — на острове показано место обложки.	Nothing is playing right now — the island shows where the cover goes.	Зараз нічого не грає — на острові показано місце обкладинки.	Ahora no suena nada: la isla muestra el lugar de la portada.	Gerade läuft nichts – die Insel zeigt den Platz des Covers.	Nada está a tocar agora — a ilha mostra o lugar da capa.	当前没有播放——岛上显示的是封面的位置。
+Форма	Shape	Форма	Forma	Form	Forma	形状
+Квадрат	Square	Квадрат	Cuadrado	Quadrat	Quadrado	方形
+Скруглённая	Rounded	Заокруглена	Redondeada	Abgerundet	Arredondada	圆角
+Пластинка	Record	Платівка	Vinilo	Schallplatte	Vinil	唱片
+Крутится, пока играет музыка	Spins while music plays	Крутиться, поки грає музика	Gira mientras suena la música	Dreht sich, während Musik läuft	Gira enquanto a música toca	播放音乐时旋转
+Кто живёт в пилюле	Who lives in the pill	Хто живе в пілюлі	Quién vive en la píldora	Wer in der Pille wohnt	Quem mora na pílula	谁住在胶囊里
+Справа на пилюле	On the right of the pill	Праворуч на пілюлі	A la derecha de la píldora	Rechts auf der Pille	À direita da pílula	胶囊右侧
+Пока играет музыка, здесь пляшут полоски в такт.	While music plays, bars dance here to the beat.	Поки грає музика, тут танцюють смужки в такт.	Mientras suena la música, aquí bailan barras al ritmo.	Während Musik läuft, tanzen hier Balken im Takt.	Enquanto a música toca, aqui dançam barras ao ritmo.	播放音乐时，这里的音柱会随节拍跳动。
+Значки в заголовке	Icons in the header	Значки в заголовку	Iconos en la cabecera	Symbole in der Kopfzeile	Ícones no cabeçalho	标题栏图标
+Вкладка	Tab	Вкладка	Pestaña	Tab	Separador	标签页
+Значок	Icon	Значок	Icono	Symbol	Ícone	图标
+Цвет значка	Icon color	Колір значка	Color del icono	Symbolfarbe	Cor do ícone	图标颜色
+Скругление	Rounding	Заокруглення	Redondeo	Rundung	Arredondamento	圆角
+Рамка	Border	Рамка	Borde	Rahmen	Borda	边框
+Плитки на «Главной» можно переставлять: зажмите Ctrl и тяните плитку.	Tiles on Home can be rearranged: hold Ctrl and drag a tile.	Плитки на «Головній» можна переставляти: затисніть Ctrl і тягніть плитку.	Las tarjetas de «Inicio» se pueden reordenar: mantén Ctrl y arrastra una.	Die Kacheln auf „Start“ lassen sich umstellen: Strg gedrückt halten und eine Kachel ziehen.	Os cartões do «Início» podem ser reorganizados: mantenha Ctrl premido e arraste um cartão.	“主页”上的卡片可以重新排列：按住 Ctrl 拖动卡片。
+Как в теме	As in the theme	Як у темі	Como en el tema	Wie im Design	Como no tema	跟随主题
+Цвет акцента	Accent color	Колір акценту	Color de acento	Akzentfarbe	Cor de destaque	强调色
+Как у острова	Same as the island	Як в острова	Como la isla	Wie die Insel	Como a ilha	与岛相同
+Такого шрифта на компьютере нет	No such font on this computer	Такого шрифту на комп'ютері немає	No hay esa fuente en el equipo	Diese Schrift gibt es auf dem Computer nicht	Essa fonte não existe no computador	电脑上没有这种字体
+Найти шрифт…	Find a font…	Знайти шрифт…	Buscar fuente…	Schrift suchen…	Procurar fonte…	查找字体…
+Ателье: настроить прямо на острове	Atelier: customize right on the island	Ательє: налаштувати просто на острові	Atelier: personalizar en la propia isla	Atelier: direkt auf der Insel anpassen	Ateliê: personalizar na própria ilha	工坊：直接在岛上定制
+Часы, обложка, пилюля, персонаж, значки вкладок и плитки — всё меняется сразу, Ctrl+Z отменяет. Alt+клик по любой части острова открывает Ателье на ней.	The clock, cover, pill, character, tab icons and tiles — everything changes at once, Ctrl+Z undoes. Alt+click any part of the island to open the Atelier on it.	Годинник, обкладинка, пілюля, персонаж, значки вкладок і плитки — усе змінюється одразу, Ctrl+Z скасовує. Alt+клік по будь-якій частині острова відкриває Ательє на ній.	Reloj, portada, píldora, personaje, iconos de pestañas y tarjetas: todo cambia al instante, Ctrl+Z deshace. Alt+clic en cualquier parte de la isla abre el Atelier en ella.	Uhr, Cover, Pille, Figur, Tab-Symbole und Kacheln – alles ändert sich sofort, Strg+Z macht es rückgängig. Alt+Klick auf einen Teil der Insel öffnet das Atelier genau dort.	Relógio, capa, pílula, personagem, ícones dos separadores e cartões — tudo muda na hora, Ctrl+Z desfaz. Alt+clique em qualquer parte da ilha abre o Ateliê nela.	时钟、封面、胶囊、角色、标签图标和卡片——一切即时生效，Ctrl+Z 撤销。按住 Alt 点击岛的任意部分，即可在该处打开工坊。
+Ателье	Atelier	Ательє	Atelier	Atelier	Ateliê	工坊
+Готово (Esc)	Done (Esc)	Готово (Esc)	Listo (Esc)	Fertig (Esc)	Pronto (Esc)	完成 (Esc)
+Нажмите на часть острова или выберите её здесь — всё меняется сразу. Alt+клик по острову открывает Ателье в любой момент.	Click a part of the island or pick it here — everything changes at once. Alt+click the island to open the Atelier any time.	Натисніть на частину острова або виберіть її тут — усе змінюється одразу. Alt+клік по острову відкриває Ательє будь-коли.	Haz clic en una parte de la isla o elígela aquí: todo cambia al instante. Alt+clic en la isla abre el Atelier en cualquier momento.	Auf einen Teil der Insel klicken oder ihn hier wählen – alles ändert sich sofort. Alt+Klick auf die Insel öffnet das Atelier jederzeit.	Clique numa parte da ilha ou escolha-a aqui — tudo muda na hora. Alt+clique na ilha abre o Ateliê a qualquer momento.	点击岛的某个部分或在此处选择——一切即时生效。随时按住 Alt 点击岛即可打开工坊。
+Отменить	Undo	Скасувати	Deshacer	Rückgängig	Desfazer	撤销
+Ателье…	Atelier…	Ательє…	Atelier…	Atelier…	Ateliê…	工坊…
+Alt+клик по части острова	Alt+click a part of the island	Alt+клік по частині острова	Alt+clic en una parte de la isla	Alt+Klick auf einen Teil der Insel	Alt+clique numa parte da ilha	按住 Alt 点击岛的某个部分

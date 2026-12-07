@@ -137,6 +137,7 @@ public partial class MainWindow
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
         }
+        if (_atelier && _atelierPart == "clock") lives.Clear();   // the Atelier shows the clock itself, not what covers it
         var pick = lives.FirstOrDefault(l => l.Id == _liveChoice);
         if (pick.Id == null) { pick = lives.FirstOrDefault(); if (_liveChoice != null && lives.All(l => l.Id != _liveChoice)) _liveChoice = null; }
         _liveIds = lives.Select(l => l.Id).ToList();
@@ -164,7 +165,7 @@ public partial class MainWindow
         else if (text != null)
         {
             CompactTime.Text = text;
-            CompactTime.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fg");
+            PaintClock();
         }
 
         // right side: privacy dots + unread badge
@@ -243,6 +244,7 @@ public partial class MainWindow
         NewYearMinute();
         if (_slowCount % 15 == 7) WatchMemory();
         CheckAlarms();
+        VizControl();   // the sound followed for the folded island's bars too, with no widget on the desktop
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)
         _slowCount++;
@@ -321,6 +323,7 @@ public partial class MainWindow
         {
             _statsBusy = true;
             await Task.Run(_stats.Sample);
+            if (systemVisible) _sensors = await Task.Run(HardwareSensors.Read);
             _statsBusy = false;
             if (systemVisible) await RefreshSystemAsync(full: false);
         }
@@ -444,6 +447,18 @@ public partial class MainWindow
     // ================================================================ System tab
 
     private DateTime _batteryAt;
+    private HardwareSensors.Reading? _sensors;
+    private bool _gpuFanSeen;
+
+    /// <summary>"54° · 1 150 об/мин", "33° · вентилятор стоит", "33°", or nothing.</summary>
+    private static string SensorLine(double? temp, int? fan, bool fanSeen)
+    {
+        var parts = new List<string>();
+        if (temp is { } t) parts.Add($"{t:0}°");
+        if (fan is > 0 and { } rpm) parts.Add(L.F("{0} об/мин", rpm.ToString("N0", Loc.Culture)));
+        else if (fan == 0 && fanSeen) parts.Add(L.T("вентилятор стоит"));
+        return string.Join(" · ", parts);
+    }
 
     private async Task RefreshSystemAsync(bool full)
     {
@@ -462,6 +477,14 @@ public partial class MainWindow
             GpuText.Text = $"{s.Gpu:0}%";
             GpuBar.ScaleX = s.Gpu / 100;
             GpuCaption.Text = string.IsNullOrEmpty(s.GpuName) ? L.T("ВИДЕОКАРТА") : s.GpuName.ToUpperInvariant();
+            // temperatures and fans (made-up ones for screenshots): the card's from Windows, the processor's from a
+            // hardware monitor if one runs
+            var sensors = _demoMedia != null ? new HardwareSensors.Reading(48, 1150, 41, 980, true) : _sensors;
+            if (sensors?.GpuFan > 0) _gpuFanSeen = true;
+            CpuSensorText.Text = sensors == null ? "" : SensorLine(sensors.CpuTemp, sensors.CpuFan, true);
+            GpuSensorText.Text = sensors == null ? "" : SensorLine(sensors.GpuTemp, sensors.GpuFan, _gpuFanSeen || sensors.FromMonitorApp);
+            CpuSensorText.Visibility = CpuSensorText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GpuSensorText.Visibility = GpuSensorText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             RamText.Text = L.F("{0:0.0} / {1:0} ГБ", s.RamUsedGb, s.RamTotalGb);
             RamBar.ScaleX = s.Ram / 100;
         }

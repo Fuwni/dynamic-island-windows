@@ -176,6 +176,10 @@ public sealed class Settings
     public List<string> LikedTracks { get; set; } = [];
     /// <summary>Where each liked track was playing (a service's name, see MusicSources): a click opens it there.</summary>
     public Dictionary<string, string> LikedFrom { get; set; } = [];
+    /// <summary>A liked track's own page (to play it at a click), where it could be found.</summary>
+    public Dictionary<string, string> LikedLinks { get; set; } = [];
+    /// <summary>Liked tracks that played in the island's own player: played there again.</summary>
+    public List<string> LikedHere { get; set; } = [];
     /// <summary>Light graphics for weak PCs: no frosted glass, glow, colour split or bulge. Null = decide by the hardware.</summary>
     public bool? LiteGraphics { get; set; }
     /// <summary>Tint strength over the frosted glass, 20…100 %.</summary>
@@ -280,6 +284,12 @@ public sealed class Settings
     /// <summary>Apps pinned to the row at the bottom of Home.</summary>
     public List<string> DockApps { get; set; } = [];
     public bool HomeApps { get; set; } = true;
+    /// <summary>The order the user put tiles in, by Ctrl + drag (the panel's name → its tiles' names).</summary>
+    public Dictionary<string, List<string>> TileOrder { get; set; } = [];
+    /// <summary>The Atelier's looks: element.property → value ("clock.font" → "Georgia", "pill.stroke" → "1.5"…).</summary>
+    public Dictionary<string, string> Atelier { get; set; } = [];
+    /// <summary>On Home, the weather before the music.</summary>
+    public bool HomeWeatherFirst { get; set; }
     /// <summary>Clean desktop: hide the desktop icons (undone on exit). The taskbar is left alone.</summary>
     public bool CleanDesktop { get; set; }
     public bool TaskbarWasAutoHide { get; set; }
@@ -297,6 +307,7 @@ public sealed class Settings
     /// <summary>When a real event last came from Claude Code's / Codex's hook (null = never since the hooks were set up).</summary>
     public DateTime? ClaudeLastEvent { get; set; }
     public DateTime? CodexLastEvent { get; set; }
+    public DateTime? AntigravityLastEvent { get; set; }
     private string _geminiKey = "", _geminiKeySealed = "";
 
     /// <summary>The Gemini key itself: kept in memory only, never written as text (see <see cref="GeminiVoiceApiKeySealed"/>).</summary>

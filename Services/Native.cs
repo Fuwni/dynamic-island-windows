@@ -250,6 +250,23 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool DestroyWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr hwnd, out uint affinity);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string? name);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, uint size);
+    /// <summary>The 8.3 form of a path ("C:\PROGRA~1\…"), null where the drive keeps none.</summary>
+    public static string? ShortPath(string path)
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        uint n = GetShortPathName(path, sb, (uint)sb.Capacity);
+        return n > 0 && n < sb.Capacity ? sb.ToString() : null;
+    }
+    [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    public const int WS_EX_NOREDIRECTIONBITMAP = 0x00200000, WS_EX_TRANSPARENT = 0x20, WS_EX_NOACTIVATE = 0x08000000;
+    public const uint LWA_ALPHA = 0x2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DispatcherQueueOptions { public int Size, ThreadType, ApartmentType; }
+    /// <summary>A DispatcherQueue on this thread: Windows' composition works only on a thread that has one.</summary>
+    [DllImport("CoreMessaging.dll")] public static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out IntPtr controller);
 
     // ------------------------------------------------------------------ graphics cards
 

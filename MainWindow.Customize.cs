@@ -307,6 +307,18 @@ public partial class MainWindow
         return new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(0, 0, 0, 10), Child = stack };
     }
 
+    /// <summary>Into the Atelier from Settings: every part of the island, changed right on it.</summary>
+    private UIElement AtelierButton()
+    {
+        var go = new Button { Style = (Style)FindResource("AccentPill"), Content = L.T("Ателье: настроить прямо на острове"), Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left };
+        go.Click += (_, _) => EnterAtelier("pill");
+        return new StackPanel
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            Children = { go, SettingsHint(L.T("Часы, обложка, пилюля, персонаж, значки вкладок и плитки — всё меняется сразу, Ctrl+Z отменяет. Alt+клик по любой части острова открывает Ателье на ней.")) },
+        };
+    }
+
     private TextBlock SettingsHint(string text) => new() { Style = (Style)FindResource("Muted"), Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
 
     /// <summary>A row of choices: a name on the left, segments on the right.</summary>
@@ -318,13 +330,22 @@ public partial class MainWindow
         DockPanel.SetDock(name, Dock.Left);
         row.Children.Add(name);
         var chips = new WrapPanel();
+        bool syncing = false;
         foreach (var (id, text) in options)
         {
-            var chip = new RadioButton { Style = (Style)FindResource("Segment"), GroupName = group, Content = text, IsChecked = get() == id, Margin = new Thickness(0, 0, 4, 4) };
-            chip.Checked += (_, _) => { set(id); _settings.Save(); OnTick(); UpdatePillRight(); };
+            var chip = new RadioButton { Style = (Style)FindResource("Segment"), GroupName = group, Content = text, IsChecked = get() == id, Margin = new Thickness(0, 0, 4, 4), Tag = id };
+            chip.Checked += (_, _) => { if (syncing) return; set(id); _settings.Save(); OnTick(); UpdatePillRight(); };
             chips.Children.Add(chip);
         }
         row.Children.Add(chips);
+        // shown again: what was changed elsewhere meanwhile (the Atelier) is what it shows
+        row.IsVisibleChanged += (_, _) =>
+        {
+            if (!row.IsVisible) return;
+            syncing = true;
+            foreach (RadioButton chip in chips.Children) chip.IsChecked = (string)chip.Tag == get();
+            syncing = false;
+        };
         return row;
     }
 
@@ -332,6 +353,7 @@ public partial class MainWindow
     {
         var slider = new Views.Scrubber { Label = label, Format = v => show((int)Math.Round(v)), Minimum = min, Maximum = max, Step = step, Value = Math.Clamp(get(), min, max), Margin = new Thickness(0, 0, 0, 8) };
         slider.ValueChanged += (_, e) => { set((int)Math.Round(e.NewValue)); _settings.SaveSoon(); ApplyLook(); };
+        slider.IsVisibleChanged += (_, _) => { if (slider.IsVisible) slider.Value = Math.Clamp(get(), min, max); };
         return slider;
     }
 
@@ -339,6 +361,7 @@ public partial class MainWindow
     {
         var c = new CheckBox { Style = (Style)FindResource("Switch"), Content = text, IsChecked = get() };
         c.Click += (_, _) => { set(c.IsChecked == true); _settings.Save(); ApplyLook(); OnTick(); };
+        c.IsVisibleChanged += (_, _) => { if (c.IsVisible) c.IsChecked = get(); };
         return c;
     }
 
@@ -359,7 +382,8 @@ public partial class MainWindow
             SettingsSlider(L.T("Прозрачность в покое"), 30, 100, 5, () => _settings.IdleOpacity, v => _settings.IdleOpacity = v, v => v >= 100 ? L.T("нет") : v + "%"),
             SettingsSwitch(L.T("Тень под островом"), () => _settings.ShowShadow, v => _settings.ShowShadow = v),
             SettingsSwitch(L.T("Кнопка меню ☰ в заголовке острова"), () => _settings.MenuButton, v => _settings.MenuButton = v),
-            SettingsChoice(L.T("Шрифт"), "IslandFont", fonts, () => _settings.Font, v => { _settings.Font = v; ApplyLook(); })));
+            SettingsChoice(L.T("Шрифт"), "IslandFont", fonts, () => _settings.Font, v => { _settings.Font = v; ApplyLook(); }),
+            AtelierButton()));
         BuildNewYearTile();
         // made again each time the page is opened: the frost's line follows the weather, the switches what was set elsewhere
         NewYearHost.IsVisibleChanged += (_, _) => { if (NewYearHost.IsVisible) BuildNewYearTile(); };
@@ -440,6 +464,7 @@ public partial class MainWindow
         UpdateShape(false);     // the corners
         CaptureFrost();         // …and the glass cut to them
         _idleDim = null;        // the idle transparency is worked out again on the next tick
+        ApplyAtelier();
     }
 
     private bool? _idleDim;

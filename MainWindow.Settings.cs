@@ -238,6 +238,7 @@ public partial class MainWindow
         RecMicSwitch.IsChecked = _settings.RecordMicrophone;
         RefreshClaudeHooksUi();
         RefreshCodexHooksUi();
+        RefreshAntigravityHooksUi();
         _settingsLoading = false;
     }
 

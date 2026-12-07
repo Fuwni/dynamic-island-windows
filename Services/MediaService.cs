@@ -499,6 +499,9 @@ public sealed class MediaService
     }
 
     /// <summary>The session of Atoll's own player (radio, files).</summary>
+    /// <summary>The island's own web player (a service's site in the Music tab) plays this.</summary>
+    public static bool IsOwnWeb(string aumid) => aumid.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase) && WebPlayerName.Length > 0;
+
     public static bool IsOwn(string aumid) => aumid.Contains("DynamicIsland", StringComparison.OrdinalIgnoreCase);
 
     public static string PrettyAppName(string aumid)
