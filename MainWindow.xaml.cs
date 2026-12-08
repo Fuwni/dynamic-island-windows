@@ -127,8 +127,8 @@ public partial class MainWindow : Window
         int promo = Array.IndexOf(args, "--promo");
         int review = Array.IndexOf(args, "--review");
         int live = Array.IndexOf(args, "--live-demo");
-        int tiktok = Array.IndexOf(args, "--tiktok"), tiktokScreen = Array.IndexOf(args, "--tiktok-screen");
-        if (snap >= 0 || promo >= 0 || review >= 0 || live >= 0 || tiktok >= 0 || tiktokScreen >= 0 || args.Contains("--cover")) BeginDemo();
+        int tiktok = Array.IndexOf(args, "--tiktok"), tiktokScreen = Array.IndexOf(args, "--tiktok-screen"), tiktok2 = Array.IndexOf(args, "--tiktok2-screen");
+        if (snap >= 0 || promo >= 0 || review >= 0 || live >= 0 || tiktok >= 0 || tiktokScreen >= 0 || tiktok2 >= 0 || args.Contains("--cover")) BeginDemo();
         if (live >= 0) StartLiveDemo(args.ElementAtOrDefault(live + 1) ?? "demo-commands.txt");
 #endif
 
@@ -3317,6 +3317,7 @@ public partial class MainWindow : Window
         if (brand >= 0) _ = RunBrandAsync(args.ElementAtOrDefault(brand + 1) ?? "brand");
         if (tiktok >= 0) _ = RunTikTokAsync(args.ElementAtOrDefault(tiktok + 1) ?? "tiktok", screen: false);
         if (tiktokScreen >= 0) _ = RunTikTokAsync(args.ElementAtOrDefault(tiktokScreen + 1) ?? "tiktok", screen: true);
+        if (tiktok2 >= 0) _ = RunTikTok2Async(args.ElementAtOrDefault(tiktok2 + 1) ?? "tiktok2", dry: args.Contains("--dry"));
         if (promo >= 0)
             _ = RunPromoAsync(args.ElementAtOrDefault(promo + 1) ?? "promo", args.ElementAtOrDefault(promo + 2) ?? "ru");
 #endif

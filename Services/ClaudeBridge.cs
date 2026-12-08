@@ -101,6 +101,15 @@ public sealed class ClaudeBridge
         }
     }
 
+    /// <summary>Stops listening: the agents' hooks then find the island closed and ask in their terminal.</summary>
+    public void Stop()
+    {
+        var l = _listener;
+        _listener = null;
+        try { l?.Stop(); }
+        catch (ObjectDisposedException) { /* closed already: nothing listens, as wanted */ }
+    }
+
     private async Task LoopAsync()
     {
         while (_listener?.IsListening == true)
