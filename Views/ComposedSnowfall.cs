@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using System.Windows;
 using DynamicIsland.Services;
@@ -9,9 +10,11 @@ namespace DynamicIsland.Views;
 
 /// <summary>
 /// The snowfall drawn by Windows' composition: each flake is a small soft dot (a crystal, a few thin lines) that DWM
-/// draws on the graphics card where it is told. Atoll only moves them: no screen-sized picture is made, copied back
-/// or sent over each frame, and WPF's render thread, which draws the island, has nothing to do with it (the old
-/// see-through window cost a slower PC its smoothness). The window has no surface of its own and lets clicks through.
+/// draws on the graphics card, and moves too — every frame of the screen, on a path of sums handed over once
+/// (<see cref="SnowSky.At"/>). Atoll does nothing for the snow to fall: it only looks, a few times a second, which
+/// flakes have reached the island, and starts those again above the screen. (Moved by Atoll before 2.4.1, the snow
+/// went 30 steps a second, 15 while the island moved, and each step was a batch of changes for DWM.)
+/// The window has no surface of its own and lets clicks through.
 /// </summary>
 public sealed class ComposedSnowfall : ISnowfall
 {
@@ -26,6 +29,12 @@ public sealed class ComposedSnowfall : ISnowfall
     private readonly CompositionBrush _halo;
     private readonly CompositionGeometry[] _lines;
     private readonly CompositionColorBrush _stroke;
+    // the snow's clock: 0 → Period seconds, over and over; every flake's path reads it
+    private readonly CompositionPropertySet _clock;
+    private readonly ScalarKeyFrameAnimation _tick;
+    private readonly ExpressionAnimation _dotPath, _crystalPath, _crystalTurn;
+    private long _clockFrom;   // when the clock was started (Stopwatch); 0: stopped
+    private double _span, _wrap;
     private readonly List<SpriteVisual> _dots = [];
     private readonly List<int> _dotBorn = [];
     private readonly Dictionary<int, CompositionContainerShape> _crystalShapes = [];
@@ -39,8 +48,12 @@ public sealed class ComposedSnowfall : ISnowfall
     public bool IsVisible => _hwnd != IntPtr.Zero && Native.IsWindowVisible(_hwnd);
     public event EventHandler? Closed;
 
-    /// <summary>30 a second (light: 20): moving the dots costs next to nothing, whatever the screen's size.</summary>
-    public int FrameMs => Density < 1 ? 50 : 33;
+    /// <summary>Only to see which flakes reached the island: 20 looks a second (a flake falls 1 to 4 DIP between them).</summary>
+    public int FrameMs => 50;
+
+    // where a flake is across and down at the clock's time (the sum of SnowSky.At, in the compositor's words)
+    private const string X = "Mod(x0 + Floor((y0 + vy * c.T) / span) * shift + dw * (-a1 * Cos(w1 * c.T) - a2 * Cos(w2 * c.T + 1.3)) + sway * Sin(sw * c.T + ph), wrap) - side";
+    private const string Y = "Mod(y0 + vy * c.T, span) - above";
 
     /// <summary>The snowfall on Windows' composition, or null where it can't be had (then the old window is used).</summary>
     public static ComposedSnowfall? TryCreate(Rect monitor, double pixelsPerDip)
@@ -86,6 +99,30 @@ public sealed class ComposedSnowfall : ISnowfall
             g.End = new Vector2((float)l.B.X, (float)l.B.Y);
             return (CompositionGeometry)g;
         }).ToArray();
+
+        _clock = c.CreatePropertySet();
+        _clock.InsertScalar("T", 0);
+        _tick = c.CreateScalarKeyFrameAnimation();
+        var linear = c.CreateLinearEasingFunction();
+        _tick.InsertKeyFrame(0, 0, linear);
+        _tick.InsertKeyFrame(1, (float)SnowSky.Period, linear);
+        _tick.Duration = TimeSpan.FromSeconds(SnowSky.Period);
+        _tick.IterationBehavior = AnimationIterationBehavior.Forever;
+        _dotPath = c.CreateExpressionAnimation($"Vector3(({X} - r) * k, ({Y} - r) * k, 0)");
+        _crystalPath = c.CreateExpressionAnimation($"Vector2(({X}) * k, ({Y}) * k)");
+        _crystalTurn = c.CreateExpressionAnimation("s0 + spin * c.T");
+        foreach (var e in new[] { _dotPath, _crystalPath, _crystalTurn })
+        {
+            e.SetReferenceParameter("c", _clock);
+            e.SetScalarParameter("k", (float)k);
+            e.SetScalarParameter("side", (float)SnowSky.Side);
+            e.SetScalarParameter("above", (float)SnowSky.Above);
+            e.SetScalarParameter("a1", (float)SnowSky.WindA1);
+            e.SetScalarParameter("a2", (float)SnowSky.WindA2);
+            e.SetScalarParameter("w1", (float)SnowSky.WindW1);
+            e.SetScalarParameter("w2", (float)SnowSky.WindW2);
+        }
+        _crystalTurn.SetScalarParameter("spin", (float)SnowSky.SpinW);
         MoveTo(monitor);
     }
 
@@ -126,11 +163,18 @@ public sealed class ComposedSnowfall : ISnowfall
     {
         if (_hwnd == IntPtr.Zero) return;
         Native.ShowWindow(_hwnd, 4);   // SW_SHOWNOACTIVATE
+        if (_clockFrom != 0) return;
+        _clock.StartAnimation("T", _tick);
+        _clockFrom = Stopwatch.GetTimestamp();
     }
 
+    /// <summary>Hidden (a program over the whole screen, a game): the clock stops, nothing is moved for nobody.</summary>
     public void Hide()
     {
-        if (_hwnd != IntPtr.Zero) Native.ShowWindow(_hwnd, 0);
+        if (_hwnd == IntPtr.Zero || !Native.IsWindowVisible(_hwnd)) return;
+        Native.ShowWindow(_hwnd, 0);
+        _clock.StopAnimation("T");
+        _clockFrom = 0;
     }
 
     public void Close()
@@ -138,11 +182,14 @@ public sealed class ComposedSnowfall : ISnowfall
         if (_hwnd == IntPtr.Zero) return;
         Native.DestroyWindow(_hwnd);
         _hwnd = IntPtr.Zero;
+        _clock.StopAnimation("T");
         foreach (var v in _dots) v.Dispose();
         _dots.Clear();
+        foreach (var born in _crystalShapes.Keys.ToList()) DropCrystal(born);
         _crystals.Dispose();
         _root.Dispose();
         _target.Dispose();
+        _dotPath.Dispose(); _crystalPath.Dispose(); _crystalTurn.Dispose(); _tick.Dispose(); _clock.Dispose();
         Closed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -173,12 +220,24 @@ public sealed class ComposedSnowfall : ISnowfall
         _sky.Clear();
     }
 
+    /// <summary>The clock's time now, as DWM has it (give or take a frame).</summary>
+    private double Now() => _clockFrom == 0 ? 0 : (Stopwatch.GetTimestamp() - _clockFrom) / (double)Stopwatch.Frequency % SnowSky.Period;
+
     public void Step(double dt)
     {
         if (_hwnd == IntPtr.Zero) return;
-        _sky.Step(dt, Monitor, Density, Island, Land);
+        _sky.Step(Now(), Monitor, Density, Island, Land);
+        // a screen of another size: the paths' fall and width change for all
+        if (_sky.Span != _span || _sky.Wrap != _wrap)
+        {
+            _span = _sky.Span; _wrap = _sky.Wrap;
+            foreach (var e in new[] { _dotPath, _crystalPath })
+            {
+                e.SetScalarParameter("span", (float)_span);
+                e.SetScalarParameter("wrap", (float)_wrap);
+            }
+        }
         var flakes = _sky.Flakes;
-        float k = (float)_k;
         while (_dots.Count < flakes.Count)
         {
             var v = _c.CreateSpriteVisual();
@@ -195,31 +254,37 @@ public sealed class ComposedSnowfall : ISnowfall
             DropCrystal(_dotBorn[last]);
             _dotBorn.RemoveAt(last);
         }
+        // only a new flake (or one started again above the screen) is told its path; the rest move by themselves
         for (int i = 0; i < flakes.Count; i++)
         {
             var f = flakes[i];
+            if (_dotBorn[i] == f.Born) continue;
+            DropCrystal(_dotBorn[i]);
+            _dotBorn[i] = f.Born;
             var v = _dots[i];
             double r = f.Crystal ? f.Size * 1.1 : f.Size;
-            if (_dotBorn[i] != f.Born)
-            {
-                // a new flake in this place: its look (the old one's crystal goes)
-                DropCrystal(_dotBorn[i]);
-                _dotBorn[i] = f.Born;
-                v.Brush = f.Crystal ? _halo : _soft[f.Depth];
-                v.Size = new Vector2((float)(r * 2 * k));
-                if (f.Crystal) AddCrystal(f.Born);
-            }
-            v.Offset = new Vector3((float)((f.X - r) * k), (float)((f.Y - r) * k), 0);
-            if (f.Crystal && _crystalShapes.TryGetValue(f.Born, out var shape))
-            {
-                shape.Offset = new Vector2((float)(f.X * k), (float)(f.Y * k));
-                shape.Scale = new Vector2((float)(f.Size * k));
-                shape.RotationAngle = (float)f.Spin;
-            }
+            v.Brush = f.Crystal ? _halo : _soft[f.Depth];
+            v.Size = new Vector2((float)(r * 2 * _k));
+            Path(_dotPath, f, r);
+            v.StartAnimation("Offset", _dotPath);
+            if (f.Crystal) AddCrystal(f);
         }
     }
 
-    private void AddCrystal(int born)
+    private static void Path(ExpressionAnimation e, in SnowSky.Flake f, double r)
+    {
+        e.SetScalarParameter("x0", (float)f.X0);
+        e.SetScalarParameter("y0", (float)f.Y0);
+        e.SetScalarParameter("vy", (float)f.Vy);
+        e.SetScalarParameter("shift", (float)f.Shift);
+        e.SetScalarParameter("dw", (float)SnowSky.DepthWind(f.Depth));
+        e.SetScalarParameter("sway", (float)f.Sway);
+        e.SetScalarParameter("sw", (float)f.SwayW);
+        e.SetScalarParameter("ph", (float)f.Phase);
+        e.SetScalarParameter("r", (float)r);
+    }
+
+    private void AddCrystal(in SnowSky.Flake f)
     {
         var shape = _c.CreateContainerShape();
         foreach (var g in _lines)
@@ -231,8 +296,13 @@ public sealed class ComposedSnowfall : ISnowfall
             line.StrokeEndCap = CompositionStrokeCap.Round;
             shape.Shapes.Add(line);
         }
+        shape.Scale = new Vector2((float)(f.Size * _k));
+        Path(_crystalPath, f, 0);
+        shape.StartAnimation("Offset", _crystalPath);
+        _crystalTurn.SetScalarParameter("s0", (float)f.Spin0);
+        shape.StartAnimation("RotationAngle", _crystalTurn);
         _crystals.Shapes.Add(shape);
-        _crystalShapes[born] = shape;
+        _crystalShapes[f.Born] = shape;
     }
 
     private void DropCrystal(int born)
@@ -244,4 +314,17 @@ public sealed class ComposedSnowfall : ISnowfall
     }
 
     public (int Flakes, int Near) TestState => _sky.TestState;
+
+#if DEBUG
+    /// <summary>Benchmarks: the window stays up with nothing drawn in it.</summary>
+    public bool TestEmpty { set => _root.IsVisible = !value; }
+    /// <summary>Benchmarks: only the soft dots, no crystals.</summary>
+    public bool TestNoCrystals { set => _crystals.IsVisible = !value; }
+    /// <summary>Tests: where the sums say each flake is now (screen DIP): DWM's flakes should be just there.</summary>
+    internal List<(Point At, double Radius, int Depth, bool Crystal)> TestReckoned()
+    {
+        double t = Now();
+        return _sky.Flakes.Select(f => { var (x, y) = _sky.At(f, t); return (new Point(x + Monitor.Left, y + Monitor.Top), f.Crystal ? f.Size * 1.1 : f.Size, f.Depth, f.Crystal); }).ToList();
+    }
+#endif
 }

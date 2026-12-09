@@ -337,6 +337,11 @@ internal static class Native
     public const int WS_EX_NOREDIRECTIONBITMAP = 0x00200000, WS_EX_TRANSPARENT = 0x20, WS_EX_NOACTIVATE = 0x08000000;
     public const uint LWA_ALPHA = 0x2;
 
+    /// <summary>A Direct3D 11 device on the graphics card Windows shows the desktop with (the snowfall draws with it).</summary>
+    [DllImport("d3d11.dll")]
+    public static extern int D3D11CreateDevice(IntPtr adapter, int driverType, IntPtr software, uint flags, IntPtr featureLevels, uint levels, uint sdkVersion,
+        out IntPtr device, out int featureLevel, out IntPtr context);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct DispatcherQueueOptions { public int Size, ThreadType, ApartmentType; }
     /// <summary>A DispatcherQueue on this thread: Windows' composition works only on a thread that has one.</summary>

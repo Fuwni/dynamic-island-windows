@@ -561,7 +561,9 @@ public partial class MainWindow
         IslandShadowPath.Data = g;
         ShadowHost.Width = width;
         ShadowHost.Height = Math.Max(1, Island.Height);
-        var outside = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-200, -200, width + 400, Island.Height + 400)), g);
+        // a box with the outline as a hole by the even-odd rule: the same clip as box minus outline, without working out
+        // their difference every frame the island moves (a sum on the render thread, each frame)
+        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { new RectangleGeometry(new Rect(-200, -200, width + 400, Island.Height + 400)), g } };
         outside.Freeze();
         ShadowHost.Clip = outside;
         FrostHost.Clip = g;
