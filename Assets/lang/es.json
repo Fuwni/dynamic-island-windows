@@ -1440,5 +1440,9 @@
  "Остров досчитает в пилюле, а за минуту до конца спросит, не продлить ли.": "La isla cuenta atrás en la píldora y, un minuto antes del final, pregunta si alargarlo.",
  "{0} через…": "{0} en…",
  "Настроить…": "Configurar…",
- "Доброе утро": "Buenos días"
+ "Доброе утро": "Buenos días",
+ "Глубина края": "Profundidad del borde",
+ "Сила линзы": "Fuerza de la lente",
+ "Радужный край": "Borde irisado",
+ "Матовость": "Esmerilado"
 }

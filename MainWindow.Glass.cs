@@ -114,11 +114,11 @@ public partial class MainWindow
         // liquid glass: one even pane (only a docked one meets the screen edge solid), folded or open
         bool liquid = overPicture && !photo && LiquidGlass;
         if (liquid) { c = LiquidTintColor(c); body = bottom = LiquidAlpha(); }
-        if (liquid && FrostLens.Effect is Views.GlassEffect lens)
+        if (liquid && FrostLens.Effect is Views.LiquidLensEffect lens)
         {
             // the lens tints its own picture, thinner along the rim so the bending shows; the fill only takes the mouse
             var to = Color.FromArgb((byte)Math.Round(body * 255), c.R, c.G, c.B);
-            lens.BeginAnimation(Views.GlassEffect.TintProperty, new ColorAnimation(to, TimeSpan.FromMilliseconds(fade && !Services.Motion.Reduced ? 200 : 0)));
+            lens.BeginAnimation(Views.LiquidLensEffect.TintProperty, new ColorAnimation(to, TimeSpan.FromMilliseconds(fade && !Services.Motion.Reduced ? 200 : 0)));
             body = bottom = 1 / 255.0;
         }
 
@@ -252,7 +252,7 @@ public partial class MainWindow
         // (in steps of 16: a picture of a new size each frame would mean a new bitmap each frame)
         double above = moving ? Math.Clamp(Math.Floor((top.Y - SystemParameters.VirtualScreenTop * Dpi) / k / 16) * 16, 0, FrostMoveMargin) : 0;
         var want = new FrostWant(top.X - wr.Left, top.Y - wr.Top, islandW / 2 + margin, above + islandH + margin + DripRoom, above, islandW, islandH,
-                                 k, LiquidGlass ? 2 : 4, _excluded != true, _mode != Mode.Compact || moving, _frostGen);
+                                 k, LiquidGlass ? 2 : 4, _excluded != true, moving || Island.IsMouseOver, _frostGen);
         var was = _frostWant;
         if (want == was) return;
         _frostWant = want;
@@ -901,6 +901,16 @@ public partial class MainWindow
         LiquidTintSlider.Label = L.T("Плотность стекла");
         LiquidTintSlider.Format = v => $"{v:0}%";
         LiquidTintSlider.Value = SceneTint;
+        // the lens's own sliders: liquid glass only, and only where its shader runs
+        bool lens = _settings.Scene == "liquid" && _settings.Glass && FrostLens.Effect is Views.LiquidLensEffect;
+        foreach (var (slider, label, value) in new[] { (LiquidBevelSlider, L.T("Глубина края"), _settings.LiquidBevel), (LiquidBendSlider, L.T("Сила линзы"), _settings.LiquidBend),
+                                                       (LiquidRainbowSlider, L.T("Радужный край"), _settings.LiquidRainbow), (LiquidFrostSlider, L.T("Матовость"), _settings.LiquidFrost) })
+        {
+            slider.Visibility = lens ? Visibility.Visible : Visibility.Collapsed;
+            slider.Label = label;
+            slider.Format = v => $"{v:0}%";
+            slider.Value = value;
+        }
         FadeSwitch.Visibility = liquid ? Visibility.Collapsed : Visibility.Visible;
         TintLabel.Text = $"{_settings.GlassTint}%";
         FadeSwitch.IsChecked = _settings.BottomFade;
@@ -937,6 +947,19 @@ public partial class MainWindow
         SceneTint = v;
         _settings.SaveSoon();
         UpdateGlassFill();
+    }
+
+    private void LiquidLens_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        int v = (int)Math.Round(e.NewValue);
+        if (_settingsLoading || !IsLoaded) return;
+        if (sender == LiquidBevelSlider) _settings.LiquidBevel = v;
+        else if (sender == LiquidBendSlider) _settings.LiquidBend = v;
+        else if (sender == LiquidRainbowSlider) _settings.LiquidRainbow = v;
+        else if (sender == LiquidFrostSlider) _settings.LiquidFrost = v;
+        _settings.SaveSoon();
+        PlaceFrost(Island.ActualWidth, Island.ActualHeight);
+        StepLens(0);
     }
 
     private void ChangeTint(int delta)

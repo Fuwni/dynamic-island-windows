@@ -3591,7 +3591,7 @@ public partial class MainWindow : Window
         ShiftIsland();
         FollowEdge();   // near the screen's edge (or attached to one) the island opens inward: the window moves with its size
 
-        bool liquid = StepLiquid(dt);
+        bool liquid = StepLiquid(dt) | StepLens(dt);
         bool content = StepContent(dt);
 
         // the size has arrived: fit the window to it now, even if the outline keeps moving with the music
@@ -4012,6 +4012,8 @@ public partial class MainWindow : Window
             Kick(1.2);
             if (_settings.ExpandOnHover) _expandDelay.Start();
         }
+        StartRendering();   // the highlight eases to the cursor
+        CaptureFrost();     // the glass's picture is taken at the quick rate while the cursor is on it
     }
 
     private void Island_MouseLeave(object sender, MouseEventArgs e)
@@ -4022,6 +4024,8 @@ public partial class MainWindow : Window
         if (_mode is Mode.Expanded && !CursorOnIsland()) _collapseDelay.Start();
         if (_mode is Mode.Drop && _dropped.Length > 0) _collapseDelay.Start();
         if (_mode == Mode.Toast && !_toastTimer.IsEnabled) _toastTimer.Start();
+        StartRendering();
+        CaptureFrost();
     }
 
     /// <summary>
@@ -4173,6 +4177,7 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseMove(object sender, MouseEventArgs e)
     {
+        if (!_rendering) UpdateLensLight();
         if (!_pressed || e.LeftButton != MouseButtonState.Pressed) return;
         if (_settings.LockPosition) return;   // pinned in place: no dragging, no swipe-away
         var c = CursorDip();

@@ -1440,5 +1440,9 @@
  "Остров досчитает в пилюле, а за минуту до конца спросит, не продлить ли.": "The island counts down in the pill, and a minute before the end asks whether to give it more time.",
  "{0} через…": "{0} in…",
  "Настроить…": "Set up…",
- "Доброе утро": "Good morning"
+ "Доброе утро": "Good morning",
+ "Глубина края": "Edge depth",
+ "Сила линзы": "Lens strength",
+ "Радужный край": "Rainbow edge",
+ "Матовость": "Frost"
 }

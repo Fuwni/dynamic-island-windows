@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Media3D;
+using DynamicIsland.Services;
 using DynamicIsland.Views;
 
 namespace DynamicIsland;
@@ -11,8 +13,8 @@ namespace DynamicIsland;
 /// Liquid glass (the "Жидкое стекло" theme): the island is clear frosted glass over what's really behind it,
 /// and near its edge the glass acts like a lens — it bends the picture from just outside the rim inwards,
 /// and splits the colours a little (red bends more than blue), the way thick curved glass does.
-/// The lens is a pixel shader (GlassEffect) on the glass's picture, before its blur; where the shader can't be
-/// compiled, Refract does the same on the CPU.
+/// The lens is a pixel shader (LiquidLensEffect) on the glass's picture; where the shader can't be compiled,
+/// Refract bends the picture on the CPU.
 /// </summary>
 public partial class MainWindow
 {
@@ -36,14 +38,14 @@ public partial class MainWindow
 
     private byte[]? _liquidPixels;
 
-    private GlassEffect? _lens;
+    private LiquidLensEffect? _lens;
     private bool _frostShiftedOff;
     private bool _lensTried;
 
     /// <summary>Lighter blur than plain frost: matte, yet you can tell what's behind and see it bend.</summary>
     private void ApplyLiquidBlur()
     {
-        if (LiquidGlass && !_lensTried) { _lensTried = true; _lens = GlassEffect.TryCreate(); }
+        if (LiquidGlass && !_lensTried) { _lensTried = true; _lens = LiquidLensEffect.TryCreate(); }
         var lens = LiquidGlass ? _lens : null;
         if (FrostBlur.Effect is BlurEffect b) b.Radius = lens != null ? 22 : LiquidGlass ? 6 : 36;
         if (FrostLens.Effect == lens) return;
@@ -158,20 +160,63 @@ public partial class MainWindow
             if (!covers) { _frostShiftedOff = true; SetFrostCovers(false, fade: true); }
             else if (_frostShiftedOff) { _frostShiftedOff = false; SetFrostCovers(true, fade: true); }
         }
-        if (FrostLens.Effect is not GlassEffect lens || w < 2 || h < 2) return;
+        if (FrostLens.Effect is not LiquidLensEffect lens || w < 2 || h < 2) return;
         double rr = Math.Min(Radius(h), Math.Min(w, h) / 2);
-        double bend = Math.Max(6, Math.Min(h * 0.4, 20));
+        // the bevel as wide as the old lens band at the middle of its slider (6…20 DIP on a pill), the glass as thick
+        // as the bevel is wide at the middle of the bend's; colours 60 % richer
+        double bevel = Math.Max(6, Math.Min(h * 0.4, 20)) * (0.3 + 1.4 * _settings.LiquidBevel / 100.0);
         lens.Geometry = new Point4D(w + 2 * band, h + 2 * band, band, rr);
-        // frosted in the middle; a band along the rim is clear and bends what's behind (pulled inwards, so it never
-        // runs off the picture), red a touch further than blue; colours 60 % richer
-        lens.Lens = new Point4D(bend, -bend * 1.1, -0.8, 1.6);
-        lens.Light = new Point4D(-0.3, -0.95, 0.1, 0);
+        lens.Lens = new Point4D(bevel, bevel * (0.15 + 1.7 * _settings.LiquidBend / 100.0), 0.06 * _settings.LiquidRainbow / 100.0, 1.6);
+        UpdateLensLight();
         // what the rim bends: the newest picture itself, the part of it that lies under the lens
         if (_frostBmp is not { } bmp || layers[_frostFront] is not { Width: > 1, Height: > 1 } pic) return;
         var clear = lens.Clear as ImageBrush;
         if (clear?.ImageSource != bmp) lens.Clear = clear = new ImageBrush(bmp) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
         double sx = bmp.PixelWidth / pic.Width, sy = bmp.PixelHeight / pic.Height;
         clear.Viewbox = new Rect(-Canvas.GetLeft(pic) * sx, -Canvas.GetTop(pic) * sy, (w + 2 * band) * sx, (h + 2 * band) * sy);
+    }
+
+    // ---------------------------------------------------------------- the lens's light and motion
+
+    /// <summary>How strongly the bevel catches the light: brighter with the cursor on the island, eased in and out.</summary>
+    private readonly Spring _lensGlow = new(0.12, MotionSpec.Reach, MotionSpec.Fraction);
+
+    /// <summary>
+    /// The light where the cursor is (on the island), or far up and a little to the left; the hairline along the rim.
+    /// Changed only when it moved a DIP: every change redraws the window.
+    /// </summary>
+    private void UpdateLensLight()
+    {
+        if (FrostLens.Effect is not LiquidLensEffect lens) return;
+        double w = FrostLens.Width, h = FrostLens.Height;
+        Point at = new(-1200, -3800);
+        if (Island.IsMouseOver && !double.IsNaN(w) && !double.IsNaN(h))
+        {
+            var m = Mouse.GetPosition(FrostLens);
+            at = new Point(Math.Round(m.X - w / 2), Math.Round(m.Y - h / 2));
+        }
+        var light = new Point4D(at.X, at.Y, Math.Round(_lensGlow.Value, 3), 0.1);
+        if (light != lens.Light) lens.Light = light;
+    }
+
+    /// <summary>
+    /// Every frame of the island's: the glass lags behind its motion (dragged, floating, pulled to the cursor, changing
+    /// size) and splits the colours more the faster it goes; the highlight eases to the cursor. True while it moves.
+    /// </summary>
+    private bool StepLens(double dt)
+    {
+        _lensGlow.Target = Island.IsMouseOver ? 0.32 : 0.12;
+        _lensGlow.Step(dt);
+        if (FrostLens.Effect is not LiquidLensEffect lens) return false;
+        double vx = _px.Velocity + _bodyX.Velocity, vy = _py.Velocity + _bodyY.Velocity + _h.Velocity * 0.5;
+        double speed = Math.Sqrt(vx * vx + vy * vy + _w.Velocity * _w.Velocity * 0.25);
+        // 1 DIP of lag for every 170 DIP/s, at most 5; twice the colour spread at 900 DIP/s, at most 3.5 times
+        var motion = Services.Motion.Reduced
+            ? new Point4D(0, 0, 0, _settings.LiquidFrost / 100.0)
+            : new Point4D(Math.Round(Math.Clamp(-vx / 170, -5, 5), 2), Math.Round(Math.Clamp(-vy / 170, -5, 5), 2), Math.Round(Math.Min(speed / 900, 2.5), 2), _settings.LiquidFrost / 100.0);
+        if (motion != lens.Motion) lens.Motion = motion;
+        UpdateLensLight();
+        return !_lensGlow.IsSettled;
     }
 
     /// <summary>

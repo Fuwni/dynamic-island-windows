@@ -231,6 +231,12 @@ public sealed class Settings
     public int GlassTint { get; set; } = 72;
     /// <summary>Liquid glass: from clear (0) to nearly opaque (100). Its own value: GlassTint belongs to the other themes.</summary>
     public int LiquidTint { get; set; } = 50;
+    /// <summary>Liquid glass's lens, 0…100: how far in the rounded edge reaches, how strongly it bends, how much it
+    /// splits the colours, how frosted the middle is (100: as before 2.5, 0: clear all over).</summary>
+    public int LiquidBevel { get; set; } = 50;
+    public int LiquidBend { get; set; } = 50;
+    public int LiquidRainbow { get; set; } = 40;
+    public int LiquidFrost { get; set; } = 100;
     /// <summary>The same for the "Полупрозрачная" and "Матовая" themes.</summary>
     public int ClearTint { get; set; } = 70;
     public int MatteTint { get; set; } = 50;

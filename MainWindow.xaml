@@ -1153,6 +1153,10 @@
                       </StackPanel>
                     </DockPanel>
                     <v:Scrubber x:Name="LiquidTintSlider" Minimum="0" Maximum="100" Step="5" Margin="0,4,0,8" ValueChanged="LiquidTint_ValueChanged"/>
+                    <v:Scrubber x:Name="LiquidBevelSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="LiquidLens_ValueChanged"/>
+                    <v:Scrubber x:Name="LiquidBendSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="LiquidLens_ValueChanged"/>
+                    <v:Scrubber x:Name="LiquidRainbowSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="LiquidLens_ValueChanged"/>
+                    <v:Scrubber x:Name="LiquidFrostSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="LiquidLens_ValueChanged"/>
                     <CheckBox x:Name="FadeSwitch" Style="{StaticResource Switch}" Click="Fade_Click" Content="Прозрачный низ"/>
                   </StackPanel>
                 </Border>
