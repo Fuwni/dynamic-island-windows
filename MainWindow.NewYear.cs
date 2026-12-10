@@ -130,7 +130,10 @@ public partial class MainWindow
     /// <summary>The snowfall is up and flakes can reach the island (the desktop, not a window, right above it).</summary>
     private bool SnowfallReaches => _snowfall is { IsVisible: true } && _snowOverDesktop;
 
-    /// <summary>Tells the drift the island's shape: its top corners, where it is on the screen, whether it has a top at all.</summary>
+    /// <summary>
+    /// Tells the drift the island's shape: its top corners, where it stays put as it changes size, whether it has a
+    /// top at all. (The outline itself, every frame it changes: UpdateShape.)
+    /// </summary>
     private void ShapeSnow()
     {
         double w = Island.Width, h = Island.Height;
@@ -140,8 +143,8 @@ public partial class MainWindow
         SnowLayer.CornerRight = _edge == Edge.Right ? 0 : r;
         SnowLayer.Docked = TopNotch || (_inBar && _edge == Edge.Top);
         SnowLayer.FrostShape = _mode is Mode.Compact or Mode.Toast && !Vertical;
-        try { SnowLayer.ScreenLeft = Island.PointToScreen(new Point(0, 0)).X / Dpi / UiScale; }
-        catch (InvalidOperationException) { }
+        // it grows from its middle (the window keeps it centred), or on a side of the screen from that side (PlaceFor)
+        SnowLayer.GrowsFrom = _inBar ? 0.5 : _edge switch { Edge.Left => 0, Edge.Right => 1, _ => 0.5 };
     }
 
     /// <summary>The island's box on the screen (DIP).</summary>

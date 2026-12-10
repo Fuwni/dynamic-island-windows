@@ -388,14 +388,22 @@ public partial class MainWindow
         }
 
         // the lead point's own movement, on top of what the whole island already moved by
-        Geometry g = bump < 0 ? FlowGeometry(w, h, r, TopNotch, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
-                   : liquid && !Attached ? LiquidGeometry(w, h, r)
+        bool flow = bump < 0, rippling = !flow && liquid && !Attached;
+        Geometry g = flow ? FlowGeometry(w, h, r, TopNotch, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value), _outline)
+                   : rippling ? LiquidGeometry(w, h, r, _outline)
                    : OnEdge(PillGeometry(fw, fh, r, Attached, bumpX, bump), w, h);
         g.Freeze();
         IslandShape.Data = g;
         IslandShine.Data = g;
         ShapeChanged(g, w);
+        // the snow lies on the outline as drawn in this frame (its corners at the radius spring's pace, bent towards
+        // the cursor, rippling): put on it fifteen times a second, it shook against the island moving sixty
+        if (SnowLayer.IsVisible)
+            SnowLayer.Bend(g, flow || rippling ? _outline : null, _edge == Edge.Left ? 0 : r, _edge == Edge.Right ? 0 : r, w, h);
     }
+
+    /// <summary>The bent or rippling outline as the points it was drawn through (the island's coordinates).</summary>
+    private readonly List<Point> _outline = new(260);
 
     /// <summary>
     /// The outline with one point pulled out by "pull": every point moves the same way, less the further
@@ -403,9 +411,9 @@ public partial class MainWindow
     /// a whole has already moved after the pull; this is the extra reach of the part nearest the cursor.)
     /// Attached to the screen edge, the top stays on the edge.
     /// </summary>
-    private static Geometry FlowGeometry(double w, double h, double r, bool docked, Point lead, Vector pull)
+    private static Geometry FlowGeometry(double w, double h, double r, bool docked, Point lead, Vector pull, List<Point> pts)
     {
-        var pts = new List<Point>(220);
+        pts.Clear();
         double spread = 22 + h * 0.75;   // how wide the pulled-out part is
 
         void Add(double x, double y, double nx, double ny)
@@ -465,9 +473,9 @@ public partial class MainWindow
         return g;
     }
 
-    private Geometry LiquidGeometry(double W, double H, double R)
+    private Geometry LiquidGeometry(double W, double H, double R, List<Point> pts)
     {
-        var pts = new List<Point>(260);
+        pts.Clear();
         double L = 2 * (W - 2 * R) + 2 * (H - 2 * R) + 2 * Math.PI * R;
         int waves = Math.Max(3, (int)Math.Round(L / 150));
         bool playing = _lastMedia?.IsPlaying == true && _settings.MusicWaves;
