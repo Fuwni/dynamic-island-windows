@@ -21,6 +21,7 @@ internal static class Native
     }
 
     public const int GWL_EXSTYLE = -20;
+    public const int WM_STYLECHANGING = 0x007C, WM_MOUSEMOVE = 0x0200;
     public const int WS_EX_TOOLWINDOW = 0x80;
     public const int WM_HOTKEY = 0x0312;
     public const int WM_CLIPBOARDUPDATE = 0x031D;

@@ -67,7 +67,7 @@ public sealed partial class CharacterView : FrameworkElement
     private double _nextBlink = 2;
     private double _blink;           // 0 open … 1 closed
     private double _happy;           // seconds of "happy" left
-    private readonly Spring _jump = new(0) { Stiffness = 260, Damping = 9 };
+    private readonly Spring _jump = new(0, MotionSpec.CharacterJump);
     private double _lookX, _lookY, _beat;
     private readonly Random _rng = new();
 

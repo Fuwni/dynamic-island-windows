@@ -15,13 +15,13 @@ namespace DynamicIsland;
 public partial class MainWindow
 {
     // jelly: scale & lean, underdamped so they wobble a couple of times like a water drop
-    private readonly Spring _sx = new(1) { Stiffness = 420, Damping = 12 };
-    private readonly Spring _sy = new(1) { Stiffness = 420, Damping = 12 };
-    private readonly Spring _skew = new(0) { Stiffness = 300, Damping = 10 };
+    private readonly Spring _sx = new(1, MotionSpec.Jelly, MotionSpec.Scale);
+    private readonly Spring _sy = new(1, MotionSpec.Jelly, MotionSpec.Scale);
+    private readonly Spring _skew = new(0, MotionSpec.Skew, MotionSpec.Degrees);
 
     // floating window position while / after dragging
-    private readonly Spring _px = new(0) { Stiffness = 560, Damping = 38 };
-    private readonly Spring _py = new(0) { Stiffness = 560, Damping = 38 };
+    private readonly Spring _px = new(0, MotionSpec.Glide);
+    private readonly Spring _py = new(0, MotionSpec.Glide);
     private bool _posActive;
 
     private double _ripple;       // amplitude (px) of the wave running around the edge
@@ -61,18 +61,18 @@ public partial class MainWindow
     private static readonly bool AutoLite = (System.Windows.Media.RenderCapability.Tier >> 16) < 2 || Environment.ProcessorCount <= 4;
 
     // ---- reactive pill: the lower edge reaches for the cursor and breathes with the music ----
-    private readonly Spring _reach = new(0) { Stiffness = 210, Damping = 17 };
+    private readonly Spring _reach = new(0, MotionSpec.Reach, MotionSpec.Fraction);
     private Color? _albumColor;
 
-    private readonly Spring _lean = new(0) { Stiffness = 190, Damping = 16 };
+    private readonly Spring _lean = new(0, MotionSpec.Lean);
 
     // The pull, as two things that move at different speeds:
     //   "lead"  — the point of the outline nearest to the cursor: quick, a little springy;
     //   "body"  — the whole island (its content too): slower, goes part of the way.
     // Every other point of the outline sits between the two, by how far it is from the lead point —
     // so the nearest point reaches out first and the rest of the island follows it, edges included.
-    private readonly Spring _leadX = new(0) { Stiffness = 240, Damping = 15 }, _leadY = new(0) { Stiffness = 240, Damping = 15 };
-    private readonly Spring _bodyX = new(0) { Stiffness = 85, Damping = 13 }, _bodyY = new(0) { Stiffness = 85, Damping = 13 };
+    private readonly Spring _leadX = new(0, MotionSpec.Lead), _leadY = new(0, MotionSpec.Lead);
+    private readonly Spring _bodyX = new(0, MotionSpec.Body), _bodyY = new(0, MotionSpec.Body);
     private Point _pullPoint;          // the lead point, in island coordinates (smoothed, so it glides along the edge)
     private bool _pullPointSet;
 
@@ -314,7 +314,8 @@ public partial class MainWindow
 
         bool playing = _lastMedia?.IsPlaying == true && !_hidden && !_fullscreenHidden && !_gameFront && _settings.MusicWaves;
         double peak = playing ? _audio.Peak : 0;
-        _audioLevel += (peak - _audioLevel) * (peak > _audioLevel ? 0.45 : 0.08);
+        double follow = peak > _audioLevel ? 0.45 : 0.08;   // per 1/60 s: the same at any refresh rate
+        _audioLevel += (peak - _audioLevel) * (1 - Math.Pow(1 - follow, dt * 60));
         if (!playing && _audioLevel < 0.005) _audioLevel = 0;
 
         _ripple *= Math.Exp(-dt * 2.3);
@@ -334,7 +335,14 @@ public partial class MainWindow
         return shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
     }
 
-    private double Radius(double h)
+    /// <summary>
+    /// The corner radius drawn now, for a shape <paramref name="h"/> thick: while the island moves, the radius spring
+    /// (so the corners change at their own pace, never past round, never past half the shape); at rest, the radius
+    /// that size has.
+    /// </summary>
+    private double Radius(double h) => _rendering ? Math.Clamp(_r.Value, Math.Min(4, h / 2), h / 2) : RestRadius(h);
+
+    private double RestRadius(double h)
     {
         double full = Attached ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
         // the user's choice, from a pill down to nearly square corners
@@ -602,47 +610,114 @@ public partial class MainWindow
     // CSS "ease" and Morph island's content curve, cubic-bezier(.16, 1, .3, 1)
     private static readonly Views.CubicBezierEase CssEase = new(0.25, 0.1, 0.25, 1), ContentEase = new(0.16, 1, 0.3, 1);
 
-    /// <summary>
-    /// Morph island's content swap, leaving: 0.14 s to transparent and 6 px of blur, 0.2 s down to 0.9.
-    /// No blur with light graphics; with Windows' reduced animations it just goes.
-    /// </summary>
-    private void MorphOut(FrameworkElement el, Action done)
+    /// <summary>A view of the island (the pill, a page, a notification) coming or going, on springs of its own.</summary>
+    private sealed class ContentMotion(FrameworkElement view)
     {
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; done(); return; }
+        public readonly FrameworkElement View = view;
+        public readonly Spring Opacity = new(0, MotionSpec.ContentIn, MotionSpec.Fraction);
+        public readonly Spring Scale = new(1, MotionSpec.ContentGrow, MotionSpec.Scale);
+        public BlurEffect? Blur;
+        public Action? Gone;
+    }
+
+    private readonly Dictionary<FrameworkElement, ContentMotion> _content = [];
+
+    /// <summary>The view's motion, taken over from wherever the view is now (one that was hidden starts from nothing).</summary>
+    private ContentMotion ContentOf(FrameworkElement el, bool shown)
+    {
+        if (_content.TryGetValue(el, out var m)) return m;
+        m = new ContentMotion(el);
         var st = MorphScale(el);
-        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(140)) { EasingFunction = CssEase };
-        fade.Completed += (_, _) => done();
-        el.BeginAnimation(OpacityProperty, fade);
-        var shrink = new DoubleAnimation(0.9, TimeSpan.FromMilliseconds(200)) { EasingFunction = CssEase };
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
-        if (Lite) { el.Effect = null; return; }
-        var blur = new BlurEffect { Radius = 0, RenderingBias = RenderingBias.Performance };
-        el.Effect = blur;
-        blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(0, 6, TimeSpan.FromMilliseconds(140)) { EasingFunction = CssEase });
+        m.Opacity.Snap(shown ? el.Opacity : 0);
+        m.Scale.Snap(shown ? st.ScaleX : MotionSpec.ContentScale);
+        el.BeginAnimation(OpacityProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        el.Opacity = m.Opacity.Value;
+        st.ScaleX = st.ScaleY = m.Scale.Value;
+        _content[el] = m;
+        return m;
+    }
+
+    /// <summary>No motion: the view is simply there (or not).</summary>
+    private void StopContent(FrameworkElement el, double opacity)
+    {
+        if (_content.Remove(el, out var m) && m.Blur != null && el.Effect == m.Blur) el.Effect = null;
+        var st = MorphScale(el);
+        el.BeginAnimation(OpacityProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        el.Opacity = opacity;
+        st.ScaleX = st.ScaleY = 1;
     }
 
     /// <summary>
-    /// Morph island's content swap, arriving 0.09 s later: 0.35 s from transparent and 6 px of blur, and from
-    /// 0.9 to full size over 0.6 s on cubic-bezier(.16, 1, .3, 1) — it glides in while the shape morphs.
+    /// Morph island's content swap, leaving: quickly to transparent and a little blur, down to 0.9.
+    /// Caught on its way in, it turns back from where it is. With Windows' reduced animations it just goes.
+    /// </summary>
+    private void MorphOut(FrameworkElement el, Action done)
+    {
+        if (Services.Motion.Reduced) { StopContent(el, 0); done(); return; }
+        var m = ContentOf(el, el.Visibility == Visibility.Visible);
+        m.Opacity.Use(MotionSpec.ContentOut);
+        m.Opacity.To(0);
+        m.Scale.Use(MotionSpec.ContentShrink);
+        m.Scale.To(MotionSpec.ContentScale);
+        m.Gone = done;
+        StartRendering();
+    }
+
+    /// <summary>
+    /// Morph island's content swap, arriving: from nothing it waits for the outline to get going, then comes into
+    /// focus and grows from 0.9 on the outline's own spring. Caught on its way out, it turns back at once.
     /// </summary>
     private void MorphIn(FrameworkElement el)
     {
+        bool shown = el.Visibility == Visibility.Visible;
         el.Visibility = Visibility.Visible;
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 1; el.Effect = null; return; }
-        var st = MorphScale(el);
-        var begin = TimeSpan.FromMilliseconds(90);
-        el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase });
-        var spring = IslandEase();   // on the island's own spring: it grows in with the outline
-        var grow = new DoubleAnimation(0.9, 1, spring.Duration) { BeginTime = begin, EasingFunction = spring };
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        if (Lite) { el.Effect = null; return; }
-        var blur = new BlurEffect { Radius = 6, RenderingBias = RenderingBias.Performance };
-        el.Effect = blur;
-        var unblur = new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase };
-        unblur.Completed += (_, _) => { if (el.Effect == blur) el.Effect = null; };
-        blur.BeginAnimation(BlurEffect.RadiusProperty, unblur);
+        if (Services.Motion.Reduced) { StopContent(el, 1); return; }
+        var m = ContentOf(el, shown);
+        double delay = m.Opacity.Value < 0.05 ? MotionSpec.ContentDelay : 0;
+        m.Opacity.Use(MotionSpec.ContentIn);
+        m.Opacity.To(1, delay);
+        m.Scale.Use(OutlineSpring(MotionSpec.ContentGrow));
+        m.Scale.To(1, delay);
+        m.Gone = null;
+        StartRendering();
+    }
+
+    /// <summary>Called every frame. Returns true while a view is still coming or going.</summary>
+    private bool StepContent(double dt)
+    {
+        if (_content.Count == 0) return false;
+        List<ContentMotion>? arrived = null;
+        foreach (var m in _content.Values)
+        {
+            m.Opacity.Step(dt);
+            m.Scale.Step(dt);
+            double o = Math.Clamp(m.Opacity.Value, 0, 1);
+            m.View.Opacity = o;
+            var st = MorphScale(m.View);
+            st.ScaleX = st.ScaleY = m.Scale.Value;
+            // out of focus as it fades (none with light graphics: a blur over a whole page costs frames)
+            double blur = Lite ? 0 : MotionSpec.ContentBlur * (1 - o);
+            if (blur > 0.3)
+            {
+                m.Blur ??= new BlurEffect { RenderingBias = RenderingBias.Performance };
+                m.Blur.Radius = blur;
+                if (m.View.Effect != m.Blur) m.View.Effect = m.Blur;
+            }
+            else if (m.Blur != null && m.View.Effect == m.Blur) m.View.Effect = null;
+            if (m.Opacity.IsSettled && m.Scale.IsSettled) (arrived ??= []).Add(m);
+        }
+        if (arrived == null) return true;
+        foreach (var m in arrived)
+        {
+            _content.Remove(m.View);
+            if (m.Blur != null && m.View.Effect == m.Blur) m.View.Effect = null;
+            if (m.Opacity.Target <= 0) m.Gone?.Invoke();
+        }
+        return _content.Count > 0;
     }
 
     /// <summary>The view's scale, about its middle (Reveal's slide is kept in the same group for the tabs).</summary>

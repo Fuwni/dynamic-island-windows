@@ -30,15 +30,13 @@ public partial class MainWindow : Window
     private readonly Settings _settings = Settings.Current;
     private readonly Random _rng = new();
 
-    // size morph: slightly underdamped = soft liquid overshoot
-    private readonly Spring _w = new(200) { Stiffness = 340, Damping = 31 };
-    private readonly Spring _h = new(CompactHeight) { Stiffness = 340, Damping = 31 };
-    private readonly Spring _y = new(0) { Stiffness = 300, Damping = 24 };
-    /// <summary>
-    /// The press (Morph island: 520 / 18). In hundredths — 100 is full size — because Spring settles within
-    /// 0.15 of its target, which on a plain 0…1 scale would end the dip before it is seen.
-    /// </summary>
-    private readonly Spring _press = new(100) { Stiffness = 520, Damping = 18 };
+    // the outline: width, height, corner radius (each its own spring, see MotionSpec), and how far it is lifted away
+    private readonly Spring _w = new(200, MotionSpec.Width);
+    private readonly Spring _h = new(CompactHeight, MotionSpec.Height);
+    private readonly Spring _r = new(CompactHeight / 2, MotionSpec.Corner);
+    private readonly Spring _y = new(0, MotionSpec.Lift);
+    /// <summary>The press (Morph island: 520 / 18), in hundredths: 100 is full size.</summary>
+    private readonly Spring _press = new(100, MotionSpec.Press);
     private bool _hShrinking;
     private bool _rendering;
     private TimeSpan _lastFrame;
@@ -63,6 +61,9 @@ public partial class MainWindow : Window
     public MainWindow(string[] args)
     {
         InitializeComponent();
+        _composed = ComposedWanted(args);
+        if (_composed) UseComposedWindow();
+        _hitPoll.Tick += (_, _) => PollClickThrough();
         HomeMissed.Resized += RefitIsland;
         _shrinkTimer.Tick += (_, _) => ShrinkNow();
         // Esc folds the open island (when nothing inside used the key first, e.g. the app search)
@@ -720,9 +721,10 @@ public partial class MainWindow : Window
                     Log.Write("yieldtest: over the desktop, flew in: " + St());
                     _fakeCursor = new Native.POINT { X = -20000, Y = -20000 }; await Task.Delay(400);
 
-                    // put away, opened or a notice shown while it makes way: never left see-through or letting clicks through
+                    // put away, opened or a notice shown while it makes way: never left see-through or making way for clicks
+                    // (off the island's outline they go through anyway, as they should)
                     _testWindowUnder = true;
-                    string Clear(string what) => $"yieldtest: {what}: {St()}, mode {_mode} -> {(!Through() && Root.Opacity > 0.95 && !_yield.Yielding ? "ok" : "FAIL")}";
+                    string Clear(string what) => $"yieldtest: {what}: {St()}, mode {_mode} -> {(!_yieldThrough && Root.Opacity > 0.95 && !_yield.Yielding ? "ok" : "FAIL")}";
                     async Task MakeWay()
                     {
                         _fakeCursor = new Native.POINT { X = (int)far.X, Y = (int)far.Y }; await Task.Delay(400);
@@ -2891,7 +2893,7 @@ public partial class MainWindow : Window
                         _pressCursor = from; _pressWindow = new Point(Left, Top);
                         _pressed = true; _dragging = true; _posActive = true;
                         _px.Snap(Left); _py.Snap(Top);
-                        _px.Stiffness = _py.Stiffness = 1500; _px.Damping = _py.Damping = 72;
+                        _px.Use(MotionSpec.Hand); _py.Use(MotionSpec.Hand);
                         StartRendering();
                         var lags = new List<double>();
                         EventHandler f = (_, _) =>
@@ -2906,7 +2908,7 @@ public partial class MainWindow : Window
                         _testCursor = null; _pressed = false; _dragging = false;
                         var steady = lags.Skip(lags.Count / 3).ToList();
                         Log.Write($"dragtest: {(spring ? "spring (old)" : "direct (new)")}: behind the cursor by {steady.Average():0.0} px on average, at most {lags.Max():0.0} px ({steady.Average() / speed.X * 1000:0} ms at {speed.X} px/s)");
-                        _px.Stiffness = _py.Stiffness = 560; _px.Damping = _py.Damping = 38;
+                        _px.Use(MotionSpec.Glide); _py.Use(MotionSpec.Glide);
                         MoveWindow(home.X, home.Y);
                         await Task.Delay(600);
                     }
@@ -2978,6 +2980,7 @@ public partial class MainWindow : Window
                 }
                 if (action == "edgeshot") { await RunEdgeShotsAsync(args[r + 2]); return; }
                 if (action == "smoothbench") { await RunSmoothBenchAsync(args.ElementAtOrDefault(r + 2) ?? "clear"); return; }
+                if (action == "windowtest") { await RunWindowTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetglasstest") { await RunWidgetGlassTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -3087,7 +3090,7 @@ public partial class MainWindow : Window
                         var from = new Point(Left + Width / 2, Top + 20);
                         _pressCursor = from; _pressWindow = home; _pressed = true; _dragging = true; _posActive = true;
                         _px.Snap(Left); _py.Snap(Top);
-                        _px.Stiffness = _py.Stiffness = 1500; _px.Damping = _py.Damping = 72;
+                        _px.Use(MotionSpec.Hand); _py.Use(MotionSpec.Hand);
                         StartRendering();
                         foreach (var dir in new[] { 1, -1, 1, -1 })
                         {
@@ -3101,7 +3104,7 @@ public partial class MainWindow : Window
                         Log.Write($"glassbench: {(liquid ? "liquid" : "plain")} drag at {speed} DIP/s: CPU {cpu / wall * 100 / Environment.ProcessorCount:0.00}% of the PC, grabs {_frostGrabCount / (wall / 1000):0.0}/s, " +
                                   $"new pictures {_frostShownCount / (wall / 1000):0.0}/s, glass on in {covered * 100.0 / Math.Max(1, frames):0}% of {frames} frames");
                         _testCursor = null; _pressed = false; _dragging = false;
-                        _px.Stiffness = _py.Stiffness = 560; _px.Damping = _py.Damping = 38;
+                        _px.Use(MotionSpec.Glide); _py.Use(MotionSpec.Glide);
                         MoveWindow(home.X, home.Y);
                         await Task.Delay(1500);
                     }
@@ -3336,6 +3339,8 @@ public partial class MainWindow : Window
         Native.SetWindowLong(_hwnd, Native.GWL_EXSTYLE, Native.GetWindowLong(_hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_TOOLWINDOW);
 
         HwndSource.FromHwnd(_hwnd)!.AddHook(WndProc);
+        if (_composed) PrepareComposedWindow();
+        _hitPoll.Start();
         WatchWidgetPause();
         // the frosted glass photographs the screen behind the island: without this the island would
         // photograph itself (the glass turned opaque a second after opening). Also keeps it out of screenshots.
@@ -3418,6 +3423,7 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (WindowMessage(msg, wParam, lParam)) { handled = true; return IntPtr.Zero; }
         if (msg == WidgetPause.WM_POWERBROADCAST && wParam.ToInt32() == WidgetPause.PBT_POWERSETTINGCHANGE) { OnPowerSetting(lParam); return IntPtr.Zero; }
         if (msg == Native.WM_CLIPBOARDUPDATE)
         {
@@ -3540,6 +3546,9 @@ public partial class MainWindow : Window
     private void StartRendering()
     {
         if (_rendering) return;
+        // the corners go on from the radius drawn now (a setting may have changed it while nothing moved)
+        double thick = Vertical ? Island.Width : Island.Height;
+        if (thick > 0) _r.Snap(RestRadius(thick));
         _rendering = true;
         _lastFrame = TimeSpan.Zero;
         CompositionTarget.Rendering += OnRendering;
@@ -3551,12 +3560,15 @@ public partial class MainWindow : Window
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
         if (now == _lastFrame) return;
-        double dt = _lastFrame == TimeSpan.Zero ? 1 / 60.0 : Math.Min(0.05, (now - _lastFrame).TotalSeconds);
+        double dt = _lastFrame == TimeSpan.Zero ? 1 / 60.0 : (now - _lastFrame).TotalSeconds;   // each spring cuts it to MotionSpec.MaxStep
         _lastFrame = now;
+        _islandFrames++;
 
         if (!_w.IsSettled || !_h.IsSettled) { CountAnimationFrame(dt); RecordPerf(dt); }
         _w.Step(dt);
         _h.Step(dt);
+        _r.Target = RestRadius(Vertical ? _w.Target : _h.Target);
+        _r.Step(dt);
         _y.Step(dt);
         // volume (Morph island): while the height moves fast the width gives back a little, up to 5 %
         Island.Width = Math.Max(20, _w.Value * (1 + Math.Clamp(-_h.Velocity / 7000, -0.05, 0.05)));
@@ -3570,6 +3582,7 @@ public partial class MainWindow : Window
         FollowEdge();   // near the screen's edge (or attached to one) the island opens inward: the window moves with its size
 
         bool liquid = StepLiquid(dt);
+        bool content = StepContent(dt);
 
         // the size has arrived: fit the window to it now, even if the outline keeps moving with the music
         if (!_windowFitted && _w.IsSettled && _h.IsSettled)
@@ -3579,7 +3592,7 @@ public partial class MainWindow : Window
             Dispatcher.InvokeAsync(CaptureFrost, System.Windows.Threading.DispatcherPriority.Background);
         }
 
-        if (_w.IsSettled && _h.IsSettled && _y.IsSettled && !liquid)
+        if (_w.IsSettled && _h.IsSettled && _r.IsSettled && _y.IsSettled && !liquid && !content)
         {
             CompositionTarget.Rendering -= OnRendering;
             _rendering = false;
@@ -3746,6 +3759,7 @@ public partial class MainWindow : Window
     private void ShrinkNow()
     {
         _shrinkTimer.Stop();
+        if (_composed) return;   // nothing is copied per frame: it keeps its full size, and resizing it could flicker
         if (_dragging || _rendering && !(_w.IsSettled && _h.IsSettled) || _mode is not (Mode.Compact or Mode.Toast) || Island.IsMouseOver) return;
         double h = Math.Max(CompactWindowHeight * UiScale, Math.Ceiling(IslandTopMargin + Math.Max(Island.Height, _h.Target) * UiScale + PillRoom));
         h = Math.Min(FullWindowHeight, h);
@@ -3755,26 +3769,32 @@ public partial class MainWindow : Window
     private void MorphTo(Size size)
     {
         GrowWindowFor(size);
-        MorphSprings(grow: size.Width * size.Height > _w.Target * _h.Target);
-        _w.Target = size.Width;
+        bool grow = size.Width * size.Height > _w.Target * _h.Target;
+        MorphSprings(grow);
+        // in stages when both change: opening, it lengthens and then opens across; folding, it thins and then shortens
+        bool staged = !Services.Motion.Reduced && Math.Abs(size.Width - _w.Target) > 4 && Math.Abs(size.Height - _h.Target) > 4;
+        double across = staged && grow ? MotionSpec.StageDelay : 0, along = staged && !grow ? MotionSpec.StageDelay : 0;
+        _w.To(size.Width, Vertical ? across : along);
         _hShrinking = size.Height < _h.Value;
-        _h.Target = size.Height;
+        _h.To(size.Height, Vertical ? along : across);
         StartRendering();
     }
 
-    /// <summary>
-    /// The shape's springs, after Morph island (designbookmark.com, tokens.css): width 380 / 24, height 300 / 22.
-    /// The width is stiffer, so every change lands sideways first and then drops into place; shrinking, the
-    /// height is 1.3× stiffer. "Fast" makes both 1.65× stiffer with the same feel (damping by the square root).
-    /// Calm (not bouncy) and Windows' reduced animations: critically damped, as the original does for reduced motion.
-    /// </summary>
+    /// <summary>The outline's springs (MotionSpec): the height is stiffer folding than opening.</summary>
     private void MorphSprings(bool grow)
     {
-        double k = _settings.FastAnimations ? 1.65 : 1, c = Math.Sqrt(k);
-        double wk = 380 * k, wc = 24 * c, hk = 300 * k * (grow ? 1 : 1.3), hc = 22 * c;
-        if (!_settings.Bouncy || Services.Motion.Reduced) { wc = 2 * Math.Sqrt(wk); hc = 2 * Math.Sqrt(hk); }
-        _w.Stiffness = wk; _w.Damping = wc;
-        _h.Stiffness = hk; _h.Damping = hc;
+        _w.Use(OutlineSpring(MotionSpec.Width));
+        _h.Use(OutlineSpring(grow ? MotionSpec.Height : MotionSpec.HeightFolding));
+    }
+
+    /// <summary>
+    /// A spring of the outline as Settings want it: "Fast" plays it quicker with the same feel; calm (not bouncy) and
+    /// Windows' reduced animations take the overshoot out, as Morph island does for reduced motion.
+    /// </summary>
+    private MotionSpec.Preset OutlineSpring(MotionSpec.Preset p)
+    {
+        if (_settings.FastAnimations) p = p.Faster(MotionSpec.FastFactor);
+        return !_settings.Bouncy || Services.Motion.Reduced ? p.Calm : p;
     }
 
     /// <summary>A change of state gives the island a little push (Morph island: more when it grows).</summary>
@@ -3907,8 +3927,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            views[mode].Visibility = Visibility.Visible;
-            views[mode].Opacity = 1;
+            var view = views[mode];
+            view.Visibility = Visibility.Visible;
+            if (!_content.ContainsKey(view)) view.Opacity = 1;   // still coming in: it carries on
         }
 
         MorphTo(TargetSize(mode));
@@ -3968,15 +3989,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The cursor really is over the island, by its screen position. WPF also reports leaving when the island
-    /// changes size under a still cursor (a notification card closed); that must not fold it.
+    /// The cursor really is on the island, by its screen position. WPF also reports leaving when the island
+    /// changes size under a still cursor (a notification card closed); that must not fold it. On its outline, not
+    /// the box around it: at a rounded corner the window already lets the cursor through, and WPF hears nothing more.
     /// </summary>
     private bool CursorOnIsland()
     {
-        if (PresentationSource.FromVisual(Island) == null) return false;
         Native.GetCursorPos(out var p);
-        var at = Island.PointFromScreen(new Point(p.X, p.Y));
-        return at.X >= 0 && at.Y >= 0 && at.X < Island.ActualWidth && at.Y < Island.ActualHeight;
+        try { return OnOutline(new Point(p.X, p.Y)); }
+        catch (InvalidOperationException) { return false; }
     }
 
     private int _tabIndex;
@@ -4132,8 +4153,7 @@ public partial class MainWindow : Window
             Island.CaptureMouse();
             _px.Snap(Left);
             _py.Snap(Top);
-            _px.Stiffness = _py.Stiffness = 1500;   // follows the hand closely, without lag or wobble
-            _px.Damping = _py.Damping = 72;
+            _px.Use(MotionSpec.Hand); _py.Use(MotionSpec.Hand);
             _posActive = true;
         }
 
@@ -4169,8 +4189,7 @@ public partial class MainWindow : Window
         if (_dragging)
         {
             _dragging = false;
-            _px.Stiffness = _py.Stiffness = 560;      // the throw and the settle stay soft
-            _px.Damping = _py.Damping = 38;
+            _px.Use(MotionSpec.Glide); _py.Use(MotionSpec.Glide);
             Island.ReleaseMouseCapture();
             e.Handled = true;
             _justDragged = true;

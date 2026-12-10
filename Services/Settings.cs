@@ -221,6 +221,12 @@ public sealed class Settings
     public List<string> LikedHere { get; set; } = [];
     /// <summary>Light graphics for weak PCs: no frosted glass, glow, colour split or bulge. Null = decide by the hardware.</summary>
     public bool? LiteGraphics { get; set; }
+    /// <summary>
+    /// The island's window: "composed" (Windows puts it together from what the graphics card drew; only where the
+    /// graphics card draws it) or "layered" (the whole see-through window is copied for every change, as up to 2.4).
+    /// Empty = layered. Read at start.
+    /// </summary>
+    public string WindowMode { get; set; } = "";
     /// <summary>Tint strength over the frosted glass, 20…100 %.</summary>
     public int GlassTint { get; set; } = 72;
     /// <summary>Liquid glass: from clear (0) to nearly opaque (100). Its own value: GlassTint belongs to the other themes.</summary>

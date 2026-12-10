@@ -26,6 +26,8 @@ public partial class MainWindow
     }
     private DateTime _morphSince;
     private static bool TestNoGates;
+    /// <summary>Frames the island has drawn (at rest it draws none).</summary>
+    private long _islandFrames;
 
     /// <summary>
     /// A drag of the island whose mouse-up never came (another window took the mouse, the island hid mid-drag): it
@@ -37,8 +39,7 @@ public partial class MainWindow
         Log.Write("island: a drag lost its mouse-up, ended");
         _dragging = false;
         _pressed = false;
-        _px.Stiffness = _py.Stiffness = 560;
-        _px.Damping = _py.Damping = 38;
+        _px.Use(MotionSpec.Glide); _py.Use(MotionSpec.Glide);
         _skew.Target = 0;
         _sx.Target = _sy.Target = 1;
         if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
@@ -218,6 +219,30 @@ public partial class MainWindow
             return;
         }
 
+        // at rest: no frame hook here (hooking every frame would itself make WPF draw), only the island's own count;
+        // then without the season's decorations, which move by design (the garland's lights, snow on the island)
+        {
+            if (_demoMedia != null) { _demoMedia = _demoMedia with { IsPlaying = false }; UpdateMediaUi(); }
+            var mode0 = _settings.NewYearMode;
+            foreach (var (name, set) in new (string, Action)[] { ("at rest", () => { }), ("at rest, New Year off", () => { _settings.NewYearMode = "off"; ApplyNewYear(); }) })
+            {
+                set();
+                await Task.Delay(1500);
+                long frames0 = _islandFrames;
+                var th0 = ThreadTimes(); double dwm0 = DwmCpu();
+                var gpu = SystemStats.GpuOf(Environment.ProcessId, 4000);
+                await Task.Delay(4000);
+                var th1 = ThreadTimes(); double dwm1 = DwmCpu();
+                var spent = th1.Select(t => (t.Key, Ms: t.Value - th0.GetValueOrDefault(t.Key))).OrderByDescending(t => t.Ms).ToList();
+                string others = string.Join(", ", spent.Where(t => t.Key != uiThread).Take(3).Select(t => $"{t.Ms / 40:0.0}%"));
+                Log.Write($"smoothbench {variant}: {name} 4 s: island frames {_islandFrames - frames0}, CPU: UI thread {spent.FirstOrDefault(t => t.Key == uiThread).Ms / 40:0.0}%, " +
+                          $"busiest others {others}, DWM {(dwm1 - dwm0) / 40:0.0}%; GPU Atoll {await gpu:0.0}%");
+            }
+            _settings.NewYearMode = mode0; ApplyNewYear();
+            if (_demoMedia != null) { _demoMedia = _demoMedia with { IsPlaying = true }; UpdateMediaUi(); }
+            await Task.Delay(1500);
+        }
+
         await Phase("open and fold x4", 6800, async () =>
         {
             for (int i = 0; i < 4; i++)
@@ -240,6 +265,18 @@ public partial class MainWindow
                 Unsquish(1.6); _press.Target = 100; StartRendering(); await Task.Delay(500);
             }
         });
+        // a notice drops in and folds back (with its glow, then without: the glow's blur is drawn over the whole shadow)
+        bool reactive0 = _settings.Reactive;
+        foreach (var glow in new[] { true, false })
+        {
+            _settings.Reactive = glow && reactive0;
+            await Task.Delay(1500);
+            await Phase($"notices x3{(glow ? "" : ", no glow")}", 6600, async () =>
+            {
+                for (int i = 0; i < 3; i++) { ShowToast("", "Atoll", L.T("Готово"), ms: 1100); await Task.Delay(2200); }
+            });
+        }
+        _settings.Reactive = reactive0;
         CloseSnowfall();
         Application.Current.Shutdown();
     }
