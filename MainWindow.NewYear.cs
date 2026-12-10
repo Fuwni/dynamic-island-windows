@@ -170,8 +170,8 @@ public partial class MainWindow
         var monitor = new Rect(b.X / k, b.Y / k, b.Width / k, b.Height / k);
         if (_snowfall == null)
         {
-            // drawn by Windows' composition (on the graphics card, nothing for WPF to do); the old window where it can't be had
-            _snowfall = (Views.ISnowfall?)Views.ComposedSnowfall.TryCreate(monitor, Dpi) ?? new Views.SnowfallWindow(monitor);
+            // drawn with Direct3D on a thread of its own (nothing for WPF to do); by WPF where that can't be had
+            _snowfall = (Views.ISnowfall?)Views.Direct3DSnowfall.TryCreate(monitor, Dpi) ?? new Views.SnowfallWindow(monitor);
             _snowfall.HideFromCapture = HideFromCapture;
             _snowfall.Density = _settings.NewYearSnowfallLight ? 0.5 : 1;
             // a flake lands on the island only when snow settles there and the desktop (not a window) is above it
@@ -548,9 +548,10 @@ public partial class MainWindow
         var scr = System.Windows.Forms.Screen.FromHandle(_hwnd).Bounds;
         double k = Dpi;
         var backColor = System.Windows.Media.Color.FromRgb(0x2B, 0x4A, 0x6F);
+        // layered: on 10.12 a plain WPF window was not in pictures of the screen at all (the old build's neither)
         var backdrop = new Window
         {
-            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false,
+            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false, AllowsTransparency = true,
             Left = scr.Left / k + 120, Top = scr.Top / k + 140, Width = 900, Height = 480, Background = new System.Windows.Media.SolidColorBrush(backColor),
         };
         backdrop.Show();
@@ -559,13 +560,14 @@ public partial class MainWindow
         var dwm = System.Diagnostics.Process.GetProcessesByName("dwm").FirstOrDefault();
         double DwmMs() { try { dwm?.Refresh(); return dwm?.TotalProcessorTime.TotalMilliseconds ?? double.NaN; } catch { return double.NaN; } }
         int fails = 0;
-        var variants = new (string Name, bool Layered, int Ms, double Density, double Height)[]
+        var variants = new (string Name, string Kind, int Ms, double Density, double Height)[]
         {
-            ("none (the island alone)", true, 0, 0, 0), ("WPF snowfall", true, -1, 1, 1), ("composed snowfall", false, -1, 1, 1),
-            ("composed light snowfall", false, -1, 0.5, 1), ("none again", true, 0, 0, 0), ("WPF snowfall again", true, -1, 1, 1), ("composed snowfall again", false, -1, 1, 1),
+            ("none (the island alone)", "", 0, 0, 0), ("WPF snowfall", "wpf", -1, 1, 1),
+            ("Direct3D snowfall", "direct3d", -1, 1, 1), ("Direct3D light snowfall", "direct3d", -1, 0.5, 1), ("none again", "", 0, 0, 0),
+            ("WPF snowfall again", "wpf", -1, 1, 1), ("Direct3D snowfall again", "direct3d", -1, 1, 1),
         };
         int dwmPid = dwm?.Id ?? 0;
-        foreach (var (name, layered, msWanted, density, height) in variants)
+        foreach (var (name, kind, msWanted, density, height) in variants)
         {
             int ms = msWanted;
             if (ms == 0)
@@ -579,7 +581,7 @@ public partial class MainWindow
                 continue;
             }
             var area = new Rect(monitor.X, monitor.Y, monitor.Width, monitor.Height * height);
-            Views.ISnowfall? made = layered ? new Views.SnowfallWindow(area) : Views.ComposedSnowfall.TryCreate(area, k);
+            Views.ISnowfall? made = kind == "wpf" ? new Views.SnowfallWindow(area) : Views.Direct3DSnowfall.TryCreate(area, k);
             if (made == null) { fails++; Log.Write($"snowfalltest: {name}: could not be made -> FAIL"); continue; }
             var w = made;
             w.Density = density;
@@ -591,10 +593,24 @@ public partial class MainWindow
             tick.Tick += (_, _) => { var n = DateTime.UtcNow; w.Step(Math.Min(0.1, (n - last).TotalSeconds)); last = n; };
             tick.Start();
             await Task.Delay(2500);
+            long frames0 = (w as Views.Direct3DSnowfall)?.TestFrames ?? 0;
+            double busy0 = (w as Views.Direct3DSnowfall)?.TestBusyMs ?? 0, thread0 = DrawingThreadMs();
             me.Refresh(); var c0 = me.TotalProcessorTime.TotalMilliseconds; double d0 = DwmMs(); var t0 = DateTime.UtcNow;
             var g1 = Services.SystemStats.GpuOf(Environment.ProcessId, 8000); var g2 = Services.SystemStats.GpuOf(dwmPid, 8000);
             await Task.WhenAll(g1, g2);
             me.Refresh(); double wall = (DateTime.UtcNow - t0).TotalMilliseconds, cpu = me.TotalProcessorTime.TotalMilliseconds - c0, dw = DwmMs() - d0;
+            // drawn by its own thread at the screen's pace; the others as often as they are stepped
+            double fps = w is Views.Direct3DSnowfall d3 ? (d3.TestFrames - frames0) / (wall / 1000) : 1000.0 / ms;
+            string drawing = w is Views.Direct3DSnowfall d3b
+                ? $" (its drawing thread {(DrawingThreadMs() - thread0) / wall * 100:0.0}% of one core, {(d3b.TestBusyMs - busy0) / Math.Max(1, d3b.TestFrames - frames0):0.00} ms a frame)" : "";
+            double DrawingThreadMs()
+            {
+                if (w is not Views.Direct3DSnowfall d) return 0;
+                me.Refresh();
+                foreach (System.Diagnostics.ProcessThread t in me.Threads)
+                    if (t.Id == d.TestThread) try { return t.TotalProcessorTime.TotalMilliseconds; } catch (InvalidOperationException) { }
+                return 0;
+            }
             // the picture: only the backdrop's middle (ours: the backdrop, and the snow that clicks pass through)
             var r = new System.Drawing.Rectangle((int)((scr.Left / k + 140) * k), (int)((scr.Top / k + 160) * k), (int)(860 * k), (int)(440 * k));
             bool ours = true, through = true;
@@ -605,13 +621,17 @@ public partial class MainWindow
                     if (h == w.Handle) through = false;
                     if (h == IntPtr.Zero || Native.GetWindowThreadProcessId(h, out uint pid) == 0 || pid != (uint)Environment.ProcessId) ours = false;
                 }
-            string look = "no picture: another program's window is in the way";
-            if (ours)
+            // every window over the backdrop must be ours, click-through ones too (asking for the window at a point
+            // goes past those, a picture doesn't: on 10.12 one of another program's lay over the backdrop unseen)
+            var backHwnd = new System.Windows.Interop.WindowInteropHelper(backdrop).Handle;
+            var foreign = Native.ForeignAbove(backHwnd, new Native.RECT { Left = r.Left, Top = r.Top, Right = r.Right, Bottom = r.Bottom });
+            string look = foreign != IntPtr.Zero ? $"no picture: a window of {ProcessOf(foreign)} is over the backdrop"
+                        : Native.Cloaked(backHwnd) ? "no picture: the backdrop is not on the screen" : "no picture: another program's window is in the way";
+            if (ours && foreign == IntPtr.Zero && !Native.Cloaked(backHwnd))
             {
                 using var bmp = new System.Drawing.Bitmap(r.Width, r.Height);
-                var reckoned = (w as Views.ComposedSnowfall)?.TestReckoned();
+                var reckoned = (w as Views.Direct3DSnowfall)?.TestReckoned();
                 using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, r.Size);
-                bmp.Save(System.IO.Path.Combine(dir, $"snowfall-{(layered ? "wpf" : "composed")}-{density}.png"));
                 string where = "";
                 if (reckoned != null)
                 {
@@ -634,7 +654,8 @@ public partial class MainWindow
                     }
                     int near = reckoned.Count(f => f.Depth == 2 && !f.Crystal && r.Contains((int)(f.At.X * k), (int)(f.At.Y * k)));
                     int there = Seen(0, 0), beside = Seen(37, 23);
-                    bool right = there >= Math.Max(3, beside * 3) && there >= 0.6 * Math.Max(1, near - 2);
+                    // three seen at least, or all of them where fewer are near (a light snowfall over a small area: 2)
+                    bool right = there > 0 && there >= Math.Max(Math.Min(3, near), beside * 3) && there >= 0.6 * Math.Max(1, near - 2);
                     if (!right) fails++;
                     where = $"; the near flakes where reckoned: {there}, beside it: {beside} (of about {near}) -> {(right ? "ok" : "FAIL")}";
                 }
@@ -650,15 +671,25 @@ public partial class MainWindow
                     }
                 long all = back + snow + other;
                 look = $"see-through {back * 100.0 / all:0.0}%, snow {snow * 100.0 / all:0.00}%, other {other * 100.0 / all:0.00}%{where}";
+                // kept only if it is the backdrop: anything else in it is not ours to keep
+                if (back * 100.0 / all >= 50) bmp.Save(System.IO.Path.Combine(dir, $"snowfall-{kind}-{density}.png"));
+                else look += " (the backdrop is not in the picture: not kept)";
                 if (back * 100.0 / all < 80 || snow == 0 && height == 1) fails++;
             }
             if (!through) fails++;
-            Log.Write($"snowfalltest: {name} ({1000 / ms} frames a second): Atoll {cpu / wall * 100:0.0}% of one core, GPU {g1.Result:0.0}%; DWM {dw / wall * 100:0.0}% of one core, GPU {g2.Result:0.0}%; {look}; clicks pass through: {through}; flakes {w.TestState.Flakes}");
+            Log.Write($"snowfalltest: {name} ({fps:0} frames a second): Atoll {cpu / wall * 100:0.0}% of one core{drawing}, GPU {g1.Result:0.0}%; DWM {dw / wall * 100:0.0}% of one core, GPU {g2.Result:0.0}%; {look}; clicks pass through: {through}; flakes {w.TestState.Flakes}");
             tick.Stop();
             w.Close();
             await Task.Delay(1500);
         }
         backdrop.Close();
+
+        static string ProcessOf(IntPtr h)
+        {
+            Native.GetWindowThreadProcessId(h, out uint pid);
+            try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; }
+            catch (ArgumentException) { return "a program that has ended"; }
+        }
 
         // the garland twinkling round the folded pill, against none
         async Task<string> Cost()
@@ -686,6 +717,58 @@ public partial class MainWindow
         _settings.NewYearSnow = false; ApplyNewYear();
         Log.Write($"snowfalltest: no snow on the island: {await Cost()}");
         Log.Write($"snowfalltest: {(fails == 0 ? "all ok" : fails + " FAILED")}");
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>
+    /// Test (--run backdroptest, with --cover): is a backdrop window of ours seen in pictures of the screen? Its colour
+    /// as it draws itself, and the average of a few pixels of the screen at its middle (no picture is kept).
+    /// </summary>
+    private async Task RunBackdropTestAsync()
+    {
+        Settings.ReadOnly = true;
+        await Task.Delay(3000);
+        var scr = System.Windows.Forms.Screen.FromHandle(_hwnd).Bounds;
+        double k = Dpi;
+        foreach (var (topmost, layered) in new[] { (true, false), (true, true), (false, true) })
+        {
+            var backdrop = new Window
+            {
+                WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = topmost, ShowActivated = false, AllowsTransparency = layered,
+                Left = scr.Left / k + 120, Top = scr.Top / k + 140, Width = 300, Height = 200, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2B, 0x4A, 0x6F)),
+            };
+            backdrop.Show();
+            await Task.Delay(1500);
+            var h = new System.Windows.Interop.WindowInteropHelper(backdrop).Handle;
+            Native.GetWindowDisplayAffinity(h, out uint affinity);
+            Native.GetWindowRect(h, out var wr);
+            var mid = new Native.POINT { X = (wr.Left + wr.Right) / 2, Y = (wr.Top + wr.Bottom) / 2 };
+            var at = Native.WindowFromPoint(mid);
+            Native.GetWindowThreadProcessId(at, out uint atPid);
+            var foreign = Native.ForeignAbove(h, new Native.RECT { Left = mid.X - 2, Top = mid.Y - 2, Right = mid.X + 2, Bottom = mid.Y + 2 });
+            string Mean(System.Drawing.Bitmap b)
+            {
+                long r = 0, g = 0, bl = 0; int n = 0;
+                for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) { var c = b.GetPixel(x, y); r += c.R; g += c.G; bl += c.B; n++; }
+                return $"{r / n:X2}{g / n:X2}{bl / n:X2}";
+            }
+            string drawn;
+            using (var own = new System.Drawing.Bitmap(wr.Right - wr.Left, wr.Bottom - wr.Top))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(own)) { var dc = g.GetHdc(); Native.PrintFull(h, dc); g.ReleaseHdc(dc); }
+                drawn = Mean(own);
+            }
+            string seen = "not looked at (another program's window over it)";
+            if (foreign == IntPtr.Zero && atPid == (uint)Environment.ProcessId)
+                using (var few = new System.Drawing.Bitmap(4, 4))
+                {
+                    using (var g = System.Drawing.Graphics.FromImage(few)) g.CopyFromScreen(mid.X - 2, mid.Y - 2, 0, 0, few.Size);
+                    seen = Mean(few);
+                }
+            Log.Write($"backdroptest: topmost {topmost}, layered {layered}: visible {Native.IsWindowVisible(h)}, cloaked {Native.Cloaked(h)}, affinity 0x{affinity:X}, " +
+                      $"at its middle {(at == h ? "itself" : atPid == (uint)Environment.ProcessId ? "another of ours" : "another program's")}; draws itself 2B4A6F? {drawn}; on the screen {seen}");
+            backdrop.Close();
+        }
         Application.Current.Shutdown();
     }
 

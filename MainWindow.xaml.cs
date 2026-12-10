@@ -2813,7 +2813,15 @@ public partial class MainWindow : Window
                         var tl = Island.PointToScreen(new Point(-m, 0));
                         var br = Island.PointToScreen(new Point(Island.ActualWidth + m, Island.ActualHeight + m));
                         var rect = new System.Drawing.Rectangle((int)tl.X, (int)tl.Y, (int)(br.X - tl.X), (int)(br.Y - tl.Y));
+                        if (!OnlyTestBackdrop(stripes, rect, $"liquidtest: {name}")) return;
                         var px = CaptureService.CaptureSmall(rect, rect.Width, rect.Height, null)!;
+                        // beside the island the stripes must be what was taken (bright colours), not the real screen
+                        int at = (rect.Height / 2 * rect.Width + 4) * 4;
+                        if (Math.Max(px[at], Math.Max(px[at + 1], px[at + 2])) - Math.Min(px[at], Math.Min(px[at + 1], px[at + 2])) < 60)
+                        {
+                            Log.Write($"liquidtest: {name}: the stripes are not in the picture, not kept");
+                            return;
+                        }
                         CaptureService.SavePng(BitmapSource.Create(rect.Width, rect.Height, 96, 96, PixelFormats.Bgr32, null, px, rect.Width * 4), System.IO.Path.Combine(dir, name + ".png"));
                     }
                     SetMode(Mode.Compact); await Task.Delay(2500); CaptureFrost(); await Task.Delay(300); Shot("liquid-compact");
@@ -2992,6 +3000,7 @@ public partial class MainWindow : Window
                 if (action == "memprobe") { await RunMemProbeAsync(); return; }
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
                 if (action == "comptest") { await RunCompositionTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
+                if (action == "backdroptest") { await RunBackdropTestAsync(); return; }
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowofftest") { await RunSnowOffTestAsync(); return; }
                 if (action == "snowheaptest") { await RunSnowHeapTestAsync(args[r + 2]); return; }
@@ -3149,7 +3158,7 @@ public partial class MainWindow : Window
                             for (int gx = 0; gx <= 8; gx++)
                                 for (int gy = 0; gy <= 8; gy++)
                                     ours &= Native.GetWindowThreadProcessId(WindowFromPoint(new Native.POINT { X = rect.Left + (rect.Width - 1) * gx / 8, Y = rect.Top + (rect.Height - 1) * gy / 8 }), out var pid) != 0 && pid == Environment.ProcessId;
-                            if (!ours) { Log.Write($"liquidlook: {what} {page}: another window is over the test page, skipped"); continue; }
+                            if (!ours || !OnlyTestBackdrop(cover, rect, $"liquidlook: {what} {page}")) { Log.Write($"liquidlook: {what} {page}: another window is over the test page, skipped"); continue; }
                             var px = CaptureService.CaptureSmall(rect, rect.Width, rect.Height, null)!;
                             CaptureService.SavePng(BitmapSource.Create(rect.Width, rect.Height, 96, 96, PixelFormats.Bgr32, null, px, rect.Width * 4), System.IO.Path.Combine(dir, $"{what}-{page}.png"));
                             Log.Write($"liquidlook: {what} {page}: {LookContrast(px, rect)}");
@@ -3650,6 +3659,9 @@ public partial class MainWindow : Window
         {
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true,
             Left = screen.Left / Dpi + screen.Width / Dpi / 2 - 600, Top = screen.Top / Dpi, Width = 1200, Height = 560, Background = stripes,
+            // see-through (layered), though it is opaque: a plain window was missing from pictures of the screen (10.12),
+            // and the real desktop behind it was in them
+            AllowsTransparency = true,
         };
         w.Show();
         Native.SetWindowPos(_hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // the island back on top
@@ -3659,6 +3671,28 @@ public partial class MainWindow : Window
 #endif
 
     private static bool PerfNoResize;
+
+#if DEBUG
+    /// <summary>
+    /// Tests, before a picture of the screen: no window of another program over the test backdrop within the area
+    /// (WindowFromPoint passes over windows that let clicks through), and the backdrop not cloaked.
+    /// </summary>
+    private static bool OnlyTestBackdrop(Window backdrop, System.Drawing.Rectangle area, string what)
+    {
+        var h = new System.Windows.Interop.WindowInteropHelper(backdrop).Handle;
+        var r = new Native.RECT { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
+        if (h == IntPtr.Zero || Native.Cloaked(h)) { Log.Write(what + ": the backdrop is not on the screen, no picture"); return false; }
+        if (Native.ForeignAbove(h, r) is var other && other != IntPtr.Zero)
+        {
+            Native.GetWindowThreadProcessId(other, out uint pid);
+            string name;
+            try { name = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch (ArgumentException) { name = "?"; }
+            Log.Write($"{what}: a window of {name} is over the backdrop, no picture");
+            return false;
+        }
+        return true;
+    }
+#endif
 
 #if DEBUG
     /// <summary>Tests: a made-up page under the island: dark, white, colourful or dense text.</summary>
@@ -3675,6 +3709,7 @@ public partial class MainWindow : Window
         var w = new Window
         {
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Background = bg,
+            AllowsTransparency = true,   // as TestBackdrop: a plain window is not in pictures of the screen here
             Left = screen.Left / Dpi + screen.Width / Dpi / 2 - 620, Top = screen.Top / Dpi, Width = 1240, Height = 760,
             Content = what == "text" ? new TextBlock { Text = lines, FontSize = 15, Foreground = Brushes.Black, LineHeight = 20 } : null,
         };

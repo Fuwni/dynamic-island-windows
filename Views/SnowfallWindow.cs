@@ -6,7 +6,7 @@ using DynamicIsland.Services;
 namespace DynamicIsland.Views;
 
 /// <summary>
-/// The snowfall drawn by WPF, where Windows' composition can't be had (<see cref="ComposedSnowfall"/> is the usual
+/// The snowfall drawn by WPF, where Direct3D can't be had (<see cref="Direct3DSnowfall"/> is the usual
 /// one): a see-through window over the whole screen. WPF copies its whole picture from the graphics card back to
 /// memory on every frame, on the one thread that draws the island too, so it is stepped less often on big screens.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class SnowfallWindow : Window, ISnowfall
     {
         var g = new StreamGeometry();
         using (var c = g.Open())
-            foreach (var (a, b) in ComposedSnowfall.CrystalLines())
+            foreach (var (a, b) in SnowSky.CrystalLines())
             {
                 c.BeginFigure(a, false, false);
                 c.LineTo(b, true, false);
@@ -105,7 +105,7 @@ public sealed class SnowfallWindow : Window, ISnowfall
 
     public IntPtr Handle => new WindowInteropHelper(this).Handle;
 
-    public void KeepOnDesktop() => ComposedSnowfall.JustAboveDesktop(Handle);
+    public void KeepOnDesktop() => Direct3DSnowfall.JustAboveDesktop(Handle);
 
     public bool HideFromCapture
     {

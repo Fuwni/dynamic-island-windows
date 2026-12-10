@@ -3,7 +3,7 @@ using System.Windows;
 namespace DynamicIsland.Views;
 
 /// <summary>
-/// The New Year snowfall over a screen, whoever draws it (<see cref="ComposedSnowfall"/> on the graphics card,
+/// The New Year snowfall over a screen, whoever draws it (<see cref="Direct3DSnowfall"/> on the graphics card,
 /// <see cref="SnowfallWindow"/> where that can't be had). It lies just above the wallpaper, under every program's
 /// window, lets every click through and never takes the keyboard.
 /// </summary>
@@ -45,6 +45,20 @@ public interface ISnowfall
 /// </summary>
 public sealed class SnowSky
 {
+    /// <summary>A six-pointed crystal on a unit circle: each arm with two little branches (pairs of points to join).</summary>
+    public static IEnumerable<(Point A, Point B)> CrystalLines()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            double a = i * Math.PI / 3;
+            Vector d = new(Math.Cos(a), Math.Sin(a)), n = new(-d.Y, d.X);
+            yield return (new Point(0, 0), (Point)d);
+            var b = (Point)(d * 0.55);
+            yield return (b + n * 0.28 + d * 0.18, b);
+            yield return (b, b - n * 0.28 + d * 0.18);
+        }
+    }
+
     /// <summary>
     /// X0: where it started across (one round of the screen's width further, so the sums stay positive); Y0: how far
     /// it had fallen at time 0; Shift: how far across it moves on for each fall (it doesn't come down the same line twice).
@@ -78,11 +92,14 @@ public sealed class SnowSky
     public static double Wind(double t) => -WindA1 * Math.Cos(WindW1 * t) - WindA2 * Math.Cos(WindW2 * t + 1.3);
 
     /// <summary>Where the flake is at time t (seconds, 0..Period), on the screen (DIP).</summary>
-    public (double X, double Y) At(in Flake f, double t)
+    public (double X, double Y) At(in Flake f, double t) => At(f, t, Span, Wrap);
+
+    /// <summary>The same for a screen whose fall and width were these (the snowfall's drawing thread keeps its own copy).</summary>
+    public static (double X, double Y) At(in Flake f, double t, double span, double wrap)
     {
         double s = f.Y0 + f.Vy * t;
-        double x = Mod(f.X0 + Math.Floor(s / Span) * f.Shift + DepthWind(f.Depth) * Wind(t) + f.Sway * Math.Sin(f.SwayW * t + f.Phase), Wrap) - Side;
-        return (x, Mod(s, Span) - Above);
+        double x = Mod(f.X0 + Math.Floor(s / span) * f.Shift + DepthWind(f.Depth) * Wind(t) + f.Sway * Math.Sin(f.SwayW * t + f.Phase), wrap) - Side;
+        return (x, Mod(s, span) - Above);
     }
 
     /// <summary>A crystal's turn at time t.</summary>

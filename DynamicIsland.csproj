@@ -8,6 +8,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- the snowfall calls Direct3D through its tables of functions (no wrapper package for a dozen calls) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>DynamicIsland</RootNamespace>
     <AssemblyName>DynamicIsland</AssemblyName>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>

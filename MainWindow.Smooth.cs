@@ -51,12 +51,6 @@ public partial class MainWindow
     private bool _slowDue;
 
 #if DEBUG
-    private void FallTest(Action<Views.ComposedSnowfall> set)
-    {
-        if (_snowfall is Views.ComposedSnowfall f) set(f);
-        else Log.Write("smoothbench: the snowfall is not the composed one: " + (_snowfall?.GetType().Name ?? "none"));
-    }
-
     /// <summary>
     /// Test (--run smoothbench [variant], with --cover): how smooth the island moves — opening, folding, switching
     /// tabs, a click on the pill — frame by frame, and where the UI thread's time goes meanwhile (layout and
@@ -164,10 +158,8 @@ public partial class MainWindow
             var parts = variant == "mine" ? new (string Name, Action Off, Action On)[]
             {
                 ("everything", () => { }, () => { }),
-                // which part of the snowfall costs: drawing it, its crystals, the window itself, the glass looking past it;
+                // which part of the snowfall costs: the glass looking past it;
                 // which part of the island: its shadow, the glass's blur, the glass
-                ("the snowfall's window empty", () => FallTest(f => f.TestEmpty = true), () => FallTest(f => f.TestEmpty = false)),
-                ("the snowfall without crystals", () => FallTest(f => f.TestNoCrystals = true), () => FallTest(f => f.TestNoCrystals = false)),
                 ("the glass not leaving the snowfall out", () => MagCapture.Also = IntPtr.Zero, () => MagCapture.Also = _snowfall?.Handle ?? IntPtr.Zero),
                 ("no snowfall", () => { _settings.NewYearSnowfall = false; ApplySnow(); }, () => { _settings.NewYearSnowfall = fall0; ApplySnow(); }),
                 ("no shadow", () => ShadowHost.Visibility = Visibility.Collapsed, () => ShadowHost.Visibility = Visibility.Visible),
@@ -212,6 +204,48 @@ public partial class MainWindow
                             Unsquish(1.6); _press.Target = 100; StartRendering(); await Task.Delay(480);
                         }
                     });
+                    on();
+                }
+            CloseSnowfall();
+            Application.Current.Shutdown();
+            return;
+        }
+
+        if (flags.Contains("rest"))
+        {
+            // at rest, one part of the New Year taken out at a time, in turns, twice over: what each costs Atoll and DWM
+            // (it snows whatever is open, as for "mine"; DWM's share holds only with the desktop in sight)
+            _desktopForTests = true;
+            if (_demoMedia != null) { _demoMedia = _demoMedia with { IsPlaying = false }; UpdateMediaUi(); }
+            bool snow0 = _settings.NewYearSnow, frost0b = _settings.NewYearFrost, fallOn = _settings.NewYearSnowfall;
+            var parts = new (string Name, Action Off, Action On)[]
+            {
+                ("everything", () => { }, () => { }),
+                ("no snowfall", () => { _settings.NewYearSnowfall = false; ApplySnow(); }, () => { _settings.NewYearSnowfall = fallOn; ApplySnow(); }),
+                ("no snow on the island", () => { _settings.NewYearSnow = false; ApplyNewYear(); }, () => { _settings.NewYearSnow = snow0; ApplyNewYear(); }),
+                ("no frost", () => { _settings.NewYearFrost = false; ApplyNewYear(); }, () => { _settings.NewYearFrost = frost0b; ApplyNewYear(); }),
+                ("New Year off", () => { _settings.NewYearMode = "off"; ApplyNewYear(); }, () => { _settings.NewYearMode = "on"; ApplyNewYear(); }),
+            };
+            for (int round = 0; round < 2; round++)
+                foreach (var (name, off, on) in parts)
+                {
+                    off();
+                    await Task.Delay(2000);
+                    long frames0 = _islandFrames;
+                    var d3 = _snowfall as Views.Direct3DSnowfall;
+                    long f0 = d3?.TestFrames ?? 0;
+                    double b0 = d3?.TestBusyMs ?? 0;
+                    ResetCosts();
+                    var th0 = ThreadTimes(); double dwm0 = DwmCpu();
+                    var gpu = SystemStats.GpuOf(Environment.ProcessId, 5000);
+                    await Task.Delay(5000);
+                    var th1 = ThreadTimes(); double dwm1 = DwmCpu();
+                    var spent = th1.Select(t => (t.Key, Ms: t.Value - th0.GetValueOrDefault(t.Key))).OrderByDescending(t => t.Ms).ToList();
+                    string others = string.Join(", ", spent.Where(t => t.Key != uiThread).Take(3).Select(t => $"{t.Ms / 50:0.0}%"));
+                    Log.Write($"smoothbench {variant}: at rest, {name}: island frames {_islandFrames - frames0}, CPU: UI thread {spent.FirstOrDefault(t => t.Key == uiThread).Ms / 50:0.0}%, " +
+                              $"busiest others {others}, all of Atoll {spent.Sum(t => t.Ms) / 50:0.0}%, DWM {(dwm1 - dwm0) / 50:0.0}%; GPU Atoll {await gpu:0.0}%" +
+                              (d3 == null || d3.TestFrames == f0 ? "" : $"; snowfall {(d3.TestFrames - f0) / 5.0:0} frames a second, {(d3.TestBusyMs - b0) / (d3.TestFrames - f0):0.00} ms a frame"));
+                    Log.Write($"smoothbench {variant}: at rest, {name}: " + TopCosts(_costs, 5 * System.Diagnostics.Stopwatch.Frequency, 0).Replace(Environment.NewLine, " | "));
                     on();
                 }
             CloseSnowfall();
