@@ -2,6 +2,28 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.5.0 beta 1 — 2026-12-11
+
+A test version for beta testers: the island moves and looks new. Something may still be rough — please say what you notice.
+
+- **Motion on real springs.** The island opens, folds and changes size along the same path at 60 or 144 Hz; its corners never overshoot; the content waits for the outline and comes into focus. While nothing moves, nothing is drawn at all.
+- **Clicks only on the island.** Around its outline clicks go through to whatever is under it.
+- **Liquid glass that bends light.** The island's edge refracts the desktop like a slab of glass, colours split a little when it moves fast, and the edge facing the cursor catches its light. New sliders in Settings → Appearance: edge depth, lens strength, rainbow edge, frost.
+- **Snowfall drawn on the graphics card**: smooth at your screen's own rate for a fraction of the old cost. Snow on the island no longer shakes and bends with the outline.
+- **Moments.** At start the island comes out of a point; a second live activity is pulled out as a bubble that tears off (click it to swap the two); a notification falls on the island as a drop; countdown digits turn over like a drum.
+- **A motion setting**: Off, Subtle or Expressive. With Windows' animation effects off the island moves as little as it can, with transparency effects off it is solid; on battery the glass gets simpler, and Windows' energy saver turns on light graphics.
+- **Fixes**: no blinking icon or pet between songs in YouTube Music, and the cover stays in the bubble; FPS and other fast numbers no longer roll; text on the glass has no coloured edges; nothing is left behind in memory after notifications.
+
+### По-русски
+
+- **Движение на настоящих пружинах.** Остров раскрывается, сворачивается и меняет размер по одной и той же траектории на 60 и на 144 Гц; углы не перелетают; содержимое ждёт контур и проявляется из размытия. Когда ничего не движется, ничего и не рисуется.
+- **Клики только по острову.** Вокруг его контура клики проходят к тому, что под ним.
+- **Жидкое стекло, которое преломляет свет.** Край острова преломляет рабочий стол, как толстое стекло, на быстром движении цвета чуть расходятся, а край со стороны курсора ловит блик. Новые ползунки в «Настройки → Внешний вид»: глубина края, сила линзы, радужный край, матовость.
+- **Снегопад рисует видеокарта**: плавно, с частотой вашего экрана и намного дешевле прежнего. Снег на острове больше не дрожит и лежит по изгибу контура.
+- **Моменты.** При запуске остров появляется из точки; вторая живая активность вытягивается пузырём и отрывается (клик по нему меняет их местами); уведомление падает на остров каплей; цифры обратного отсчёта переворачиваются барабаном.
+- **Настройка «Движение»**: «Выкл», «Сдержанно» или «Выразительно». Если в Windows выключены эффекты анимации, остров двигается по минимуму, если эффекты прозрачности — он сплошной; от батареи стекло упрощается, а режим экономии энергии Windows включает облегчённую графику.
+- **Исправления**: между песнями в YouTube Music больше не мигают значок и питомец, а обложка остаётся в пузыре; FPS и другие быстрые числа больше не крутятся барабаном; у текста на стекле нет цветных краёв; после уведомлений в памяти ничего не остаётся.
+
 ## 2.4.0 — 2026-12-08
 
 The Atelier — change any part of the island right on it — and everyday helpers: the layout fixed as you type, morning and evening cards, speakers or headphones in one click, a sleep timer.
