@@ -2,6 +2,8 @@
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using System.Windows.Shapes;
 using DynamicIsland.Services;
 
@@ -48,7 +50,7 @@ public partial class MainWindow
         UpdateMediaUi();
     }
 
-    private System.Windows.Media.Imaging.BitmapImage? _lastArt;
+    private BitmapImage? _lastArt;
     private DateTime? _pausedSince;
     private static readonly TimeSpan PausedHideAfter = TimeSpan.FromMinutes(2);
 
@@ -69,6 +71,8 @@ public partial class MainWindow
         }
         else _pausedSince = null;
         bool wasPlaying = _lastMedia?.IsPlaying == true;
+        if (wasPlaying && m?.IsPlaying != true)
+            _musicStoppedAt = Environment.TickCount64 - _media.AskedAt < 3000 ? 0 : Environment.TickCount64;   // a pause asked here is meant at once
         _lastMedia = m;
         bool playing = m?.IsPlaying == true;
         bool hasTrack = m != null && (m.Title.Length > 0 || m.Artist.Length > 0);
@@ -77,37 +81,9 @@ public partial class MainWindow
         TrackArtist.Text = HomeArtist.Text = BarArtist.Text = hasTrack ? m!.Artist : L.T("Включите музыку в любом плеере");
         TrackSource.Text = hasTrack ? m!.SourceApp : "";
 
-        if (m?.Art != null)
-        {
-            // a new cover of the same music: the pill's turns over, the pages' fade from the old one
-            bool turn = !ReferenceEquals(m.Art, _lastArt) && _lastArt != null && !Services.Motion.Reduced && !Lite;
-            var brush = new ImageBrush(m.Art) { Stretch = Stretch.UniformToFill };
-            brush.Freeze();
-            if (turn)
-            {
-                TurnCover(MiniArt, brush);
-                CrossfadeCover(HomeArt, brush);
-                CrossfadeCover(BarArt, brush);
-            }
-            else if (!ReferenceEquals(m.Art, _lastArt) || MiniArt.Background is not ImageBrush) MiniArt.Background = HomeArt.Background = BarArt.Background = brush;
-            HomeArtPlaceholder.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            MiniArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
-            HomeArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
-            BarArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
-            HomeArtPlaceholder.Visibility = Visibility.Visible;
-        }
-        ArtRecord.SetCover(m?.Art);
-
-        // equaliser, glow and character accents take the cover's colour
-        if (!ReferenceEquals(m?.Art, _lastArt))
-        {
-            _lastArt = m?.Art;
-            _albumColor = _lastArt != null ? DominantColor(_lastArt) : null;
-            TintEqBars(_albumColor);
-        }
+        // a cover shown changes once the new one stays (a player's own icon a moment before the song's cover never shows)
+        if (_lastArt != null && !ReferenceEquals(m?.Art, _lastArt) && MusicOn) WaitForCover(m?.Art);
+        else { _coverWait?.Stop(); ShowCover(m?.Art); }
 
         ArtRecord.SetPlaying(playing);
         TintShadow(playing ? _albumColor : null);   // the shadow glows in the cover's colour while it plays
@@ -117,12 +93,7 @@ public partial class MainWindow
         UpdateEyesVisibility();
         SetEqualizer(playing && !_gameFront);
         if (playing) StartRendering(); // liquid wave
-
-        if (wasPlaying != playing)
-        {
-            Kick(2.5); // play / pause splashes
-            if (_mode == Mode.Compact) MorphTo(TargetSize(Mode.Compact));
-        }
+        SyncMusicShown();
 
         var key = hasTrack ? $"{m!.Artist}\n{m.Title}" : "";
         if (key != _lyricsKey)
@@ -156,6 +127,85 @@ public partial class MainWindow
         UpdateProgress();
         UpdateLyricLine();
     }
+
+    private long _musicStoppedAt;
+    private bool _musicShown;
+    private BitmapImage? _coverWaiting;
+    private DispatcherTimer? _coverWait;
+
+    /// <summary>The music has its place on the island: it plays, or it stopped a moment ago (between two songs, see MotionSpec.SongGap).</summary>
+    private bool MusicOn => _lastMedia?.IsPlaying == true || _lastMedia != null && Environment.TickCount64 - _musicStoppedAt < MotionSpec.SongGap * 1000;
+
+    /// <summary>From the media and every tick: the music took or left its place — the island splashes and takes its new size.</summary>
+    private void SyncMusicShown()
+    {
+        bool on = MusicOn;
+        if (on == _musicShown) return;
+        _musicShown = on;
+        UpdateEyesVisibility();
+        Kick(2.5); // play / pause splashes
+        if (_mode == Mode.Compact) MorphTo(TargetSize(Mode.Compact));
+    }
+
+    private void WaitForCover(BitmapImage? art)
+    {
+        if (_coverWait is { IsEnabled: true } && ReferenceEquals(art, _coverWaiting)) return;
+        _coverWaiting = art;
+        if (_coverWait == null)
+        {
+            _coverWait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(MotionSpec.CoverSettle) };
+            _coverWait.Tick += (_, _) =>
+            {
+                _coverWait.Stop();
+                if (ReferenceEquals(_lastMedia?.Art, _coverWaiting)) ShowCover(_coverWaiting);
+                _coverWaiting = null;
+            };
+        }
+        _coverWait.Stop();
+        _coverWait.Start();
+    }
+
+    /// <summary>The cover, wherever it shows: a new one of the same music turns over in the pill (if it's there to see) and fades in on the pages.</summary>
+    private void ShowCover(BitmapImage? art)
+    {
+        if (art != null)
+        {
+            bool turn = !ReferenceEquals(art, _lastArt) && _lastArt != null && !Services.Motion.Reduced && !Lite;
+            var brush = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+            brush.Freeze();
+            if (turn)
+            {
+                if (MiniArt.IsVisible && !Services.Motion.Calm) TurnCover(MiniArt, brush);
+                else if (MiniArt.IsVisible) CrossfadeCover(MiniArt, brush);   // "Сдержанно": no turning over
+                else MiniArt.Background = brush;
+                CrossfadeCover(HomeArt, brush);
+                CrossfadeCover(BarArt, brush);
+            }
+            else if (!ReferenceEquals(art, _lastArt) || MiniArt.Background is not (ImageBrush or DrawingBrush)) MiniArt.Background = HomeArt.Background = BarArt.Background = brush;
+            _coverBrush = brush.ImageSource == _coverBrush?.ImageSource ? _coverBrush : brush;
+            HomeArtPlaceholder.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            MiniArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
+            HomeArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
+            BarArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
+            HomeArtPlaceholder.Visibility = Visibility.Visible;
+            _coverBrush = null;
+        }
+        ArtRecord.SetCover(art);
+
+        // equaliser, glow and character accents take the cover's colour
+        if (!ReferenceEquals(art, _lastArt))
+        {
+            _lastArt = art;
+            _albumColor = _lastArt != null ? DominantColor(_lastArt) : null;
+            TintEqBars(_albumColor);
+        }
+    }
+
+    /// <summary>The cover now (null: none), for the bubble that may carry it.</summary>
+    private ImageBrush? _coverBrush;
 
     private void UpdateProgress()
     {

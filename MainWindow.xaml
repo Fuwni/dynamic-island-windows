@@ -7,7 +7,7 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
         FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="{DynamicResource Fg}"
-        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale" UseLayoutRounding="True">
 
   <Grid x:Name="Root">
 
@@ -1185,7 +1185,18 @@
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="АНИМАЦИЯ" Margin="0,0,0,10"/>
-                    <CheckBox x:Name="BounceSwitch" Style="{StaticResource Switch}" Click="Bounce_Click" Content="Пружинка"/>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Движение" FontSize="12.5" VerticalAlignment="Center"/>
+                      <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
+                        <StackPanel x:Name="MotionChoice" Orientation="Horizontal">
+                          <RadioButton x:Name="MotionOff" Style="{StaticResource Segment}" GroupName="Motion" Tag="off" Content="Выкл" Checked="MotionLevel_Checked"/>
+                          <RadioButton x:Name="MotionCalm" Style="{StaticResource Segment}" GroupName="Motion" Tag="calm" Content="Сдержанно" Checked="MotionLevel_Checked"/>
+                          <RadioButton x:Name="MotionFull" Style="{StaticResource Segment}" GroupName="Motion" Tag="full" Content="Выразительно" Checked="MotionLevel_Checked"/>
+                        </StackPanel>
+                      </Border>
+                    </DockPanel>
+                    <TextBlock x:Name="MotionSystemNote" Text="Анимации выключены в параметрах Windows — островок двигается по минимуму" FontSize="11.5"
+                               Foreground="{DynamicResource Fg3}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
                     <DockPanel Margin="0,6,0,6">
                       <TextBlock Text="Скорость анимации" FontSize="12.5" VerticalAlignment="Center"/>
                       <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">

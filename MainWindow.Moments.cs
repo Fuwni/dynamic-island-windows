@@ -47,8 +47,11 @@ public partial class MainWindow
         _h.Use(OutlineSpring(MotionSpec.EmergeHeight));
         _w.To(size.Width);
         _h.To(size.Height, MotionSpec.EmergeDelay);
-        _sx.Snap(1 - MotionSpec.EmergeStretch * 0.7);
-        _sy.Snap(1 + MotionSpec.EmergeStretch);
+        if (!Services.Motion.Calm)
+        {
+            _sx.Snap(1 - MotionSpec.EmergeStretch * 0.7);
+            _sy.Snap(1 + MotionSpec.EmergeStretch);
+        }
         _sx.Target = _sy.Target = 1;
         // the pill's content waits for the outline, then comes into focus (MorphIn starts it from nothing)
         StopContent(CompactView, 0);
@@ -69,6 +72,8 @@ public partial class MainWindow
     private Ellipse? _splitTrack;
     private TextBlock? _splitIcon;
     private Border? _splitArt;
+    private ImageBrush? _splitCover;   // the cover the bubble shows (null: the empty place)
+    private bool _splitCoverKnown;
     // the bubble as drawn this frame (island coordinates; radius 0: none), for the glass under it
     private (Point C, double R) _bubbleNow, _dropNow;
 
@@ -88,7 +93,16 @@ public partial class MainWindow
             _splitId = id;
             bool music = id == "music";
             _splitArt!.Visibility = music ? Visibility.Visible : Visibility.Collapsed;
-            if (music) _splitArt.Background = MiniArt.Background;
+            if (music && (!_splitCoverKnown || !ReferenceEquals(_splitCover, _coverBrush)))
+            {
+                // a new song's cover fades in over the old one in the bubble (it doesn't turn: the bubble is round)
+                bool fade = _coverBrush != null && _splitCover != null && _split.Value > 0.5 && !Services.Motion.Reduced && !Lite;
+                if (fade) CrossfadeCover(_splitArt, _coverBrush!);
+                else if (_coverBrush != null) _splitArt.Background = _coverBrush;
+                else _splitArt.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "ChipBg");
+                _splitCover = _coverBrush;
+                _splitCoverKnown = true;
+            }
             _splitIcon!.Text = icon ?? "";
             _splitIcon.Visibility = _splitTrack!.Visibility = music ? Visibility.Collapsed : Visibility.Visible;
             _splitRing!.Stroke = brush;
@@ -151,7 +165,7 @@ public partial class MainWindow
     {
         if (_splitId == null) return;
         _liveChoice = _splitId;
-        if (!Services.Motion.Reduced) _split.Velocity -= MotionSpec.SplitPoke;   // poked: it dips towards the pill and springs back
+        if (!Services.Motion.Calm) _split.Velocity -= MotionSpec.SplitPoke;   // poked: it dips towards the pill and springs back
         Kick(MotionSpec.SplitPokeKick);
         StartRendering();
         UpdateLive();
@@ -202,7 +216,8 @@ public partial class MainWindow
     private void DropIn()
     {
         if (Services.Motion.Reduced || Lite) return;
-        if (Vertical || Attached || _inBar || IslandTopMargin < 6) { Sag(); return; }
+        // "Сдержанно": no falling drop, the island only gives a little
+        if (Services.Motion.Calm || Vertical || Attached || _inBar || IslandTopMargin < 6) { Sag(); return; }
         _dropFalling = true;
         _dropAge = 0;
         _dropY = -IslandTopMargin - MotionSpec.DropRadius * 0.4;
@@ -214,9 +229,13 @@ public partial class MainWindow
     private void Sag()
     {
         if (Services.Motion.Reduced) return;
-        _y.Velocity += MotionSpec.DropSag;
-        _sy.Velocity -= MotionSpec.DropSquash;
-        _sx.Velocity += MotionSpec.DropSquash * 0.6;
+        bool calm = Services.Motion.Calm;
+        _y.Velocity += MotionSpec.DropSag * (calm ? 0.5 : 1);
+        if (!calm)
+        {
+            _sy.Velocity -= MotionSpec.DropSquash;
+            _sx.Velocity += MotionSpec.DropSquash * 0.6;
+        }
         Kick(MotionSpec.DropKick);
         StartRendering();
     }
@@ -320,7 +339,7 @@ public partial class MainWindow
     private void Shake()
     {
         if (Services.Motion.Reduced || _hidden) return;
-        _shake.Velocity += MotionSpec.ShakeKick;
+        _shake.Velocity += MotionSpec.ShakeKick * (Services.Motion.Calm ? 0.5 : 1);   // "Сдержанно": one nudge aside and back
         StartRendering();
     }
 

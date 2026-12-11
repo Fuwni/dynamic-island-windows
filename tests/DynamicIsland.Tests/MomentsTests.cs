@@ -18,6 +18,21 @@ public class MomentsTests
         Assert.Equal(fromRight, MainWindow.ChangedFromRight(was, now));
     }
 
+    [Theory]
+    [InlineData("timer", true)]
+    [InlineData("focus", true)]
+    [InlineData("sleep", true)]
+    [InlineData("event", true)]
+    [InlineData("game", false)]       // frames a second: a new number every second
+    [InlineData("download", false)]
+    [InlineData("progress", false)]
+    [InlineData("discord", false)]
+    [InlineData(null, false)]
+    public void OnlyCountdownsRollTheirDigits(string? live, bool rolls)
+    {
+        Assert.Equal(rolls, MainWindow.RollsDigits(live));
+    }
+
     [Fact]
     public void TheBubblesNeckTearsWhereItIsTold()
     {

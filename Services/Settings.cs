@@ -244,8 +244,10 @@ public sealed class Settings
     public bool BottomFade { get; set; } = true;
     /// <summary>Shimmering colour along the lower edge when idle: none, aurora, sunset, ocean, neon, mono.</summary>
     public string Aura { get; set; } = "aurora";
-    /// <summary>Panels land with a small springy hop.</summary>
+    /// <summary>Panels land with a small springy hop (before 2.5: now <see cref="MotionLevel"/>, which it sets when that's not chosen).</summary>
     public bool Bouncy { get; set; } = true;
+    /// <summary>The island's motion: "off" (least, as with Windows' animations off), "calm" (no bounce, no wobble), "full"; null: from <see cref="Bouncy"/>.</summary>
+    public string? MotionLevel { get; set; }
     public bool FastAnimations { get; set; }
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
     public string TabIcons { get; set; } = "hover";

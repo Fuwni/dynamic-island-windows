@@ -1444,5 +1444,10 @@
  "Глубина края": "Profundidade da borda",
  "Сила линзы": "Força da lente",
  "Радужный край": "Borda arco-íris",
- "Матовость": "Fosco"
+ "Матовость": "Fosco",
+ "Движение": "Movimento",
+ "Выкл": "Desl.",
+ "Сдержанно": "Sutil",
+ "Выразительно": "Expressivo",
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "As animações estão desativadas nas configurações do Windows — a ilha se move o mínimo"
 }

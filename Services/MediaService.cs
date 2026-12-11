@@ -420,8 +420,12 @@ public sealed class MediaService
         catch { return null; }
     }
 
+    /// <summary>When the island last asked the player to play or pause (Environment.TickCount64): that pause is meant, not a gap between songs.</summary>
+    public long AskedAt { get; private set; }
+
     public async Task TogglePlayPause()
     {
+        AskedAt = Environment.TickCount64;
         try
         {
             if (_session != null) { if (!await _session.TryTogglePlayPauseAsync()) Refused("play/pause", 0xB3); }
@@ -501,6 +505,7 @@ public sealed class MediaService
     /// <summary>The player the island shows pauses (the sleep timer). An old player only toggles: call it while it plays.</summary>
     public async Task PauseCurrent()
     {
+        AskedAt = Environment.TickCount64;
         try
         {
             if (_session != null) await _session.TryPauseAsync();

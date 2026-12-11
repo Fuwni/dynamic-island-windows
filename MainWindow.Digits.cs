@@ -30,6 +30,9 @@ public partial class MainWindow
     /// <summary>Digits may roll here: not on a side, not with light graphics or Windows' animations off.</summary>
     private bool DrumAllowed => !_upright && !Lite && !Services.Motion.Reduced && Look("clock.roll", "1") == "1";
 
+    /// <summary>Whose numbers in the pill roll: countdowns (a timer, do-not-disturb, the sleep timer, minutes to an event), not measures.</summary>
+    internal static bool RollsDigits(string? live) => live is "timer" or "focus" or "sleep" or "event";
+
     /// <summary>The effects that keep a rolling line's changing digits undrawn (its layer draws them), for its owner to keep among its own.</summary>
     private TextEffect[] Rolling(TextBlock tb) => _drums.TryGetValue(tb, out var d) ? d.Hides : [];
 
@@ -154,9 +157,14 @@ public partial class MainWindow
         string was = tb.Text;
         if (was == text) return;
         tb.Text = text;
-        if (!roll || was.Length == 0 || !DrumAllowed) { StopDrum(tb); return; }
+        long now = Environment.TickCount64;
+        bool often = _changedAt.TryGetValue(tb, out long at) && now - at < MotionSpec.DigitCalm * 1000;
+        _changedAt[tb] = now;
+        if (!roll || often || was.Length == 0 || !DrumAllowed) { StopDrum(tb); return; }
         RollDigits(tb, was, text);
     }
+
+    private readonly Dictionary<TextBlock, long> _changedAt = [];
 
     // ---------------------------------------------------------------- rings of progress
 

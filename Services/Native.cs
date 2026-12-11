@@ -26,6 +26,8 @@ internal static class Native
     public const int WM_HOTKEY = 0x0312;
     public const int WM_CLIPBOARDUPDATE = 0x031D;
     [DllImport("user32.dll")] public static extern bool AddClipboardFormatListener(IntPtr h);
+    /// <summary>A process's GDI (0) or USER (1) objects: tests look for any left behind.</summary>
+    [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process, uint which);
     [DllImport("user32.dll")] public static extern bool RemoveClipboardFormatListener(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool LockWorkStation();

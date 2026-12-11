@@ -29,7 +29,8 @@ public partial class MainWindow
     private double _audioLevel;
     private double _dripPhase;
 
-    private bool Liquid => _settings.LiquidWaves && !Lite;
+    /// <summary>The jelly: the outline ripples and wobbles (not with "Сдержанно" or less: nothing wobbles there).</summary>
+    private bool Liquid => _settings.LiquidWaves && !Lite && !Services.Motion.Calm;
     /// <summary>The waves slider: 1 at the default (60), from about 0.2 to 1.7.</summary>
     private double LiquidK => Math.Clamp(_settings.LiquidStrength, 10, 100) / 60.0;
 
@@ -37,7 +38,7 @@ public partial class MainWindow
     /// Light graphics: on weak PCs every effect is a full redraw of a see-through window on the CPU.
     /// Default: on when the graphics card is not fully accelerated or there are 4 logical cores or fewer.
     /// </summary>
-    private bool Lite => _settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver);
+    private bool Lite => (_settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver)) || _energySaver;   // Windows' energy saver wins over a choice of full graphics
 
     // the island watches its own animations: if many frames come late, light graphics switch on by themselves
     private bool _slowPcSeen;
@@ -156,6 +157,10 @@ public partial class MainWindow
         {
             _chromaticTried = true;
             _chromatic = Views.ChromaticEffect.TryCreate();
+            // WPF leaves two kernel events behind each time a ps_2_0 shader comes back onto its render thread (its
+            // software stand-in is made again; the lens's ps_3_0 has none): taken off after every opening and notice,
+            // that was ~2 handles a time for good. A second user that is never drawn keeps it there.
+            if (_chromatic != null) Root.Children.Add(new System.Windows.Controls.Border { Visibility = Visibility.Collapsed, Effect = Views.ChromaticEffect.TryCreate() });
         }
         if (_chromatic == null || IslandBody.ActualWidth < 10) return;
 
@@ -595,7 +600,7 @@ public partial class MainWindow
         el.RenderTransform = new TransformGroup { Children = { st, tt } };
 
         var begin = TimeSpan.FromMilliseconds(delayMs);
-        bool hop = _settings.Bouncy;
+        bool hop = !Services.Motion.Calm;
         // the island's own spring: the content arrives and bounces together with the outline (Fast / Calm alike)
         var spring = IslandEase();
         var move = spring.Duration;
@@ -629,7 +634,7 @@ public partial class MainWindow
     private void Release()
     {
         if (_press.Target == 100) return;
-        _press.Use(MotionSpec.Press);
+        _press.Use(Tame(MotionSpec.Press));
         _press.Target = 100;
         StartRendering();
     }

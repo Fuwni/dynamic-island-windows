@@ -176,7 +176,7 @@ public partial class MainWindow
     private void UpdateCoverAccent()
     {
         if (Application.Current.Resources["Accent"] is SolidColorBrush theme) _accentOfTheme = theme.Color;
-        bool follow = Look("cover.accent") == "1" && _lastMedia?.IsPlaying == true && _albumColor is not null && !_recording.IsRecording;
+        bool follow = Look("cover.accent") == "1" && MusicOn && _albumColor is not null && !_recording.IsRecording;
         if (!follow && _coverAccent == null) return;
         var goal = follow ? AccentFrom(_albumColor!.Value) : _accentOfTheme;
         if (_coverAccent == null)

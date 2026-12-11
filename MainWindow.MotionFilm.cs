@@ -114,6 +114,30 @@ public partial class MainWindow
         var b = Body();
         Check($"split: the bubble stands beside the pill (outline to {b.Right:0}, the pill {Island.ActualWidth:0} wide), the dots gone",
               b.Right > Island.ActualWidth + MotionSpec.SplitGap + Island.ActualHeight * 0.8 && LiveDots.Visibility != Visibility.Visible && _splitFace?.IsVisible == true);
+        // a new song with the music in the bubble: the player says "paused" for a moment and shows its own icon before
+        // the song's cover — the bubble stays out, the icon never shows, the pill (the timer's) shows no cover or character
+        var icon = OtherDemoArt(icon: true);
+        var song = OtherDemoArt();
+        bool apart = true, iconSeen = false, pillSeen = false;
+        await Film("5-song-gap", 1800, () =>
+        {
+            apart &= _split.Target == 1;
+            iconSeen |= ReferenceEquals(_lastArt, icon) || _splitArt?.Background is ImageBrush { ImageSource: var s } && ReferenceEquals(s, icon);
+            pillSeen |= MiniArt.IsVisible || Eyes.IsVisible;
+            return 0;
+        }, async () =>
+        {
+            _demoMedia = _demoMedia! with { IsPlaying = false };
+            UpdateMediaUi(); UpdateLive();
+            await Task.Delay(300);
+            _demoMedia = _demoMedia! with { IsPlaying = true, Title = "Следующая песня", Art = icon };
+            UpdateMediaUi(); UpdateLive();
+            await Task.Delay(250);
+            _demoMedia = _demoMedia! with { Art = song };
+            UpdateMediaUi(); UpdateLive();
+        });
+        Check($"song gap: the bubble stays out ({apart}), the player's icon never shows ({!iconSeen}), no cover or character flashes in the pill ({!pillSeen}), the song's cover in the end ({ReferenceEquals(_lastArt, song)})",
+              apart && !iconSeen && !pillSeen && ReferenceEquals(_lastArt, song));
         await Film("5-split-swap", 900, null, SplitClicked);
         _tick.Stop();
         _timer.Reset();
@@ -176,7 +200,7 @@ public partial class MainWindow
         UpdateMediaUi();
         await Task.Delay(500);
         bool edgeOn = false;
-        await Film("13-cover", 1000, () => { if (MiniArt.RenderTransform is ScaleTransform st && st.ScaleX < 0.2) edgeOn = true; return 0; }, () =>
+        await Film("13-cover", 1500, () => { if (MiniArt.RenderTransform is ScaleTransform st && st.ScaleX < 0.2) edgeOn = true; return 0; }, () =>
         {
             _demoMedia = _demoMedia! with { Title = "Другая песня", Art = OtherDemoArt() };
             UpdateMediaUi();
@@ -191,7 +215,7 @@ public partial class MainWindow
         // at rest nothing is drawn
         _demoMedia = _demoMedia! with { IsPlaying = false };
         UpdateMediaUi();
-        await Task.Delay(2500);
+        await Task.Delay(4000);   // the music keeps its place 1.5 s first (a gap between songs?)
         long before = _islandFrames;
         await Task.Delay(1500);
         Check($"rest: no frames in 1.5 s ({_islandFrames - before})", _islandFrames - before == 0);
@@ -246,13 +270,22 @@ public partial class MainWindow
         Application.Current.Shutdown();
     }
 
-    private static BitmapImage OtherDemoArt()
+    /// <summary>A cover other than the demo's; icon: a player's own picture (a red circle on white).</summary>
+    private static BitmapImage OtherDemoArt(bool icon = false)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x30, 0xD1, 0x58), Color.FromRgb(0x0A, 0x84, 0xFF), 45), null, new Rect(0, 0, 200, 200));
-            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)), null, new Point(70, 80), 40, 40);
+            if (icon)
+            {
+                dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, 200, 200));
+                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(0xFF, 0x00, 0x33)), null, new Point(100, 100), 70, 70);
+            }
+            else
+            {
+                dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x30, 0xD1, 0x58), Color.FromRgb(0x0A, 0x84, 0xFF), 45), null, new Rect(0, 0, 200, 200));
+                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)), null, new Point(70, 80), 40, 40);
+            }
         }
         var rtb = new RenderTargetBitmap(200, 200, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(dv);

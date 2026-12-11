@@ -18,7 +18,12 @@ namespace DynamicIsland;
 /// </summary>
 public partial class MainWindow
 {
-    private bool LiquidGlass => _settings.Scene == "liquid" && _settings.Glass && !Lite;
+    /// <summary>
+    /// The lens on the picture under the island (the top level of the glass): not with light graphics, Windows'
+    /// transparency off (a solid island then), nor on battery unless full graphics were chosen (frosted glass then).
+    /// </summary>
+    private bool LiquidGlass => LiquidGlassWanted && !Lite && IslandGlass && !(_onBattery && _settings.LiteGraphics != false);
+    private bool LiquidGlassWanted => _settings.Scene == "liquid" && _settings.Glass;
     /// <summary>"Полупрозрачная": no picture and no blur, the island itself is see-through (costs nothing, so with light graphics too).</summary>
     private bool ClearGlass => _settings.Scene == "clear" && IslandGlass;
     /// <summary>"Матовая": the strongly blurred picture under an even tint, no lens at the rim.</summary>

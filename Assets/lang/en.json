@@ -1444,5 +1444,10 @@
  "Глубина края": "Edge depth",
  "Сила линзы": "Lens strength",
  "Радужный край": "Rainbow edge",
- "Матовость": "Frost"
+ "Матовость": "Frost",
+ "Движение": "Motion",
+ "Выкл": "Off",
+ "Сдержанно": "Subtle",
+ "Выразительно": "Expressive",
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animations are off in Windows settings — the island moves as little as it can"
 }

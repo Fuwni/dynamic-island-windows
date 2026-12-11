@@ -61,6 +61,11 @@ public partial class MainWindow : Window
     public MainWindow(string[] args)
     {
         InitializeComponent();
+        ApplyMotionLevel();
+#if DEBUG
+        int filmStart = Array.IndexOf(args, "--film-start");
+        if (filmStart >= 0) FilmStart(args.ElementAtOrDefault(filmStart + 1) ?? System.IO.Path.GetTempPath());
+#endif
         _composed = ComposedWanted(args);
         if (_composed) UseComposedWindow();
         _hitPoll.Tick += (_, _) => PollClickThrough();
@@ -1464,7 +1469,7 @@ public partial class MainWindow : Window
                     Settings.ReadOnly = true;
                     Island.IsHitTestVisible = false; _settings.ExpandOnHover = false;
                     await Task.Delay(4000);
-                    Log.Write($"morphtest: bouncy={_settings.Bouncy}, fast={_settings.FastAnimations}, reduced={Services.Motion.Reduced}");
+                    Log.Write($"morphtest: motion={Services.Motion.Level}, fast={_settings.FastAnimations}, reduced={Services.Motion.Reduced}");
                     async Task Record(string name, Action go, bool shots)
                     {
                         double w0 = _w.Value, h0 = _h.Value;
@@ -3015,6 +3020,7 @@ public partial class MainWindow : Window
                 if (action == "comptest") { await RunCompositionTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "backdroptest") { await RunBackdropTestAsync(); return; }
                 if (action == "motionfilm") { await RunMotionFilmAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
+                if (action == "systemtest") { await RunSystemTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowofftest") { await RunSnowOffTestAsync(); return; }
                 if (action == "snowheaptest") { await RunSnowHeapTestAsync(args[r + 2]); return; }
@@ -3841,13 +3847,33 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// A spring of the outline as Settings want it: "Fast" plays it quicker with the same feel; calm (not bouncy) and
-    /// Windows' reduced animations take the overshoot out, as Morph island does for reduced motion.
+    /// A spring of the outline as Settings want it: "Fast" plays it quicker with the same feel; "Сдержанно" and less
+    /// (Windows' animations off too) take the overshoot out, as Morph island does for reduced motion.
     /// </summary>
     private MotionSpec.Preset OutlineSpring(MotionSpec.Preset p)
     {
         if (_settings.FastAnimations) p = p.Faster(MotionSpec.FastFactor);
-        return !_settings.Bouncy || Services.Motion.Reduced ? p.Calm : p;
+        return Tame(p);
+    }
+
+    /// <summary>"Сдержанно" or less: the spring keeps its pace but never goes past its goal.</summary>
+    private static MotionSpec.Preset Tame(MotionSpec.Preset p) => Services.Motion.Calm ? p.Calm : p;
+
+    /// <summary>The motion setting (or, with none chosen, the old "Пружинка" switch) and Windows' animations switch, into every spring of the island.</summary>
+    private void ApplyMotionLevel()
+    {
+        Services.Motion.Level = _settings.MotionLevel ?? (_settings.Bouncy ? "full" : "calm");
+        _y.Use(Tame(MotionSpec.Lift));
+        _press.Use(Tame(MotionSpec.Press));
+        _sx.Use(Tame(MotionSpec.Jelly));
+        _sy.Use(Tame(MotionSpec.Jelly));
+        _skew.Use(Tame(MotionSpec.Skew));
+        _hover.Use(Tame(MotionSpec.Hover));
+        _magX.Use(Tame(MotionSpec.Hover));
+        _magY.Use(Tame(MotionSpec.Hover));
+        _shake.Use(Tame(MotionSpec.Shake));
+        if (!Liquid) { _ripple = 0; _skew.Snap(0); _sx.Snap(1); _sy.Snap(1); }   // no wobble left halfway
+        if (Services.Motion.Reduced && _drums.Count > 0) foreach (var tb in _drums.Keys.ToList()) StopDrum(tb);
     }
 
     /// <summary>A change of state gives the island a little push (Morph island: more when it grows).</summary>
@@ -4173,7 +4199,7 @@ public partial class MainWindow : Window
         {
             LeanPressAt(e.GetPosition(Island));   // it gives way where it was pressed
             Squish(1 - 0.045 * LiquidK);
-            if (!Services.Motion.Reduced) { _press.Use(MotionSpec.PressDown); _press.Target = MotionSpec.PressScale * 100; StartRendering(); }
+            if (!Services.Motion.Reduced) { _press.Use(Tame(MotionSpec.PressDown)); _press.Target = MotionSpec.PressScale * 100; StartRendering(); }
         }
         if (interactive) return;
         _pressed = true;
@@ -4498,11 +4524,14 @@ public partial class MainWindow : Window
 
     private void UpdateEyesVisibility()
     {
-        bool playing = _lastMedia?.IsPlaying == true;
-        bool showArt = (playing && _lastMedia?.Art != null || _atelier && _atelierPart == "cover") && !_recording.IsRecording;   // the Atelier shows the cover's place
+        bool playing = MusicOn;
+        // an activity with an icon of its own (a timer, a game) owns the pill's left: the cover and the character wait,
+        // also while the music's change of song is shown
+        bool live = LiveSlot.Visibility == Visibility.Visible;
+        bool showArt = (playing && _lastArt != null || _atelier && _atelierPart == "cover") && !_recording.IsRecording && !live;   // the Atelier shows the cover's place
         RecDot.Visibility = _recording.IsRecording ? Visibility.Visible : Visibility.Collapsed;
         MiniArt.Visibility = showArt ? Visibility.Visible : Visibility.Collapsed;
-        Eyes.Visibility = !_recording.IsRecording ? Visibility.Visible : Visibility.Collapsed; // the character stays next to the cover
+        Eyes.Visibility = !_recording.IsRecording && !live ? Visibility.Visible : Visibility.Collapsed; // the character stays next to the cover
         EqBars.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         UpdatePillRight();
         UpdateCoverSpin();

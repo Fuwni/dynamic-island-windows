@@ -64,6 +64,7 @@ public partial class MainWindow
         Safely("shell hook", InitShellHook);
         Safely("check page", InitSelfCheck);
         Safely("widgets", InitWidgets);
+        Safely("system settings", WatchSystemSettings);
         Safely("welcome", InitWelcome);
 
         Safely("timer page", InitTimerPage);
@@ -87,7 +88,7 @@ public partial class MainWindow
         WatchTyping();
         UpdateIdleDim();
         _timer.Tick();
-        UpdateEyesVisibility();
+        SyncMusicShown();
 
         string? icon = null, text = null;
         double ring = -1;
@@ -131,7 +132,7 @@ public partial class MainWindow
                 var mins = (int)Math.Ceiling((ev.Start - DateTime.Now).TotalMinutes);
                 lives.Add(("event", "\uE787", mins <= 0 ? L.F("Сейчас: {0}", Shorten(ev.Title, 26)) : L.F("{0} · через {1} мин", Shorten(ev.Title, 22), mins), -1, ringBrush));
             }
-            if (_lastMedia?.IsPlaying == true)
+            if (MusicOn)
             {
                 string? karaoke = _settings.Karaoke && !NoKaraokeHere && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
@@ -156,8 +157,8 @@ public partial class MainWindow
             LiveRing.Stroke = ringBrush;
             // a job's percentage glides; a spinner (a download) or a call's light just steps
             SetRing(LiveRing, _liveRingAt, 22, 2.5, ring, glide: pick.Id is "timer" or "progress" or "sleep" && pick.Id == _liveTextOf);
-            Eyes.Visibility = MiniArt.Visibility = Visibility.Collapsed;
         }
+        UpdateEyesVisibility();
         // karaoke has its own view (light running over the words, lines springing in); anything else is plain text
         bool kara = pick.Id == "music" && text != null && _mode == Mode.Compact;
         if (kara != (Karaoke.Visibility == Visibility.Visible))
@@ -169,10 +170,11 @@ public partial class MainWindow
         if (kara) Karaoke.Tint = _albumColor;
         else if (text != null)
         {
-            // the same activity's numbers changing (a timer's seconds, a job's percentage) turn over like a drum
+            // the same countdown's numbers changing turn over like a drum; measures (a game's frames, a speed, a
+            // percentage) change too often for one: they just change
             bool same = pick.Id == _liveTextOf;
             if (!same) ClearClockFx();
-            if (CompactTime.Text != text) SetRolling(CompactTime, text, roll: same && _mode == Mode.Compact);
+            if (CompactTime.Text != text) SetRolling(CompactTime, text, roll: same && _mode == Mode.Compact && RollsDigits(pick.Id));
             PaintClock();
         }
         string? owner = text != null && !kara ? pick.Id : null;

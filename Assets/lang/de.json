@@ -1444,5 +1444,10 @@
  "Глубина края": "Randtiefe",
  "Сила линзы": "Linsenstärke",
  "Радужный край": "Regenbogenrand",
- "Матовость": "Mattierung"
+ "Матовость": "Mattierung",
+ "Движение": "Bewegung",
+ "Выкл": "Aus",
+ "Сдержанно": "Dezent",
+ "Выразительно": "Lebhaft",
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animationen sind in den Windows-Einstellungen aus – die Insel bewegt sich so wenig wie möglich"
 }

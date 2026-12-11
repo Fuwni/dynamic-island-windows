@@ -527,7 +527,7 @@ public partial class MainWindow
         }
         FrostHost.BeginAnimation(OpacityProperty, null);
         FrostHost.Opacity = 1;
-        SetFrostCovers(true);
+        SetFrostCovers(true, fade: !Services.Motion.Reduced);   // the first picture (at start, after a game): the fill thins over it, no pop
         return true;
     }
 
@@ -914,7 +914,7 @@ public partial class MainWindow
         FadeSwitch.Visibility = liquid ? Visibility.Collapsed : Visibility.Visible;
         TintLabel.Text = $"{_settings.GlassTint}%";
         FadeSwitch.IsChecked = _settings.BottomFade;
-        BounceSwitch.IsChecked = _settings.Bouncy;
+        RefreshMotionChoice();
         (_settings.FastAnimations ? SpeedFast : SpeedNormal).IsChecked = true;
         (_settings.TabIcons == "always" ? IconsAlways : IconsHover).IsChecked = true;
         foreach (RadioButton chip in AuraChips.Children)
@@ -977,11 +977,27 @@ public partial class MainWindow
         ApplyGlass();
     }
 
-    private void Bounce_Click(object sender, RoutedEventArgs e)
+    /// <summary>The motion choice as it is; with Windows' animations off it shows "Выкл", can't be changed, and says why.</summary>
+    private void RefreshMotionChoice()
     {
-        _settings.Bouncy = BounceSwitch.IsChecked == true;
+        bool system = Services.Motion.SystemReduced;
+        string level = system ? "off" : Services.Motion.Level;
+        foreach (RadioButton r in MotionChoice.Children) r.IsChecked = (string)r.Tag == level;
+        MotionChoice.IsEnabled = !system;
+        MotionChoice.Opacity = system ? 0.5 : 1;
+        MotionSystemNote.Visibility = system ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void MotionLevel_Checked(object sender, RoutedEventArgs e)
+    {
+        var level = (string)((FrameworkElement)sender).Tag;
+        if (_settingsLoading || !IsLoaded || Services.Motion.SystemReduced || level == Services.Motion.Level) return;
+        _settings.MotionLevel = level;
+        _settings.Bouncy = level == "full";   // an older version reading these settings keeps the closest feel
         _settings.Save();
-        if (_settings.Bouncy) Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
+        ApplyMotionLevel();
+        Remeasure();   // the jelly's room above and below comes or goes with it
+        if (level == "full") Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
     }
 
     private void Speed_Checked(object sender, RoutedEventArgs e)

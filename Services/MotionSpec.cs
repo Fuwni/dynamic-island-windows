@@ -128,9 +128,11 @@ public static class MotionSpec
     public static readonly Preset Shake = new(2200, 14);
     public const double ShakeKick = 330;
 
-    /// <summary>A digit turning over (a clock, a timer, a percentage): the old one rolls up and out, the new one in.</summary>
+    /// <summary>A digit turning over (a clock, a countdown): the old one rolls up and out, the new one in.</summary>
     public static readonly Preset Digit = Preset.Of(0.36, 0.8);
     public const double DigitStagger = 0.04;
+    /// <summary>A number that changes again sooner than this (s) just changes: a drum that never rests is noise.</summary>
+    public const double DigitCalm = 0.6;
 
     /// <summary>A ring or bar of progress following its value; changes smaller than this (px along it) just land.</summary>
     public static readonly Preset Progress = Smooth;
@@ -141,6 +143,13 @@ public static class MotionSpec
     /// <summary>A new cover where it can't turn (a tile's background): the new one fades in over the old (s).</summary>
     public const double CoverFade = 0.4;
     public static readonly Preset CoverTurnIn = Bouncy;
+    /// <summary>
+    /// A new cover of music already shown waits until it has stayed this long (s): YouTube Music in Chrome shows its
+    /// own icon for a moment before the song's cover.
+    /// </summary>
+    public const double CoverSettle = 0.6;
+    /// <summary>Between two songs a player may say "paused" for a moment: that long (s) the music keeps its place on the island.</summary>
+    public const double SongGap = 1.5;
 
     // ---- how close counts as there, in the value's own units
     public const double Px = 0.15;
