@@ -113,6 +113,12 @@ public static class Recurrence
             {
                 int year = start.Year + (int)(k * r.Interval);
                 first = new DateTime(year, 1, 1);
+                // BYDAY alone spans the whole year, as RFC 5545 has it: "BYDAY=MO" is every Monday, "20MO" the year's 20th
+                if (r.ByDay.Count > 0 && r.ByMonth.Count == 0 && r.ByMonthDay.Count == 0)
+                {
+                    days = Weekdays(first, DateTime.IsLeapYear(year) ? 366 : 365, r.ByDay);
+                    break;
+                }
                 List<int> months = r.ByMonth.Count > 0 ? r.ByMonth.Where(m => m is >= 1 and <= 12).Distinct().OrderBy(m => m).ToList() : [start.Month];
                 days = months.SelectMany(m => InMonth(new DateTime(year, m, 1), r, start.Day)).ToList();
                 break;
@@ -140,17 +146,24 @@ public static class Recurrence
         var byMonthDay = r.ByMonthDay.Select(md => md > 0 ? md : dim + md + 1).Where(d => d >= 1 && d <= dim).Select(d => first.AddDays(d - 1)).ToList();
         if (r.ByDay.Count > 0)
         {
-            var picked = new List<DateTime>();
-            foreach (var (ord, dow) in r.ByDay)
-            {
-                var all = Enumerable.Range(0, dim).Select(i => first.AddDays(i)).Where(d => d.DayOfWeek == dow).ToList();
-                if (ord == 0) picked.AddRange(all);
-                else if (ord > 0 && ord <= all.Count) picked.Add(all[ord - 1]);
-                else if (ord < 0 && -ord <= all.Count) picked.Add(all[all.Count + ord]);
-            }
+            var picked = Weekdays(first, dim, r.ByDay);
             return r.ByMonthDay.Count > 0 ? picked.Intersect(byMonthDay).ToList() : picked;
         }
         if (r.ByMonthDay.Count > 0) return byMonthDay;
         return startDay <= dim ? [first.AddDays(startDay - 1)] : [];   // the 31st in a month of 30: none that month
+    }
+
+    /// <summary>The days BYDAY picks among the given ones from first: every Monday ("MO"), the first ("1MO"), the last ("-1MO").</summary>
+    private static List<DateTime> Weekdays(DateTime first, int length, IReadOnlyList<(int Ord, DayOfWeek Day)> byDay)
+    {
+        var picked = new List<DateTime>();
+        foreach (var (ord, dow) in byDay)
+        {
+            var all = Enumerable.Range(0, length).Select(i => first.AddDays(i)).Where(d => d.DayOfWeek == dow).ToList();
+            if (ord == 0) picked.AddRange(all);
+            else if (ord > 0 && ord <= all.Count) picked.Add(all[ord - 1]);
+            else if (ord < 0 && -ord <= all.Count) picked.Add(all[all.Count + ord]);
+        }
+        return picked;
     }
 }

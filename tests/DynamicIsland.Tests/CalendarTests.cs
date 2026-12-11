@@ -105,6 +105,23 @@ public class CalendarTests
     }
 
     [Fact]
+    public void Yearly_by_weekday_alone_spans_the_whole_year()
+    {
+        // every Monday, not only January's
+        var got = Read(Ics("UID:ym\nSUMMARY:x\nDTSTART:20260105T090000\nRRULE:FREQ=YEARLY;BYDAY=MO"), new DateTime(2026, 6, 1), new DateTime(2026, 6, 30, 23, 0, 0));
+        Assert.Equal([new DateTime(2026, 6, 1, 9, 0, 0), new DateTime(2026, 6, 8, 9, 0, 0), new DateTime(2026, 6, 15, 9, 0, 0), new DateTime(2026, 6, 22, 9, 0, 0), new DateTime(2026, 6, 29, 9, 0, 0)],
+                     got.Select(e => e.Start));
+        // the year's 20th Monday, and BYSETPOS counted over the year
+        got = Read(Ics("UID:y20\nSUMMARY:x\nDTSTART:20260518T090000\nRRULE:FREQ=YEARLY;BYDAY=20MO;COUNT=2"), new DateTime(2026, 1, 1), new DateTime(2027, 12, 31));
+        Assert.Equal([new DateTime(2026, 5, 18), new DateTime(2027, 5, 17)], got.Select(e => e.Start.Date));
+        got = Read(Ics("UID:yp\nSUMMARY:x\nDTSTART:20260309T090000\nRRULE:FREQ=YEARLY;BYDAY=MO;BYSETPOS=10;COUNT=2"), new DateTime(2026, 1, 1), new DateTime(2027, 12, 31));
+        Assert.Equal([new DateTime(2026, 3, 9), new DateTime(2027, 3, 8)], got.Select(e => e.Start.Date));
+        // with BYMONTH it stays in that month: the fourth Thursday of November
+        got = Read(Ics("UID:tg\nSUMMARY:x\nDTSTART:20261126T120000\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH;COUNT=2"), new DateTime(2026, 1, 1), new DateTime(2027, 12, 31));
+        Assert.Equal([new DateTime(2026, 11, 26), new DateTime(2027, 11, 25)], got.Select(e => e.Start.Date));
+    }
+
+    [Fact]
     public void A_repeat_keeps_its_own_zones_time_across_a_change_of_the_clocks()   // C08
     {
         var ics = Ics("UID:berlin\nSUMMARY:x\nDTSTART;TZID=Europe/Berlin:20260322T090000\nRRULE:FREQ=WEEKLY;COUNT=2");
