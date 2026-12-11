@@ -26,7 +26,7 @@ public partial class MainWindow
     /// strength). The glass's picture reaches that much lower: cut at the island's own bottom, its blur faded to
     /// 0.81 at the tip of a drip and the dripping part looked thinner than the rest.
     /// </summary>
-    private double DripRoom => Liquid && _settings.MusicWaves && !_settings.Docked ? Math.Ceiling(10.2 * LiquidK) : 0;
+    private double DripRoom => Liquid && _settings.MusicWaves && !Attached ? Math.Ceiling(10.2 * LiquidK) : 0;
     private double _frostHalf = 200, _frostHeight = 80;
     private byte[]? _frostPixels;
     private long _frostSig;
@@ -44,6 +44,7 @@ public partial class MainWindow
         ("ocean", L.T("Океан"), ["#00C6FF", "#0072FF", "#00E0B0"]),
         ("neon", L.T("Неон"), ["#39FF14", "#00F0FF", "#FF00E5"]),
         ("mono", L.T("Иней"), ["#FFFFFF", "#8E8E93", "#D1D1D6"]),
+        ("festive", L.T("Праздник"), ["#E5383B", "#FFC94D", "#C81D25"]),
     ];
 
     private void InitGlass()
@@ -56,6 +57,11 @@ public partial class MainWindow
         SetupAura();
         UpdatePageDots();
         ApplyTabIconsMode();
+        // the character comes and goes, the clock and the chosen tab's name change width, the island morphs: the
+        // icons are fitted again
+        HeaderRight.SizeChanged += (_, _) => FitTabStrip();
+        TabStrip.SizeChanged += (_, _) => FitTabStrip();
+        ExpandedView.SizeChanged += (_, _) => FitTabStrip();
     }
 
     // ================================================================ fill: tint + transparent bottom
@@ -78,6 +84,7 @@ public partial class MainWindow
     private void ApplyGlass()
     {
         UpdateGlassFill();
+        SyncWidgetTint();   // the widgets' live glass takes the island's tint
         ApplyCaptureExclusion();
         FrostHost.Visibility = IslandGlass ? Visibility.Visible : Visibility.Collapsed;
         if (IslandGlass) CaptureFrost();
@@ -116,8 +123,16 @@ public partial class MainWindow
         }
 
         Color A(double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
-        var fill = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
-        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !_settings.Docked ? body : 1), 0));          // the top meets the screen edge: solid
+        // from the edge it is attached to outward (folded on a side, the pill lies along that edge)
+        var (fillFrom, fillTo) = _edge switch
+        {
+            Edge.Bottom when !_inBar => (new Point(0.5, 1), new Point(0.5, 0)),
+            Edge.Left when _mode == Mode.Compact => (new Point(0, 0.5), new Point(1, 0.5)),
+            Edge.Right when _mode == Mode.Compact => (new Point(1, 0.5), new Point(0, 0.5)),
+            _ => (new Point(0.5, 0), new Point(0.5, 1)),
+        };
+        var fill = new LinearGradientBrush { StartPoint = fillFrom, EndPoint = fillTo };
+        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !TopNotch ? body : 1), 0));          // the top edge of the screen meets it: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
         fill.GradientStops.Add(new GradientStop(A(body), 0.5));
         fill.GradientStops.Add(new GradientStop(A(bottom), 1));
@@ -178,7 +193,9 @@ public partial class MainWindow
     private void ApplyCaptureExclusion()
     {
         bool hide = HideFromCapture;
-        if (_sideToast != null) _sideToast.HideFromCapture = hide;   // the notice beside the open island goes along
+        if (_sideToast != null) _sideToast.HideFromCapture = hide;
+        if (_snowfall != null) _snowfall.HideFromCapture = hide;   // the notice beside the open island goes along
+        if (_atelierPanel != null) _atelierPanel.HideFromCapture = hide;
         if (_hwnd == IntPtr.Zero || _excluded == hide) return;
         _excluded = hide;
         if (!Native.SetWindowDisplayAffinity(_hwnd, _excluded == true ? Native.WDA_EXCLUDEFROMCAPTURE : 0))
@@ -700,7 +717,7 @@ public partial class MainWindow
 
     private void TabArea_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (_settings.TabIcons == "always") return;
+        if (_settings.TabIcons == "always" || _atelier && _atelierPart == "tabs") return;   // the Atelier keeps the icons out to be chosen
         // a short grace period: crossing a gap between icons must not flicker the strip
         _iconsHide.Tick -= HideIconsTick;
         _iconsHide.Tick += HideIconsTick;
@@ -758,7 +775,63 @@ public partial class MainWindow
         });
     }
 
+    private bool _fittingTabs;
+
+    /// <summary>
+    /// The tab icons share the header's row with its right side (the character, the menu button, the clock) and
+    /// must stop short of it: on a narrow page they close up, and if that is not enough the chosen tab drops its name.
+    /// While the island grows or shrinks to a page the icons follow its width; the name goes by the page's own, so
+    /// the spring's overshoot doesn't make it blink.
+    /// </summary>
+    private void FitTabStrip()
+    {
+        if (_fittingTabs) return;
+        _fittingTabs = true;
+        try
+        {
+            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            HeaderRight.Measure(any);
+            double right = HeaderRight.DesiredSize.Width + 10;
+            double page = CurrentPage.Width - right;
+            double now = ExpandedView.ActualWidth > 0 ? Math.Min(page, ExpandedView.ActualWidth - right) : page;
+            double StripAt(double pad, bool name) { SqueezeTabs(pad, name); TabStrip.Measure(any); return TabStrip.DesiredSize.Width; }
+            bool named = StripAt(5, true) <= page;
+            double over = StripAt(10, named) - now;
+            if (over > 0) SqueezeTabs(Math.Max(5, 10 - over / (2 * Math.Max(1, PageTabs.Count(t => t.IsChecked != true)))), named);
+        }
+        finally { _fittingTabs = false; }
+    }
+
+    /// <summary>The side padding of the tabs not chosen (10 is the template's own), and whether the chosen one shows its name.</summary>
+    private void SqueezeTabs(double pad, bool name)
+    {
+        foreach (var tab in AllPageTabs)
+        {
+            tab.ApplyTemplate();
+            if (tab.Template?.FindName("Pad", tab) is Border b)
+            {
+                if (pad >= 10 || tab.IsChecked == true) { b.ClearValue(Border.PaddingProperty); b.ClearValue(MinWidthProperty); }
+                else { b.Padding = new Thickness(pad, 7, pad, 7); b.MinWidth = 2 * pad + 14; }
+            }
+            if (tab.Template?.FindName("Label", tab) is UIElement label)
+            {
+                if (name) label.ClearValue(VisibilityProperty);
+                else label.Visibility = Visibility.Collapsed;
+                // the strip is measured right away: each element up to it would answer with its size from before
+                for (var d = (DependencyObject)label; d != null && d != TabStrip; d = VisualTreeHelper.GetParent(d)) (d as UIElement)?.InvalidateMeasure();
+            }
+        }
+        TabStrip.InvalidateMeasure();
+    }
+
     // ================================================================ settings: sidebar, look controls
+
+    /// <summary>Opens the settings page that holds this element (pages are found by what is on them, not by their place).</summary>
+    private void ShowSettingsPageOf(FrameworkElement element)
+    {
+        foreach (RadioButton nav in SettingsNav.Children)
+            if (SettingsSections.Children[SettingsNav.Children.IndexOf(nav)] is FrameworkElement sec && (sec == element || sec.IsAncestorOf(element))) { nav.IsChecked = true; return; }
+    }
 
     private void BuildSettingsNav()
     {
@@ -812,9 +885,9 @@ public partial class MainWindow
 
     private void RefreshLookControls()
     {
-        foreach (var card in new[] { StyleDocked, StyleFloating })
+        foreach (var card in new[] { StyleDocked, StyleFloating, StyleSide, StyleTaskbar })
         {
-            bool on = ((string)card.Tag == "dock") == _settings.Docked;
+            bool on = (string)card.Tag == PlacementTag;
             if (on) card.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
             else card.BorderBrush = Brushes.Transparent;
         }
@@ -838,9 +911,7 @@ public partial class MainWindow
 
     private void StyleCard_Click(object sender, MouseButtonEventArgs e)
     {
-        _settings.Docked = (string)((FrameworkElement)sender).Tag == "dock";
-        ApplyDock(animate: true);
-        SavePosition();
+        SetPlacement((string)((FrameworkElement)sender).Tag);
         RefreshLookControls();
         PlayChromatic(5);
     }

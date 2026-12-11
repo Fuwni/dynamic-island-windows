@@ -160,6 +160,58 @@ internal static class Native
         return false;
     }
 
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+
+    /// <summary>The window draws its own picture into a device context, all of it (DirectX content too: PW_RENDERFULLCONTENT).</summary>
+    public static bool PrintFull(IntPtr h, IntPtr hdc) => PrintWindow(h, hdc, 2);
+
+    /// <summary>
+    /// The window a live wallpaper (Wallpaper Engine, Lively) is drawn in, without the desktop's icons and without
+    /// any program's window: Progman's own WorkerW (Windows 11 24H2 and later) or the WorkerW behind Progman
+    /// (earlier). Zero: none. Only looked up, never changed.
+    /// </summary>
+    public static IntPtr WallpaperWindow()
+    {
+        var progman = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null);
+        if (progman != IntPtr.Zero)
+        {
+            var inner = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            if (inner != IntPtr.Zero && IsWindowVisible(inner)) return inner;
+        }
+        for (var w = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "WorkerW", null); w != IntPtr.Zero; w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null))
+            if (IsWindowVisible(w) && FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero && GetWindowRect(w, out var r) && r.Right - r.Left > 100) return w;
+        return IntPtr.Zero;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? title);
+
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    public static IntPtr RootWindow(IntPtr h) => GetAncestor(h, 2);     // GA_ROOT: the top-level window a child belongs to
+    public static IntPtr NextWindow(IntPtr h) => GetWindow(h, 2);       // GW_HWNDNEXT: the one below
+    public static IntPtr PreviousWindow(IntPtr h) => GetWindow(h, 3);   // GW_HWNDPREV: the one above
+
+    /// <summary>
+    /// The desktop's own top-level window: the one holding the icons (Progman, or a WorkerW when a live wallpaper
+    /// program has put one in between). Only looked up, never changed.
+    /// </summary>
+    public static IntPtr DesktopWindow()
+    {
+        var progman = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null);
+        if (progman != IntPtr.Zero && FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return progman;
+        for (var w = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "WorkerW", null); w != IntPtr.Zero; w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null))
+            if (FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return w;
+        return progman;
+    }
+
+    /// <summary>The taskbars: the main one and one per other screen (when Windows shows the taskbar on all screens).</summary>
+    public static IEnumerable<IntPtr> Taskbars()
+    {
+        var main = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+        if (main != IntPtr.Zero) yield return main;
+        for (var h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_SecondaryTrayWnd", null); h != IntPtr.Zero; h = FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null))
+            yield return h;
+    }
+
     public static void KeepTopmost(IntPtr h)
     {
         const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
@@ -171,6 +223,80 @@ internal static class Native
         const uint KEYUP = 0x2;
         keybd_event(vk, 0, 0, UIntPtr.Zero);
         keybd_event(vk, 0, KEYUP, UIntPtr.Zero);
+    }
+
+    // ------------------------------------------------------------------ the keyboard: layouts, the layout fix
+
+    [DllImport("user32.dll")] public static extern short GetKeyState(int key);
+    [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint threadId);
+    [DllImport("user32.dll")] private static extern int GetKeyboardLayoutList(int n, [Out] IntPtr[]? list);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ToUnicodeEx(uint vk, uint scan, byte[] state, [Out] StringBuilder buffer, int size, uint flags, IntPtr layout);
+    [DllImport("user32.dll")] public static extern uint MapVirtualKeyEx(uint code, uint type, IntPtr layout);
+
+    /// <summary>The keyboard layouts the user has (Windows' language list).</summary>
+    public static IntPtr[] KeyboardLayouts()
+    {
+        int n = GetKeyboardLayoutList(0, null);
+        if (n <= 0) return [];
+        var list = new IntPtr[n];
+        n = GetKeyboardLayoutList(n, list);
+        return list[..Math.Max(0, n)];
+    }
+
+    public delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
+    [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
+    [DllImport("user32.dll")] public static extern int GetMessage(out MSG msg, IntPtr h, uint min, uint max);
+    [DllImport("user32.dll")] public static extern IntPtr DispatchMessage(ref MSG msg);
+    [DllImport("user32.dll")] public static extern bool PostThreadMessage(uint thread, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
+    [StructLayout(LayoutKind.Explicit)]
+    public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT { public uint type; public INPUTUNION u; }
+    [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GUITHREADINFO { public int cbSize; public uint flags; public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret; public RECT rcCaret; }
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+
+    /// <summary>The control with the keyboard in that thread's windows (zero when it can't be told).</summary>
+    public static IntPtr FocusOf(uint thread)
+    {
+        var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        return GetGUIThreadInfo(thread, ref info) ? info.hwndFocus : IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RAWINPUTDEVICE { public ushort usUsagePage, usUsage; public uint dwFlags; public IntPtr hwndTarget; }
+    [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint n, uint size);
+    [DllImport("user32.dll")] public static extern uint GetRawInputData(IntPtr raw, uint command, IntPtr data, ref uint size, uint headerSize);
+
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int cls, out int info, int size, out int returned);
+
+    /// <summary>Does the process run as administrator? Null when that can't be told (a protected one, or one above ours).</summary>
+    public static bool? IsElevated(uint pid)
+    {
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (int)pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            if (!OpenProcessToken(h, 0x0008, out var token)) return null;   // TOKEN_QUERY
+            try { return GetTokenInformation(token, 20, out int elevated, 4, out _) ? elevated != 0 : null; }   // TokenElevation
+            finally { CloseHandle(token); }
+        }
+        finally { CloseHandle(h); }
     }
 
     // ------------------------------------------------------------------ Magnification API (MagCapture)
@@ -198,6 +324,23 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool DestroyWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr hwnd, out uint affinity);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string? name);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, uint size);
+    /// <summary>The 8.3 form of a path ("C:\PROGRA~1\…"), null where the drive keeps none.</summary>
+    public static string? ShortPath(string path)
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        uint n = GetShortPathName(path, sb, (uint)sb.Capacity);
+        return n > 0 && n < sb.Capacity ? sb.ToString() : null;
+    }
+    [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    public const int WS_EX_NOREDIRECTIONBITMAP = 0x00200000, WS_EX_TRANSPARENT = 0x20, WS_EX_NOACTIVATE = 0x08000000;
+    public const uint LWA_ALPHA = 0x2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DispatcherQueueOptions { public int Size, ThreadType, ApartmentType; }
+    /// <summary>A DispatcherQueue on this thread: Windows' composition works only on a thread that has one.</summary>
+    [DllImport("CoreMessaging.dll")] public static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out IntPtr controller);
 
     // ------------------------------------------------------------------ graphics cards
 
