@@ -85,7 +85,10 @@ public partial class MainWindow
     /// </summary>
     private void UpdateReach(Native.POINT cursor)
     {
-        double bump = 0, vx = 0, vy = 0;
+#if DEBUG
+        if (_testReachAt is { } fake) cursor = fake;   // tests: a cursor of their own, the real one left alone
+#endif
+        double bump = 0, vx = 0, vy = 0, mx = 0, my = 0;
         if (_settings.Reactive && !_gameFront && (_edge is Edge.Free or Edge.Top) && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
         {
             Point tl;
@@ -94,13 +97,19 @@ public partial class MainWindow
             // where the cursor is over the island at rest (without the shift the pull itself gave it —
             // otherwise the island would chase its own movement)
             double scale = UiScale;
-            double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value;
+            double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value + _magX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value + _magY.Value;
             double w = Island.ActualWidth, h = Island.ActualHeight, r = Radius(h);
             double dx = x < 0 ? x : x > w ? x - w : 0;      // how far outside the pill
             double dy = y > h ? y - h : y < 0 ? y : 0;
             double dist = Math.Sqrt(dx * dx + dy * dy);
             const double range = 170;
-            if (dist > 0 && dist < range)
+            if (dist == 0)
+            {
+                // over it: the whole island leans a few pixels towards the cursor, as if drawn by a magnet
+                mx = Math.Clamp((x - w / 2) / Math.Max(1, w / 2), -1, 1) * MotionSpec.MagnetX;
+                my = Math.Clamp((y - h / 2) / Math.Max(1, h / 2), -1, 1) * MotionSpec.MagnetY;
+            }
+            else if (dist < range)
             {
                 double k = 1 - dist / range;
                 k = k * k * (3 - 2 * k);                     // smoothstep: soft start, firm end
@@ -114,16 +123,19 @@ public partial class MainWindow
                     _pullPoint = _pullPointSet ? new Point(_pullPoint.X + (near.X - _pullPoint.X) * 0.3, _pullPoint.Y + (near.Y - _pullPoint.Y) * 0.3) : near;
                     _pullPointSet = true;
                     double gap = Math.Max(0, ol - r);                         // from that point to the cursor
-                    double pull = Math.Min(20 * k, gap * 0.8);                // never past the cursor
+                    double pull = Math.Min(MotionSpec.ReachLead * k, gap * 0.8);   // never past the cursor
                     vx = ox / ol * pull; vy = oy / ol * pull;
                 }
             }
         }
         // the body goes part of the way; attached to the screen edge it stays put, and floating it never
         // climbs higher than the gap above it
-        double follow = Attached ? 0 : 0.42;
+        double follow = Attached ? 0 : MotionSpec.ReachBody;
         double bx = vx * follow, by = Math.Max(-Math.Max(0, IslandTopMargin - 2), vy * follow);
-        bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05;
+        if (Attached) my = 0;
+        bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05
+                       || Math.Abs(_magX.Target - mx) + Math.Abs(_magY.Target - my) > 0.2;
+        _magX.Target = mx; _magY.Target = my;
         _reach.Target = bump;
         _leadX.Target = vx; _leadY.Target = vy;
         _bodyX.Target = bx; _bodyY.Target = by;
@@ -276,12 +288,14 @@ public partial class MainWindow
     /// <summary>Called every frame. Returns true while anything still moves.</summary>
     private bool StepLiquid(double dt)
     {
+        bool moments = StepMoments(dt);
         _sx.Step(dt);
         _sy.Step(dt);
         _skew.Step(dt);
         _press.Step(dt);
-        IslandScale.ScaleX = _sx.Value * _press.Value / 100;
-        IslandScale.ScaleY = _sy.Value * _press.Value / 100;
+        double grow = 1 + (MotionSpec.HoverScale - 1) * _hover.Value;   // a little bigger under the cursor
+        IslandScale.ScaleX = _sx.Value * _press.Value / 100 * grow;
+        IslandScale.ScaleY = _sy.Value * _press.Value / 100 * grow;
         IslandSkew.AngleX = _skew.Value;
         SettleLean();
 
@@ -332,7 +346,7 @@ public partial class MainWindow
                         (playing || _audioLevel > 0 || !_reach.IsSettled || _reach.Value > 0.01 || !_lean.IsSettled || PullMoving || PullVisible);
         UpdateShape(shapeMoving);
 
-        return shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
+        return moments || shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
     }
 
     /// <summary>
@@ -393,9 +407,13 @@ public partial class MainWindow
                    : rippling ? LiquidGeometry(w, h, r, _outline)
                    : OnEdge(PillGeometry(fw, fh, r, Attached, bumpX, bump), w, h);
         g.Freeze();
-        IslandShape.Data = g;
-        IslandShine.Data = g;
-        ShapeChanged(g, w);
+#if DEBUG
+        _lastShapeKind = flow ? "flow" : rippling ? "liquid" : "pill";
+#endif
+        var body = WithMoments(g, w, h);   // the second bubble and a notification's drop: the same body
+        IslandShape.Data = body;
+        IslandShine.Data = body;
+        ShapeChanged(body, w);
         // the snow lies on the outline as drawn in this frame (its corners at the radius spring's pace, bent towards
         // the cursor, rippling): put on it fifteen times a second, it shook against the island moving sixty
         if (SnowLayer.IsVisible)
@@ -611,6 +629,7 @@ public partial class MainWindow
     private void Release()
     {
         if (_press.Target == 100) return;
+        _press.Use(MotionSpec.Press);
         _press.Target = 100;
         StartRendering();
     }

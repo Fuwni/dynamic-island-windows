@@ -79,8 +79,17 @@ public partial class MainWindow
 
         if (m?.Art != null)
         {
+            // a new cover of the same music: the pill's turns over, the pages' fade from the old one
+            bool turn = !ReferenceEquals(m.Art, _lastArt) && _lastArt != null && !Services.Motion.Reduced && !Lite;
             var brush = new ImageBrush(m.Art) { Stretch = Stretch.UniformToFill };
-            MiniArt.Background = HomeArt.Background = BarArt.Background = brush;
+            brush.Freeze();
+            if (turn)
+            {
+                TurnCover(MiniArt, brush);
+                CrossfadeCover(HomeArt, brush);
+                CrossfadeCover(BarArt, brush);
+            }
+            else if (!ReferenceEquals(m.Art, _lastArt) || MiniArt.Background is not ImageBrush) MiniArt.Background = HomeArt.Background = BarArt.Background = brush;
             HomeArtPlaceholder.Visibility = Visibility.Collapsed;
         }
         else
@@ -97,11 +106,7 @@ public partial class MainWindow
         {
             _lastArt = m?.Art;
             _albumColor = _lastArt != null ? DominantColor(_lastArt) : null;
-            foreach (var bar in EqBars.Children.OfType<Rectangle>())
-            {
-                if (_albumColor is Color ac) bar.Fill = new SolidColorBrush(ac);
-                else bar.SetResourceReference(Shape.FillProperty, "Accent");
-            }
+            TintEqBars(_albumColor);
         }
 
         ArtRecord.SetPlaying(playing);
@@ -176,6 +181,63 @@ public partial class MainWindow
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
     private bool _eqFollowing;
+    private SolidColorBrush? _eqInk;
+
+    /// <summary>The bars take the cover's colour, gliding to it from the one they have (none: the accent).</summary>
+    private void TintEqBars(Color? cover)
+    {
+        var bars = EqBars.Children.OfType<Rectangle>().ToList();
+        if (cover is not Color c)
+        {
+            foreach (var bar in bars) bar.SetResourceReference(Shape.FillProperty, "Accent");
+            return;
+        }
+        var from = bars.FirstOrDefault()?.Fill is SolidColorBrush shown ? shown.Color : c;
+        _eqInk = new SolidColorBrush(from);
+        foreach (var bar in bars) bar.Fill = _eqInk;
+        if (Services.Motion.Reduced || from == c) { _eqInk.Color = c; return; }
+        _eqInk.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(from, c, TimeSpan.FromSeconds(MotionSpec.CoverColour))
+        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
+    }
+
+    /// <summary>
+    /// The pill's cover turns over to the new one: the old turns away edge-on, the new one turns in on a spring (a
+    /// cover that spins on a record fades instead: it turns already).
+    /// </summary>
+    private void TurnCover(System.Windows.Controls.Border art, ImageBrush next)
+    {
+        if (art.RenderTransform == _coverTurn && _coverTurn != null) { CrossfadeCover(art, next); return; }
+        var flip = art.RenderTransform as ScaleTransform ?? new ScaleTransform();
+        art.RenderTransformOrigin = new Point(0.5, 0.5);
+        art.RenderTransform = flip;
+        var away = new DoubleAnimation(flip.ScaleX, 0, TimeSpan.FromSeconds(MotionSpec.CoverTurnOut)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseIn } };
+        away.Completed += (_, _) =>
+        {
+            art.Background = next;
+            var ease = new IslandSpringEase { Stiffness = MotionSpec.CoverTurnIn.Stiffness, Damping = MotionSpec.CoverTurnIn.Damping };
+            ease.Freeze();
+            flip.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, ease.Duration) { EasingFunction = ease });
+        };
+        flip.BeginAnimation(ScaleTransform.ScaleXProperty, away);
+    }
+
+    /// <summary>The new cover fades in over the old one (each filling the square as the cover always does).</summary>
+    private static void CrossfadeCover(System.Windows.Controls.Border art, ImageBrush next)
+    {
+        if (art.Background is not ImageBrush { ImageSource: { } old } || next.ImageSource == null) { art.Background = next; return; }
+        static Drawing Fill(ImageSource img)
+        {
+            double w = Math.Max(1, img.Width), h = Math.Max(1, img.Height), k = Math.Max(1 / w, 1 / h);
+            return new ImageDrawing(img, new Rect((1 - w * k) / 2, (1 - h * k) / 2, w * k, h * k));
+        }
+        var top = new DrawingGroup { Opacity = 0, Children = { Fill(next.ImageSource) } };
+        var both = new DrawingGroup { ClipGeometry = new RectangleGeometry(new Rect(0, 0, 1, 1)), Children = { Fill(old), top } };
+        var brush = new DrawingBrush(both) { Stretch = Stretch.UniformToFill };
+        art.Background = brush;
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(MotionSpec.CoverFade)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        fade.Completed += (_, _) => { if (art.Background == brush) art.Background = next; };
+        top.BeginAnimation(DrawingGroup.OpacityProperty, fade);
+    }
 
     /// <summary>The bars follow the sound (<see cref="PushEqBars"/>) or, without it, pulse by their own pattern.</summary>
     private void FollowEq(bool follow)

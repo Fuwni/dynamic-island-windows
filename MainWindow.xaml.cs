@@ -190,6 +190,7 @@ public partial class MainWindow : Window
                 L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Внешний вид → Графика."), ms: 8000),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (_settings.Hidden) HideIsland(animate: false);
+        else Emerge();   // here, in the Loaded handler, before the first frame is drawn: no flash of the pill at start
 
 #if DEBUG   // tests, pictures and demo videos: not in the release build
         int i = Array.IndexOf(args, "--expand");
@@ -2807,24 +2808,36 @@ public partial class MainWindow : Window
                     if (args.ElementAtOrDefault(r + 3) == "cpu") { _lensTried = true; _lens = null; ApplyLiquidBlur(); }
                     _settings.CaptureHidden = false; ApplyCaptureExclusion(); ApplyGlass();
                     var stripes = TestBackdrop(moving: false);
-                    void Shot(string name)
+                    void Shot(string name, double right = 0, int brightNeeded = 3)
                     {
                         double m = args.Contains("wide") ? 260 : 20;
                         var tl = Island.PointToScreen(new Point(-m, 0));
-                        var br = Island.PointToScreen(new Point(Island.ActualWidth + m, Island.ActualHeight + m));
+                        var br = Island.PointToScreen(new Point(Island.ActualWidth + m + right, Island.ActualHeight + m));
                         var rect = new System.Drawing.Rectangle((int)tl.X, (int)tl.Y, (int)(br.X - tl.X), (int)(br.Y - tl.Y));
                         if (!OnlyTestBackdrop(stripes, rect, $"liquidtest: {name}")) return;
                         var px = CaptureService.CaptureSmall(rect, rect.Width, rect.Height, null)!;
-                        // beside the island the stripes must be what was taken (bright colours), not the real screen
-                        int at = (rect.Height / 2 * rect.Width + 4) * 4;
-                        if (Math.Max(px[at], Math.Max(px[at + 1], px[at + 2])) - Math.Min(px[at], Math.Min(px[at + 1], px[at + 2])) < 60)
+                        // beside the island the stripes must be what was taken (bright colours), not the real screen; read at
+                        // five heights, most of them bright: halfway between two of its colours a stripe itself is greyish
+                        int bright = 0;
+                        for (int k = 1; k <= 5; k++)
                         {
-                            Log.Write($"liquidtest: {name}: the stripes are not in the picture, not kept");
+                            int at = (rect.Height * k / 6 * rect.Width + 4) * 4;
+                            if (Math.Max(px[at], Math.Max(px[at + 1], px[at + 2])) - Math.Min(px[at], Math.Min(px[at + 1], px[at + 2])) >= 60) bright++;
+                        }
+                        if (bright < brightNeeded)
+                        {
+                            string Px(int x, int y) { int a = (y * rect.Width + x) * 4; return $"({x},{y})={px[a + 2]:X2}{px[a + 1]:X2}{px[a]:X2}"; }
+                            Log.Write($"liquidtest: {name}: the stripes are not in the picture, not kept; rect {rect}, island at {Island.PointToScreen(new Point(0, 0))}: " +
+                                      string.Join(" ", new[] { (4, 2), (4, rect.Height / 2), (4, rect.Height - 3), (rect.Width / 2, rect.Height - 3), (rect.Width - 4, rect.Height / 2), (rect.Width - 4, 2) }.Select(p => Px(p.Item1, p.Item2))));
                             return;
                         }
                         CaptureService.SavePng(BitmapSource.Create(rect.Width, rect.Height, 96, 96, PixelFormats.Bgr32, null, px, rect.Width * 4), System.IO.Path.Combine(dir, name + ".png"));
                     }
                     SetMode(Mode.Compact); await Task.Delay(2500); CaptureFrost(); await Task.Delay(300); Shot("liquid-compact");
+                    // two activities: the second bubble is glass too, the lens bent round it
+                    _timer.SetDuration(TimeSpan.FromMinutes(5)); _timer.Start(); UpdateLive();
+                    await Task.Delay(2000); CaptureFrost(); await Task.Delay(300); Shot("liquid-split", right: Island.ActualHeight + MotionSpec.SplitGap + 10, brightNeeded: 1);   // the timer's shadow pales the stripes beside it
+                    _timer.Reset(); UpdateLive(); await Task.Delay(1500);
                     TabMusic.IsChecked = true; _pinnedOpen = true; Expand(); await Task.Delay(2500); CaptureFrost(); await Task.Delay(300); Shot("liquid-open");
                     if (_liquidPixels != null && _frostBmp != null)
                         CaptureService.SavePng(BitmapSource.Create(_frostBmp.PixelWidth, _frostBmp.PixelHeight, 96, 96, PixelFormats.Bgr32, null, _liquidPixels, _frostBmp.PixelWidth * 4),
@@ -3001,6 +3014,7 @@ public partial class MainWindow : Window
                 if (action == "snowbench") { await RunSnowBenchAsync(); return; }
                 if (action == "comptest") { await RunCompositionTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "backdroptest") { await RunBackdropTestAsync(); return; }
+                if (action == "motionfilm") { await RunMotionFilmAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowfalltest") { await RunSnowfallTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "snowofftest") { await RunSnowOffTestAsync(); return; }
                 if (action == "snowheaptest") { await RunSnowHeapTestAsync(args[r + 2]); return; }
@@ -3581,17 +3595,18 @@ public partial class MainWindow : Window
         _r.Step(dt);
         _y.Step(dt);
         // volume (Morph island): while the height moves fast the width gives back a little, up to 5 %
-        Island.Width = Math.Max(20, _w.Value * (1 + Math.Clamp(-_h.Velocity / 7000, -0.05, 0.05)));
+        // (down to the point it comes out of: MotionSpec.EmergeDot)
+        Island.Width = Math.Max(10, _w.Value * (1 + Math.Clamp(-_h.Velocity / 7000, -0.05, 0.05)));
         // Morph island's states are small (36…84 px); this island opens to hundreds of pixels, and folding, the same
         // spring would dip tens of pixels under the pill — for a moment nearly a line. Below its target while
         // shrinking, the height gives way softly (at most about 8 px, the original's size of dip), never under 20.
         double shownH = _h.Value;
         if (_hShrinking && shownH < _h.Target) shownH = _h.Target - 8 * Math.Tanh((_h.Target - shownH) / 8);
-        Island.Height = Math.Max(20, shownH);
+        Island.Height = Math.Max(10, shownH);
         ShiftIsland();
         FollowEdge();   // near the screen's edge (or attached to one) the island opens inward: the window moves with its size
 
-        bool liquid = StepLiquid(dt) | StepLens(dt);
+        bool liquid = StepLiquid(dt) | StepLens(dt) | StepRings(dt);
         bool content = StepContent(dt);
 
         // the size has arrived: fit the window to it now, even if the outline keeps moving with the music
@@ -3811,7 +3826,9 @@ public partial class MainWindow : Window
         bool staged = !Services.Motion.Reduced && Math.Abs(size.Width - _w.Target) > 4 && Math.Abs(size.Height - _h.Target) > 4;
         double across = staged && grow ? MotionSpec.StageDelay : 0, along = staged && !grow ? MotionSpec.StageDelay : 0;
         _w.To(size.Width, Vertical ? across : along);
-        _hShrinking = size.Height < _h.Value;
+        // asked again for the same height (a second morph to the same mode) while dipping under it: still folding,
+        // or the dip would show in full for a moment, down to the floor
+        if (Math.Abs(size.Height - _h.Target) > 0.5) _hShrinking = size.Height < _h.Value;
         _h.To(size.Height, Vertical ? along : across);
         StartRendering();
     }
@@ -4008,8 +4025,7 @@ public partial class MainWindow : Window
         if (_mode == Mode.Compact && !_dragging) PrecaptureFrost(TargetSize(Mode.Expanded));   // and the glass's picture for the open size
         if (_mode == Mode.Compact && !_dragging)
         {
-            Squish(1.05); // swells a little under the cursor
-            Kick(1.2);
+            Kick(1.2);   // (and it grows a little under the cursor: StepMoments)
             if (_settings.ExpandOnHover) _expandDelay.Start();
         }
         StartRendering();   // the highlight eases to the cursor
@@ -4157,7 +4173,7 @@ public partial class MainWindow : Window
         {
             LeanPressAt(e.GetPosition(Island));   // it gives way where it was pressed
             Squish(1 - 0.045 * LiquidK);
-            if (!Services.Motion.Reduced) { _press.Target = 96; StartRendering(); }
+            if (!Services.Motion.Reduced) { _press.Use(MotionSpec.PressDown); _press.Target = MotionSpec.PressScale * 100; StartRendering(); }
         }
         if (interactive) return;
         _pressed = true;
@@ -4323,15 +4339,10 @@ public partial class MainWindow : Window
             _placeOwner = _frontApp != null && _settings.AppPlaces.ContainsKey(_frontApp) ? _frontApp : null;
         ClampPosition();
         Island.Visibility = Visibility.Visible;
-        _y.Snap(-AwayDistance(30));
-        _y.Target = 0;
-        // drops back in out of its edge (with waves on: squashes on "landing" and wobbles)
-        _sx.Snap(Liquid ? (Vertical ? 1.2 : 0.85) : 1);
-        _sy.Snap(Liquid ? (Vertical ? 0.85 : 1.2) : 1);
-        _sx.Target = _sy.Target = 1;
-        Kick(5);
-        StartRendering();
-        Fade(Island, 1, 220, 0);
+        _y.Snap(0);
+        if (_mode != Mode.Compact) SetMode(Mode.Compact);
+        Emerge();   // out of a point where it stands, or out of the edge it is flush with
+        if (!Attached && !_inBar) Kick(3);
         HandlePill.BeginAnimation(WidthProperty, null);
     }
 
@@ -4610,6 +4621,7 @@ public partial class MainWindow : Window
             HomeMissed.Add(kept);
         }
         if (_mode == Mode.Claude || _hidden) return;
+        if (glyph == "\uE783") Shake();   // an error
         // the island is open: the notice goes beside it, the open island stays as it is (folding it for a notice
         // threw away what the user was doing there)
         if (_mode == Mode.Expanded && IsLoaded && PresentationSource.FromVisual(Island) != null)
@@ -4637,9 +4649,8 @@ public partial class MainWindow : Window
         Character.Cheer();
         MenuBuddy.Cheer();
         PulseGlow(glow ?? (badge is SolidColorBrush sb ? sb.Color : Color.FromRgb(0x0A, 0x84, 0xFF)));
-        bool already = _mode == Mode.Toast;
+        if (_mode is Mode.Compact or Mode.Toast) DropIn();   // it falls on the island, pours in, and the island opens round it
         SetMode(Mode.Toast);
-        if (already) { Kick(3); Squish(1.04); Dispatcher.InvokeAsync(async () => { await Task.Delay(140); Unsquish(1); }); }
         _toastTimer.Stop();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(ms);
         _toastTimer.Start();

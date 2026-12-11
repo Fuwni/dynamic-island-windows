@@ -20,6 +20,9 @@ public static class MotionSpec
 
         /// <summary>Just as quick, without the overshoot (damping ratio 1).</summary>
         public Preset Calm => this with { Damping = 2 * Math.Sqrt(Stiffness * Mass) };
+
+        /// <summary>How long it takes to settle (s), as an animation of it lasts.</summary>
+        public double Duration() => new IslandSpringEase { Stiffness = Stiffness, Damping = Damping }.Duration.TotalSeconds;
     }
 
     // the four characters, for anything new
@@ -68,7 +71,7 @@ public static class MotionSpec
     /// <summary>New content waits this long (s) for the outline to get going.</summary>
     public const double ContentDelay = 0.09;
     /// <summary>The scale content grows in from and shrinks out to.</summary>
-    public const double ContentScale = 0.9;
+    public const double ContentScale = 0.92;
     /// <summary>The blur (px) of content that is fully transparent; none at full opacity.</summary>
     public const double ContentBlur = 6;
 
@@ -77,6 +80,67 @@ public static class MotionSpec
     /// waits for the height. Only when both change: a sung line that only widens must not lag behind the song.
     /// </summary>
     public const double StageDelay = 0.05;
+
+    // ---- the island's moments
+    /// <summary>
+    /// Coming out of a point (shown again, or at start): wider first, then taller, each a little past its size and
+    /// back; stretched tall as it comes out, it wobbles round.
+    /// </summary>
+    public static readonly Preset EmergeWidth = Preset.Of(0.42, 0.7);
+    public static readonly Preset EmergeHeight = Preset.Of(0.46, 0.58);
+    /// <summary>The point it comes out of (DIP) and how long the height waits for the width (s).</summary>
+    public const double EmergeDot = 12, EmergeDelay = 0.05;
+    public const double EmergeStretch = 0.18;
+
+    /// <summary>
+    /// The second bubble (two live activities at once): pulled out of the pill's end, it stays tied to it by a neck
+    /// that thins until it tears, and it comes to rest a gap away; going back, the neck catches it and draws it in.
+    /// </summary>
+    public static readonly Preset SplitOut = Preset.Of(0.55, 0.62);
+    public static readonly Preset SplitIn = Preset.Of(0.5, 0.86);
+    public const double SplitGap = 8;
+    /// <summary>The neck tears this far (of the gap) before the bubble's place: it snaps just short of arriving.</summary>
+    public const double SplitTear = 0.9;
+    /// <summary>The bubble waits for the pill to settle a little (s); poked, it dips towards the pill (per second of its travel).</summary>
+    public const double SplitDelay = 0.12, SplitPoke = 2.2;
+    /// <summary>How hard the pill's jelly is kicked: by the neck tearing, by a poke on the bubble.</summary>
+    public const double SplitTearKick = 1.2, SplitPokeKick = 1.5;
+
+    /// <summary>
+    /// A notification's drop: it falls from above under gravity (DIP/s²), the island's top reaching up for it, and
+    /// pours in; the island gives under it (px/s down, and squashed by that much a second).
+    /// </summary>
+    public const double DropGravity = 2400, DropRadius = 6, DropSag = 90, DropSquash = 1.1;
+    /// <summary>How long the drop gathers before it lets go (s), and how hard it kicks the island's jelly landing.</summary>
+    public const double DropForms = 0.12, DropKick = 2.5;
+
+    /// <summary>
+    /// The cursor over the folded pill: it leans towards it (at most this far, DIP) and grows a little; near it, the
+    /// nearest point of its edge reaches out at most <see cref="ReachLead"/> and the whole island follows part way.
+    /// </summary>
+    public const double MagnetX = 4, MagnetY = 1.5, HoverScale = 1.03, ReachLead = 12, ReachBody = 0.42;
+    public static readonly Preset Hover = Snappy;
+    /// <summary>A press: down to this, quickly and without a bounce (<see cref="PressDown"/>); let go, back on <see cref="Press"/>, past full and back.</summary>
+    public const double PressScale = 0.96;
+    public static readonly Preset PressDown = Preset.Of(0.16, 0.9);
+
+    /// <summary>A refusal or an error: a short shake sideways (about 7 px each way, three swings).</summary>
+    public static readonly Preset Shake = new(2200, 14);
+    public const double ShakeKick = 330;
+
+    /// <summary>A digit turning over (a clock, a timer, a percentage): the old one rolls up and out, the new one in.</summary>
+    public static readonly Preset Digit = Preset.Of(0.36, 0.8);
+    public const double DigitStagger = 0.04;
+
+    /// <summary>A ring or bar of progress following its value; changes smaller than this (px along it) just land.</summary>
+    public static readonly Preset Progress = Smooth;
+    public const double ProgressVisible = 0.6;
+
+    /// <summary>A new cover: the old one turns away (s), the new one turns in on this spring; the colour glides (s).</summary>
+    public const double CoverTurnOut = 0.1, CoverColour = 0.6;
+    /// <summary>A new cover where it can't turn (a tile's background): the new one fades in over the old (s).</summary>
+    public const double CoverFade = 0.4;
+    public static readonly Preset CoverTurnIn = Bouncy;
 
     // ---- how close counts as there, in the value's own units
     public const double Px = 0.15;

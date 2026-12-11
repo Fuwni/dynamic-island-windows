@@ -140,9 +140,11 @@ public partial class MainWindow
     private void PlaceFrost(double w, double h)
     {
         double band = FrostMargin + DripRoom;
+        // the second bubble stands beside the island: the glass reaches over to it
+        double extra = _bubbleNow.R > 0 ? Math.Ceiling(Math.Max(0, _bubbleNow.C.X + _bubbleNow.R + 2 - w)) : 0;
         Canvas.SetLeft(FrostLens, -band);
         Canvas.SetTop(FrostLens, -band);
-        FrostClip.Width = FrostLens.Width = Math.Max(1, w + 2 * band);
+        FrostClip.Width = FrostLens.Width = Math.Max(1, w + 2 * band + extra);
         FrostClip.Height = FrostLens.Height = Math.Max(1, h + 2 * band);
         Point now = default;
         bool placed = PresentationSource.FromVisual(Island) != null;
@@ -165,7 +167,11 @@ public partial class MainWindow
         // the bevel as wide as the old lens band at the middle of its slider (6…20 DIP on a pill), the glass as thick
         // as the bevel is wide at the middle of the bend's; colours 60 % richer
         double bevel = Math.Max(6, Math.Min(h * 0.4, 20)) * (0.3 + 1.4 * _settings.LiquidBevel / 100.0);
-        lens.Geometry = new Point4D(w + 2 * band, h + 2 * band, band, rr);
+        lens.Geometry = new Point4D(w + 2 * band + extra, h + 2 * band, band, rr);
+        var bubble = _bubbleNow.R > 0 ? new Point4D(_bubbleNow.C.X - w / 2, _bubbleNow.C.Y - h / 2, _bubbleNow.R, extra) : LiquidLensEffect.None;
+        var drop = _dropNow.R > 0 ? new Point4D(_dropNow.C.X - w / 2, _dropNow.C.Y - h / 2, _dropNow.R, 0) : LiquidLensEffect.None;
+        if (lens.Bubble != bubble) lens.Bubble = bubble;
+        if (lens.Drop != drop) lens.Drop = drop;
         lens.Lens = new Point4D(bevel, bevel * (0.15 + 1.7 * _settings.LiquidBend / 100.0), 0.06 * _settings.LiquidRainbow / 100.0, 1.6);
         UpdateLensLight();
         // what the rim bends: the newest picture itself, the part of it that lies under the lens
@@ -188,7 +194,7 @@ public partial class MainWindow
     private void UpdateLensLight()
     {
         if (FrostLens.Effect is not LiquidLensEffect lens) return;
-        double w = FrostLens.Width, h = FrostLens.Height;
+        double w = FrostLens.Width - lens.Bubble.W, h = FrostLens.Height;   // the island's middle (not the bubble's room)
         Point at = new(-1200, -3800);
         if (Island.IsMouseOver && !double.IsNaN(w) && !double.IsNaN(h))
         {

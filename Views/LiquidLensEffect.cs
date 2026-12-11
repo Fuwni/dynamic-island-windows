@@ -22,6 +22,8 @@ public sealed class LiquidLensEffect : ShaderEffect
     //     bevel's highlight, the hairline along the rim
     // c3: the tint, thinner along the rim
     // c4: how far the glass lags behind its motion (x, y), the extra colour spread from speed, frost 0…1
+    // c5: a bubble beside the island (its middle from the island's, radius; w: how much wider the picture is for it)
+    // c6: a drop above it (middle, radius): both fused with the island as liquid is, by a smooth minimum
     private const string Hlsl = @"
 sampler2D input : register(s0);
 sampler2D clear : register(s1);
@@ -30,6 +32,8 @@ float4 lens : register(c1);
 float4 light : register(c2);
 float4 tint : register(c3);
 float4 motion : register(c4);
+float4 bubble : register(c5);
+float4 drop : register(c6);
 
 float sdBox(float2 p, float2 h, float r)
 {
@@ -37,15 +41,29 @@ float sdBox(float2 p, float2 h, float r)
     return length(max(q, 0)) + min(max(q.x, q.y), 0) - r;
 }
 
+float smin(float a, float b, float k)
+{
+    float m = saturate(0.5 + 0.5 * (b - a) / k);
+    return lerp(b, a, m) - k * m * (1 - m);
+}
+
+// the island with its bubble and drop (an unused one sits far away, where it changes nothing)
+float sdIsland(float2 p, float2 h, float r)
+{
+    float d = smin(sdBox(p, h, r), length(p - bubble.xy) - bubble.z, 5);
+    return smin(d, length(p - drop.xy) - drop.z, 4);
+}
+
 float4 main(float2 uv : TEXCOORD) : COLOR
 {
     float2 size = geo.xy;
-    float2 p = uv * size - size * 0.5;
-    float2 h = size * 0.5 - geo.z;
+    float2 box = size - float2(bubble.w, 0);   // the island's own part of the picture (the bubble's room is on the right)
+    float2 p = uv * size - box * 0.5;
+    float2 h = box * 0.5 - geo.z;
     float r = geo.w;
-    float d = sdBox(p, h, r);   // < 0 on the glass: the island's own outline (circular corners, as it is drawn)
+    float d = sdIsland(p, h, r);   // < 0 on the glass: the island's own outline (circular corners, as it is drawn)
     float2 e = float2(0.5, 0);
-    float2 n = float2(sdBox(p + e.xy, h, r) - sdBox(p - e.xy, h, r), sdBox(p + e.yx, h, r) - sdBox(p - e.yx, h, r));
+    float2 n = float2(sdIsland(p + e.xy, h, r) - sdIsland(p - e.xy, h, r), sdIsland(p + e.yx, h, r) - sdIsland(p - e.yx, h, r));
     n /= max(length(n), 1e-4);
 
     // the bevel rises from the rim (s = 0) to the flat top a bevel's width inside (s = 1) as a convex squircle,
@@ -84,7 +102,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     float2 toLight = light.xy - p;
     float2 dir = light.xy / max(length(light.xy), 1e-3);
     float3 H = normalize(normalize(float3(dir, 0.6)) + float3(0, 0, 1));
-    float sigma = max(min(size.x, size.y) * 0.45, 12);
+    float sigma = max(min(box.x, box.y) * 0.45, 12);
     float near = exp(-dot(toLight, toLight) / (2 * sigma * sigma));
     float spec = pow(saturate(dot(N, H)), 16) * t * (0.35 + 0.65 * near);
     float facing = saturate(dot(n, dir) * 0.6 + 0.4);
@@ -108,6 +126,13 @@ float4 main(float2 uv : TEXCOORD) : COLOR
         new UIPropertyMetadata(Colors.Transparent, PixelShaderConstantCallback(3)));
     public static readonly DependencyProperty MotionProperty = DependencyProperty.Register(nameof(Motion), typeof(Point4D), typeof(LiquidLensEffect),
         new UIPropertyMetadata(new Point4D(0, 0, 0, 1), PixelShaderConstantCallback(4)));
+    public static readonly DependencyProperty BubbleProperty = DependencyProperty.Register(nameof(Bubble), typeof(Point4D), typeof(LiquidLensEffect),
+        new UIPropertyMetadata(None, PixelShaderConstantCallback(5)));
+    public static readonly DependencyProperty DropProperty = DependencyProperty.Register(nameof(Drop), typeof(Point4D), typeof(LiquidLensEffect),
+        new UIPropertyMetadata(None, PixelShaderConstantCallback(6)));
+
+    /// <summary>No bubble, no drop: far away, with no size.</summary>
+    public static readonly Point4D None = new(1e4, 1e4, 0, 0);
 
     public Brush Input { get => (Brush)GetValue(InputProperty); set => SetValue(InputProperty, value); }
     /// <summary>The same piece of desktop, barely blurred (what the clear rim shows).</summary>
@@ -122,6 +147,10 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     public Color Tint { get => (Color)GetValue(TintProperty); set => SetValue(TintProperty, value); }
     /// <summary>(lag x, lag y, extra colour spread from speed, frost 0…1).</summary>
     public Point4D Motion { get => (Point4D)GetValue(MotionProperty); set => SetValue(MotionProperty, value); }
+    /// <summary>(x, y of its middle from the island's, radius, how much wider the picture is on the right for it), or <see cref="None"/>.</summary>
+    public Point4D Bubble { get => (Point4D)GetValue(BubbleProperty); set => SetValue(BubbleProperty, value); }
+    /// <summary>(x, y of its middle from the island's, radius, 0), or <see cref="None"/>.</summary>
+    public Point4D Drop { get => (Point4D)GetValue(DropProperty); set => SetValue(DropProperty, value); }
 
     private LiquidLensEffect(PixelShader shader)
     {
@@ -133,6 +162,8 @@ float4 main(float2 uv : TEXCOORD) : COLOR
         UpdateShaderValue(LightProperty);
         UpdateShaderValue(TintProperty);
         UpdateShaderValue(MotionProperty);
+        UpdateShaderValue(BubbleProperty);
+        UpdateShaderValue(DropProperty);
     }
 
     /// <summary>null when the shader can't be compiled here (the glass is then bent on the processor).</summary>

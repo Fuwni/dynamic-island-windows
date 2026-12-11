@@ -778,8 +778,11 @@
                     <Path x:Name="TimerRing" Stroke="{DynamicResource Accent}" StrokeThickness="7"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                      <TextBlock x:Name="TimerBig" Text="05:00" FontSize="30" FontFamily="{StaticResource DisplayFont}"
-                                 HorizontalAlignment="Center"/>
+                      <!-- in a cell of its own: its digits roll on a layer over it (MainWindow.Digits.cs) -->
+                      <Grid>
+                        <TextBlock x:Name="TimerBig" Text="05:00" FontSize="30" FontFamily="{StaticResource DisplayFont}"
+                                   HorizontalAlignment="Center"/>
+                      </Grid>
                       <TextBlock x:Name="TimerPhase" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
                     </StackPanel>
                   </Grid>

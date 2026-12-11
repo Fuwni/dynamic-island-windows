@@ -143,6 +143,9 @@ public partial class MainWindow
         if (pick.Id == null) { pick = lives.FirstOrDefault(); if (_liveChoice != null && lives.All(l => l.Id != _liveChoice)) _liveChoice = null; }
         _liveIds = lives.Select(l => l.Id).ToList();
         if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush; }
+        // a second activity stands apart from the pill in a bubble of its own
+        var other = lives.Count >= 2 ? lives.First(l => l.Id != pick.Id) : default;
+        UpdateSplit(other.Id, other.Icon, other.Ring, other.Brush);
         UpdateLiveDots(pick.Id);
         UpdateDiscordPill();
 
@@ -151,7 +154,8 @@ public partial class MainWindow
         {
             LiveIcon.Text = icon;
             LiveRing.Stroke = ringBrush;
-            LiveRing.Data = ring > 0 ? RingGeometry(22, 2.5, ring) : null;
+            // a job's percentage glides; a spinner (a download) or a call's light just steps
+            SetRing(LiveRing, _liveRingAt, 22, 2.5, ring, glide: pick.Id is "timer" or "progress" or "sleep" && pick.Id == _liveTextOf);
             Eyes.Visibility = MiniArt.Visibility = Visibility.Collapsed;
         }
         // karaoke has its own view (light running over the words, lines springing in); anything else is plain text
@@ -165,10 +169,22 @@ public partial class MainWindow
         if (kara) Karaoke.Tint = _albumColor;
         else if (text != null)
         {
-            ClearClockFx();
-            CompactTime.Text = text;
+            // the same activity's numbers changing (a timer's seconds, a job's percentage) turn over like a drum
+            bool same = pick.Id == _liveTextOf;
+            if (!same) ClearClockFx();
+            if (CompactTime.Text != text) SetRolling(CompactTime, text, roll: same && _mode == Mode.Compact);
             PaintClock();
         }
+        string? owner = text != null && !kara ? pick.Id : null;
+        if (owner == null && _liveTextOf != null)
+        {
+            // the activity's gone: the clock back in its line at once, not a tick later
+            _liveTextOf = null;
+            ClearClockFx();
+            CompactTime.Text = _pillClock;
+            PaintClock();
+        }
+        _liveTextOf = owner;
 
         // right side: privacy dots + unread badge
         MicDot.Visibility = _privacy.Mic.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -195,6 +211,7 @@ public partial class MainWindow
     }
 
     private string? _liveChoice;            // the activity the user switched to with the wheel
+    private string? _liveTextOf;            // whose text the pill shows now (its digits roll while it stays the same)
     private List<string> _liveIds = [];
 
     /// <summary>Wheel over the folded pill: next activity (or the previous one).</summary>
@@ -212,7 +229,9 @@ public partial class MainWindow
     private void UpdateLiveDots(string? current)
     {
         LiveDots.Children.Clear();
-        LiveDots.Visibility = _liveIds.Count > 1 && _mode == Mode.Compact && !Vertical ? Visibility.Visible : Visibility.Collapsed;
+        // two: the second one is in its bubble beside the pill, nothing to count
+        bool apart = _split.Target > 0 && _liveIds.Count == 2;
+        LiveDots.Visibility = _liveIds.Count > 1 && !apart && _mode == Mode.Compact && !Vertical ? Visibility.Visible : Visibility.Collapsed;
         if (_liveIds.Count < 2) return;
         foreach (var id in _liveIds)
         {

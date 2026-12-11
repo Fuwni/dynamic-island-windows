@@ -69,9 +69,9 @@ public partial class MainWindow
 
     private void UpdateTimerPage()
     {
-        TimerBig.Text = _timer.Display;
+        SetRolling(TimerBig, _timer.Display, roll: _mode == Mode.Expanded && TabTimer.IsChecked == true);
         TimerPhase.Text = _timer.Phase;
-        TimerRing.Data = _timer.Progress > 0 ? RingGeometry(132, 7, _timer.Progress) : null;
+        SetRing(TimerRing, _timerRingAt, 132, 7, _timer.Progress, glide: _mode == Mode.Expanded && TabTimer.IsChecked == true);
         TimerRing.Stroke = (Brush)FindResource(_timer.Kind == TimerKind.Pomodoro && !_timer.PomodoroWork ? "AccentBlue" : "Accent");
         TimerStartButton.Content = _timer.Running ? L.T("Пауза") : _timer.Active ? L.T("Продолжить") : L.T("Старт");
     }

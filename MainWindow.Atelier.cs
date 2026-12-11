@@ -614,7 +614,7 @@ public partial class MainWindow
             AtelierSwitch(L.T("12-часовой формат времени"), _settings.Clock12, "clock.12", v => { _settings.Clock12 = v; AtelierRefresh(); }),
             AtelierSwitch(L.T("Показывать секунды"), _settings.ClockSeconds, "clock.seconds", v => { _settings.ClockSeconds = v; AtelierRefresh(); }),
             AtelierSwitch(L.T("Двоеточие мигает"), Look("clock.blink") == "1", "clock.blink", v => { SetLook("clock.blink", v ? "1" : ""); AtelierRefresh(); }),
-            AtelierSwitch(L.T("Цифры перелистываются"), Look("clock.roll") == "1", "clock.roll", v => { SetLook("clock.roll", v ? "1" : ""); AtelierRefresh(); }),
+            AtelierSwitch(L.T("Цифры перелистываются"), Look("clock.roll", "1") == "1", "clock.roll", v => { SetLook("clock.roll", v ? "1" : "0"); AtelierRefresh(); }),
             ClockLooks());
     }
 

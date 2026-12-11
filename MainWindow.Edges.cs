@@ -234,8 +234,8 @@ public partial class MainWindow
             Edge.Bottom => (0.0, -o),
             _ => (0.0, o),
         };
-        IslandShift.X = _bodyX.Value + x;
-        IslandShift.Y = _bodyY.Value + y;
+        IslandShift.X = _bodyX.Value + _magX.Value + x + _shake.Value;
+        IslandShift.Y = _bodyY.Value + _magY.Value + y;
     }
 
     /// <summary>How far it goes into its edge to be out of sight.</summary>
