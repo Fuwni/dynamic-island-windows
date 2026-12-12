@@ -28,6 +28,9 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool AddClipboardFormatListener(IntPtr h);
     /// <summary>A process's GDI (0) or USER (1) objects: tests look for any left behind.</summary>
     [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process, uint which);
+
+    /// <summary>Time since start that the PC was awake (100 ns): unlike the clock, it stands still while it sleeps.</summary>
+    [DllImport("kernel32.dll")] public static extern bool QueryUnbiasedInterruptTime(out ulong time);
     [DllImport("user32.dll")] public static extern bool RemoveClipboardFormatListener(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool LockWorkStation();

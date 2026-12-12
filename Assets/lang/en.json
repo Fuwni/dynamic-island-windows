@@ -1449,5 +1449,8 @@
  "Выкл": "Off",
  "Сдержанно": "Subtle",
  "Выразительно": "Expressive",
- "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animations are off in Windows settings — the island moves as little as it can"
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animations are off in Windows settings — the island moves as little as it can",
+ "Напомню {0}, но файл настроек сейчас занят другой программой — сохраню, как только освободится": "I'll remind you {0}, but another program is holding the settings file — I'll save it as soon as it's free",
+ "Будильник не поставлен": "Alarm not set",
+ "Будильников уже {0} — удалите ненужный в виджете часов": "There are already {0} alarms — delete one you don't need in the clock widget"
 }

@@ -4489,13 +4489,14 @@ public partial class MainWindow : Window
         _tickCount++;
         UiStep("tick");
         var now = _demoClock ?? DateTime.Now.ToString(ClockFormat, System.Globalization.CultureInfo.InvariantCulture);
-        ExpandedTime.Text = now;
+        if (ExpandedTime.Text != now) ExpandedTime.Text = now;
         if (_recording.IsRecording)
         {
             var t = DateTime.Now - _recording.StartedAt;
             ClearClockFx();
             CompactTime.Text = $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
             CompactTime.Foreground = (Brush)FindResource("Danger");
+            _clockPainted = null;
         }
         else
         {

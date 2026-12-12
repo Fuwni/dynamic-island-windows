@@ -335,13 +335,21 @@ public sealed class MediaService
         try
         {
             var t = s.GetTimelineProperties();
+            var duration = t.EndTime - t.StartTime;
+            // Firefox and YouTube Music in a browser now and then send an empty timeline (0 of 0) for the song they
+            // play: the length and place known are kept (it fell to 0:00, the bar couldn't seek, the words restarted)
+            if (IgnoreEmptyTimeline(t.Position, duration, _position, _duration, _playing)) return;
             _position = t.Position;
-            _duration = t.EndTime - t.StartTime;
-            // Telegram gives no time of its last update (year 1601): the position is as of now, not run on for centuries
-            _positionAt = t.LastUpdatedTime.Year < 2000 ? DateTimeOffset.Now : t.LastUpdatedTime;
+            _duration = duration;
+            // Telegram gives no time of its last update (year 1601), a few players one in the future: as of now
+            var at = t.LastUpdatedTime;
+            _positionAt = at.Year < 2000 || at > DateTimeOffset.Now.AddSeconds(5) ? DateTimeOffset.Now : at;
         }
         catch { /* session went away */ }
     }
+
+    internal static bool IgnoreEmptyTimeline(TimeSpan position, TimeSpan duration, TimeSpan knownPosition, TimeSpan knownDuration, bool playing) =>
+        duration <= TimeSpan.Zero && (knownDuration > TimeSpan.Zero || playing && position <= TimeSpan.Zero && knownPosition > TimeSpan.Zero);
 
     private async Task ReadPropertiesAsync(GlobalSystemMediaTransportControlsSession s)
     {
@@ -362,6 +370,12 @@ public sealed class MediaService
                 _title = props.Title ?? "";
                 _artist = props.Artist ?? "";
                 _album = props.AlbumTitle ?? "";
+                if (songChanged)
+                {
+                    // a new song: its own timeline, even an empty one, not the length kept from the song before
+                    _position = _duration = TimeSpan.Zero;
+                    ReadTimeline(s);
+                }
             }
             var art = artChanged && bytes != null ? DecodeArt(bytes) : null;
             lock (_lock)
@@ -485,7 +499,19 @@ public sealed class MediaService
             Changed?.Invoke();
             return;
         }
-        try { if (_session != null) await _session.TryChangePlaybackPositionAsync(position.Ticks); } catch (Exception ex) { Log.Write("media: seek: " + ex.GetType().Name + ": " + ex.Message); }
+        try
+        {
+            if (_session is not { } s) return;
+            // the position is counted from the timeline's start (not always 0); the player's own report comes seconds
+            // later: till then the bar stays where it was let go instead of jumping back
+            if (await s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + position).Ticks))
+            {
+                lock (_lock) { if (s == _session) { _position = position; _positionAt = DateTimeOffset.Now; } }
+                Changed?.Invoke();
+                SoonRefresh();
+            }
+        }
+        catch (Exception ex) { Log.Write("media: seek: " + ex.GetType().Name + ": " + ex.Message); }
     }
 
     /// <summary>The service open in Atoll's own player window: Windows only sees "msedgewebview2.exe".</summary>

@@ -90,7 +90,7 @@ public partial class MainWindow
         if (_testReachAt is { } fake) cursor = fake;   // tests: a cursor of their own, the real one left alone
 #endif
         double bump = 0, vx = 0, vy = 0, mx = 0, my = 0;
-        if (_settings.Reactive && !_gameFront && (_edge is Edge.Free or Edge.Top) && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
+        if (_settings.Reactive && !Lite && !_gameFront && (_edge is Edge.Free or Edge.Top) && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
         {
             Point tl;
             try { tl = Island.PointToScreen(new Point(0, 0)); }
@@ -349,7 +349,7 @@ public partial class MainWindow
         bool shapeMoving = Liquid && (_ripple > 0 || playing || _audioLevel > 0);
         bool reactive = _settings.Reactive && !Lite && _mode == Mode.Compact &&
                         (playing || _audioLevel > 0 || !_reach.IsSettled || _reach.Value > 0.01 || !_lean.IsSettled || PullMoving || PullVisible);
-        UpdateShape(shapeMoving);
+        UpdateShape(shapeMoving, fromFrame: true);
 
         return moments || shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
     }
@@ -390,7 +390,10 @@ public partial class MainWindow
         return g;
     }
 
-    private void UpdateShape(bool liquid)
+    /// <summary>The plain pill last drawn, in what makes it: a frame that would draw it again changes nothing.</summary>
+    private (double W, double H, double R, Edge Edge, bool Attached, double Bump, double BumpX)? _shapeDrawn;
+
+    private void UpdateShape(bool liquid, bool fromFrame = false)
     {
         double w = Island.Width, h = Island.Height;
         if (double.IsNaN(w) || double.IsNaN(h) || w < 2 || h < 2) return;
@@ -416,6 +419,16 @@ public partial class MainWindow
         _lastShapeKind = flow ? "flow" : rippling ? "liquid" : "pill";
 #endif
         var body = WithMoments(g, w, h);   // the second bubble and a notification's drop: the same body
+        // a frame (music playing, the cursor near) with the pill as it was: setting the same outline again threw away
+        // the shadow's cached blur, worked out again each frame on the GPU. The glass still follows the island
+        var key = (w, h, r, _edge, Attached, bump, bumpX);
+        bool plain = !flow && !rippling && _bubbleNow.R <= 0 && _dropNow.R <= 0;
+        if (fromFrame && plain && _shapeDrawn == key)
+        {
+            if (FrostHost.IsVisible) { PlaceFrost(w, h); CaptureFrost(); }
+            return;
+        }
+        _shapeDrawn = plain ? key : null;
         IslandShape.Data = body;
         IslandShine.Data = body;
         ShapeChanged(body, w);

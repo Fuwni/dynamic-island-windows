@@ -2,6 +2,42 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.5.0 beta 2 — 2026-12-12
+
+Fixes for what the beta testers found in beta 1. No new features.
+
+- **Settings are never lost.** If another program (a backup, an antivirus) held the settings file at start, the island used to start fresh and later save over it — alarms and reminders gone. Now it waits for the file, and if it still can't read it, it never writes over it. A save that fails is tried again, and a reminder says so instead of "I'll remind you".
+- **Sleep timer "till the end of the track"**: a long pause, another player or a hidden song no longer count as the end — the PC is not put to sleep or shut down in the middle of a song. A time that passed while the PC slept is skipped on waking.
+- **Music**: an empty timeline from the browser no longer resets the bar to 0:00; the lyrics no longer jump when a song changes or pauses; seeking keeps the bar where you let it go, and the lyrics follow at once.
+- **ZIP**: a second archive of the same name being written is never touched or removed; two empty folders of one name stay two folders.
+- **Drop zone**: no longer stays "busy" forever after an interrupted archive.
+- **Notifications**: a single card opens on click; an interrupted swipe no longer blocks new cards.
+- **Alarms**: the evening offer no longer overwrites an alarm you turned off or adds a hidden fifth one; two alarms at one minute share one card and "Snooze" covers both.
+- **Timers**: a quick timer no longer replaces a running stopwatch or pomodoro without a second press; pomodoro's Do Not Disturb works wherever it was started.
+- **Reminders**: "in 1 year", "in 2 hours 30 minutes" and "pick up 2 orders tomorrow at 9" are read right; deleting one of two equal reminders deletes one.
+- **Calendar**: a long recurring meeting still under way is shown; WKST and yearly BYMONTHDAY rules, EXDATE over RDATE, duplicate dates and a moved meeting's own length follow RFC 5545; changing the calendar address during a refresh no longer leaves the list empty.
+- **Downloads**: "Download finished" no longer points at an unrelated file when a download pauses.
+- **VPN tile**: one unreadable folder on the desktop no longer hides the VPN app.
+- **Weather**: a late answer for the previous city is never shown or saved under the new one; the sun's arc follows the city's time.
+- **Less work for the graphics card** with nothing visible changed: the hidden record ring, the lyrics line, the pet, the pill's clock, the equalizer and an unchanged island outline redraw less often.
+
+### По-русски
+
+- **Настройки больше не теряются.** Если при запуске файл настроек держала другая программа (резервное копирование, антивирус), остров начинал с чистого листа и потом записывал поверх — будильники и напоминания пропадали. Теперь он ждёт файл, а если так и не прочитал — не пишет поверх. Неудачное сохранение повторяется, а напоминание честно говорит об этом вместо «Напомню».
+- **Таймер сна «до конца трека»**: долгая пауза, другой плеер или скрытая песня больше не считаются концом трека — компьютер не уснёт и не выключится посреди песни. Время, прошедшее во сне ПК, после пробуждения пропускается.
+- **Музыка**: пустая шкала от браузера больше не сбрасывает полосу на 0:00; текст песни не прыгает при смене трека и паузе; после перемотки полоса остаётся там, где её отпустили, а текст сразу догоняет.
+- **ZIP**: чужой архив с тем же именем, который ещё пишется, не трогается и не удаляется; две пустые папки с одним именем остаются двумя папками.
+- **Зона перетаскивания** больше не «занята» навсегда после прерванного архива.
+- **Уведомления**: одна карточка открывается по клику; прерванный свайп больше не блокирует новые.
+- **Будильники**: вечернее предложение больше не перезаписывает выключенный вами будильник и не добавляет скрытый пятый; два будильника на одну минуту — одна карточка, и «Отложить» действует на оба.
+- **Таймеры**: быстрый таймер больше не заменяет идущий секундомер или помодоро без второго нажатия; «Не беспокоить» помодоро работает, откуда бы его ни запустили.
+- **Напоминания**: «через 1 год», «через 2 часа 30 минут» и «забрать 2 заказа завтра в 9» читаются правильно; удаление одного из двух одинаковых напоминаний удаляет одно.
+- **Календарь**: длинная повторяющаяся встреча, которая ещё идёт, показывается; правила WKST и годовой BYMONTHDAY, EXDATE поверх RDATE, повторяющиеся даты и своя длительность перенесённой встречи — по RFC 5545; смена адреса календаря во время обновления больше не оставляет список пустым.
+- **Загрузки**: «Загрузка завершена» больше не указывает на посторонний файл, когда загрузка на паузе.
+- **Плитка VPN**: одна недоступная папка на рабочем столе больше не прячет VPN-клиент.
+- **Погода**: поздний ответ для прежнего города не показывается и не сохраняется под новым; солнце на дуге идёт по времени города.
+- **Меньше работы видеокарте** без видимых изменений: скрытое кольцо пластинки, строка текста песни, питомец, часы на пилюле, эквалайзер и неизменный контур острова перерисовываются реже.
+
 ## 2.5.0 beta 1 — 2026-12-11
 
 A test version for beta testers: the island moves and looks new. Something may still be rough — please say what you notice.

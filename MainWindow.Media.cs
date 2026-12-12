@@ -18,6 +18,7 @@ public partial class MainWindow
     private MediaSnapshot? _lastMedia;
     private Lyrics? _currentLyrics;
     private string _lyricsKey = "";
+    private DateTimeOffset _songSince;
     /// <summary>Lyrics follow this clock, not the player's rare and jumpy reports.</summary>
     private readonly PlaybackClock _lyricsClock = new();
     private int _lyricIndex = int.MinValue;
@@ -35,6 +36,7 @@ public partial class MainWindow
             var to = TimeSpan.FromSeconds(sm.Duration.TotalSeconds * v);
             // pictures and tests: the demo song moves, the user's real player is left alone
             if (_demoMedia != null) { _demoMedia = _demoMedia with { Position = to, PositionUpdatedAt = DateTimeOffset.Now }; UpdateMediaUi(); return; }
+            _lyricsClock.Seeked(to, System.Diagnostics.Stopwatch.GetTimestamp());
             _ = _media.Seek(to);
         };
         // while the thumb is held, the time on the left is where the song will jump to
@@ -104,6 +106,8 @@ public partial class MainWindow
                 Character.Cheer();
                 PulseGlow(_albumColor ?? Color.FromRgb(0x30, 0xD1, 0x58));
             }
+            // only one song after another: at start the player's report from minutes ago is the true place
+            _songSince = _lyricsKey.Length > 0 && key.Length > 0 ? DateTimeOffset.Now : default;
             _lyricsKey = key;
             _currentLyrics = null;
             _lyricIndex = int.MinValue;
@@ -307,7 +311,9 @@ public partial class MainWindow
         foreach (var bar in EqBars.Children.OfType<Rectangle>())
         {
             if (i >= levels.Length) break;
-            ((ScaleTransform)bar.RenderTransform).ScaleY = 0.22 + 0.78 * levels[i++];
+            var scale = (ScaleTransform)bar.RenderTransform;
+            double next = 0.22 + 0.78 * levels[i++];
+            if (Math.Abs(next - scale.ScaleY) >= 0.008) scale.ScaleY = next;   // less than a pixel's change redraws for nothing
         }
     }
 
@@ -431,7 +437,14 @@ public partial class MainWindow
         if (m == null) return TimeSpan.Zero;
         long now = System.Diagnostics.Stopwatch.GetTimestamp();
         int resyncs = _lyricsClock.Resyncs;
-        _lyricsClock.Report(_lyricsKey, m.CurrentPosition, m.IsPlaying, now);
+        var reported = m.CurrentPosition;
+        bool same = _lyricsClock.Key == _lyricsKey;
+        // a new song's title comes before its timeline (YouTube Music in Chrome): the place is still the song
+        // before's — the words started 72 s in, then jumped back
+        if (m.IsPlaying && m.PositionUpdatedAt < _songSince && m.Position > TimeSpan.FromSeconds(2)) reported = same ? _lyricsClock.At(now) : TimeSpan.Zero;
+        // paused with no new time sent: the place from when it started playing came back; the clock's own is kept
+        else if (!m.IsPlaying && same && DateTimeOffset.Now - m.PositionUpdatedAt > TimeSpan.FromSeconds(2)) reported = _lyricsClock.At(now);
+        _lyricsClock.Report(_lyricsKey, reported, m.IsPlaying, now);
         if (_lyricsClock.Resyncs != resyncs && _currentLyrics?.Synced == true)
         {
             // why the words run late after a few songs (2.0.1): what the player said and how far the clock was off

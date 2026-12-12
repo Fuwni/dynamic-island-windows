@@ -1449,5 +1449,8 @@
  "Выкл": "Aus",
  "Сдержанно": "Dezent",
  "Выразительно": "Lebhaft",
- "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animationen sind in den Windows-Einstellungen aus – die Insel bewegt sich so wenig wie möglich"
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "Animationen sind in den Windows-Einstellungen aus – die Insel bewegt sich so wenig wie möglich",
+ "Напомню {0}, но файл настроек сейчас занят другой программой — сохраню, как только освободится": "Ich erinnere dich {0}, aber ein anderes Programm hält die Einstellungsdatei – ich speichere, sobald sie frei ist",
+ "Будильник не поставлен": "Wecker nicht gestellt",
+ "Будильников уже {0} — удалите ненужный в виджете часов": "Es gibt schon {0} Wecker – lösche einen überflüssigen im Uhr-Widget"
 }

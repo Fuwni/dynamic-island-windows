@@ -495,17 +495,25 @@ public sealed class Settings
 
     private const int CurrentVersion = 3;
 
+    /// <summary>
+    /// The file is there but could be neither read nor copied aside (held by a backup or an antivirus, no rights):
+    /// the defaults in memory never replace it this run — the user's alarms and reminders are read at the next start.
+    /// </summary>
+    internal static bool Untouchable { get; set; }
+    private static bool _toldUntouchable;
+
     internal static Settings Load()
     {
         Settings s;
         bool existed = File.Exists(FilePath);
         FirstRun = !existed;
+        Untouchable = false;
         string? plainKey = null;
         try
         {
             if (existed)
             {
-                var text = File.ReadAllText(FilePath);
+                var text = ReadPatiently(FilePath);
                 s = JsonSerializer.Deserialize<Settings>(text) ?? new Settings();
                 // up to 2.0.0 the Gemini key was written as plain text
                 plainKey = (JsonNode.Parse(text) as JsonObject)?["GeminiVoiceApiKey"]?.GetValue<string>();
@@ -517,8 +525,8 @@ public sealed class Settings
             // kept aside before anything is written over it: alarms, to-dos, widgets, keys can be got back from it
             string kept = "";
             try { kept = FilePath + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); File.Copy(FilePath, kept, overwrite: false); }
-            catch (Exception copy) { kept = "not kept: " + copy.GetType().Name; }
-            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + "), the old file: " + kept);
+            catch (Exception copy) { kept = "not kept: " + copy.GetType().Name; Untouchable = true; }
+            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + "), the old file: " + kept + (Untouchable ? "; nothing is saved over it this run" : ""));
             s = new Settings();
         }
         if (!string.IsNullOrEmpty(plainKey))
@@ -536,6 +544,16 @@ public sealed class Settings
             s.Version = CurrentVersion;
         }
         return s;
+    }
+
+    /// <summary>Read, waiting out a short hold on the file (a backup or an antivirus has it for a moment).</summary>
+    private static string ReadPatiently(string path)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (i < 10) { Thread.Sleep(150); }
+        }
     }
 
     // ------------------------------------------------------------------ --safe
@@ -576,12 +594,23 @@ public sealed class Settings
     private Timer? _saveSoon;
     private int _saveSoonPending;
 
-    public void Save()
+    /// <summary>Written now; false when it could not be (the file held by another program): it is tried again in a few seconds.</summary>
+    public bool Save()
     {
         Interlocked.Exchange(ref _saveSoonPending, 0);
         _saveSoon?.Change(Timeout.Infinite, Timeout.Infinite);
-        if (ReadOnly) return;
-        Write(Snapshot());
+        if (ReadOnly) return true;
+        if (Write(Snapshot())) return true;
+        SaveAgainLater();
+        return false;
+    }
+
+    private void SaveAgainLater()
+    {
+        if (Untouchable) return;
+        Interlocked.Exchange(ref _saveSoonPending, 1);
+        _saveSoon ??= new Timer(_ => SaveSoonNow());
+        _saveSoon.Change(3000, Timeout.Infinite);
     }
 
     /// <summary>
@@ -610,7 +639,7 @@ public sealed class Settings
         string? json = null;
         try { json = dispatcher == null || dispatcher.CheckAccess() ? Snapshot() : dispatcher.Invoke(Snapshot); }
         catch (Exception ex) { Log.Write("settings: save soon: " + ex.GetType().Name); }
-        if (json != null) Write(json);
+        if (json != null && !Write(json)) SaveAgainLater();
     }
 
     private string Snapshot()
@@ -622,10 +651,16 @@ public sealed class Settings
         return json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static void Write(string json)
+    private static bool Write(string json)
     {
         lock (WriteLock)
         {
+            if (Untouchable)
+            {
+                if (!_toldUntouchable) Log.Write("settings: not saved: the file on disk was never read, it is kept as it is");
+                _toldUntouchable = true;
+                return false;
+            }
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -633,8 +668,9 @@ public sealed class Settings
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, json);
                 File.Move(tmp, FilePath, overwrite: true);
+                return true;
             }
-            catch (Exception ex) { Log.Write("settings: not saved (" + ex.GetType().Name + ")"); }
+            catch (Exception ex) { Log.Write("settings: not saved (" + ex.GetType().Name + ")"); return false; }
         }
     }
 }

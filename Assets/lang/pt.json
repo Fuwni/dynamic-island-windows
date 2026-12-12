@@ -1449,5 +1449,8 @@
  "Выкл": "Desl.",
  "Сдержанно": "Sutil",
  "Выразительно": "Expressivo",
- "Анимации выключены в параметрах Windows — островок двигается по минимуму": "As animações estão desativadas nas configurações do Windows — a ilha se move o mínimo"
+ "Анимации выключены в параметрах Windows — островок двигается по минимуму": "As animações estão desativadas nas configurações do Windows — a ilha se move o mínimo",
+ "Напомню {0}, но файл настроек сейчас занят другой программой — сохраню, как только освободится": "Vou lembrar {0}, mas outro programa está usando o arquivo de configurações — salvo assim que ficar livre",
+ "Будильник не поставлен": "Alarme não definido",
+ "Будильников уже {0} — удалите ненужный в виджете часов": "Já existem {0} alarmes — apague um que não precisa no widget do relógio"
 }
