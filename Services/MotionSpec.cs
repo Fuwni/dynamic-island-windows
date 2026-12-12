@@ -32,24 +32,25 @@ public static class MotionSpec
     public static readonly Preset Gentle = Preset.Of(0.60, 0.90);
 
     // ---- the island's outline
+    // Width … ContentIn are not readonly: the debug panel (Ctrl+Alt+Shift+D) tunes them on the running island.
     // Width and height after Morph island (designbookmark.com, tokens.css): the width is stiffer, so a change lands
     // sideways first and then drops into place; folding, the height is 1.3 times stiffer.
-    public static readonly Preset Width = new(380, 24);
-    public static readonly Preset Height = new(300, 22);
-    public static readonly Preset HeightFolding = new(390, 22);
+    public static Preset Width = new(380, 24);
+    public static Preset Height = new(300, 22);
+    public static Preset HeightFolding = new(390, 22);
     /// <summary>A sung line's width: livelier than usual, a little past the size and back.</summary>
     public static readonly Preset WidthLively = new(230, 19);
     /// <summary>The corner radius never overshoots: a corner bulging past round looks broken, not alive.</summary>
-    public static readonly Preset Corner = Smooth;
+    public static Preset Corner = Smooth;
     /// <summary>In from the edge and away into it.</summary>
     public static readonly Preset Lift = new(300, 24);
     /// <summary>Settings → "Fast animations": everything this many times quicker, with the same feel.</summary>
     public static readonly double FastFactor = Math.Sqrt(1.65);
 
     // ---- the island's body
-    public static readonly Preset Press = new(520, 18);
+    public static Preset Press = new(520, 18);
     /// <summary>Squash and stretch: underdamped, wobbles a couple of times like a drop of water.</summary>
-    public static readonly Preset Jelly = new(420, 12);
+    public static Preset Jelly = new(420, 12);
     public static readonly Preset Skew = new(300, 10);
     /// <summary>Floating to a place after a drag: the throw and the settle stay soft.</summary>
     public static readonly Preset Glide = new(560, 38);
@@ -58,13 +59,13 @@ public static class MotionSpec
     public static readonly Preset Reach = new(210, 17);
     public static readonly Preset Lean = new(190, 16);
     /// <summary>The point of the outline nearest the cursor: quick, a little springy.</summary>
-    public static readonly Preset Lead = new(240, 15);
+    public static Preset Lead = new(240, 15);
     /// <summary>The whole island after it: slower, goes part of the way.</summary>
-    public static readonly Preset Body = new(85, 13);
+    public static Preset Body = new(85, 13);
     public static readonly Preset CharacterJump = new(260, 9);
 
     // ---- content (a page, the pill's text) as the shape changes
-    public static readonly Preset ContentIn = Preset.Of(0.42, 1);
+    public static Preset ContentIn = Preset.Of(0.42, 1);
     public static readonly Preset ContentOut = Preset.Of(0.19, 1);
     public static readonly Preset ContentGrow = Width;
     public static readonly Preset ContentShrink = Preset.Of(0.26, 1);

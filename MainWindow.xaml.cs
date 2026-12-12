@@ -3006,6 +3006,9 @@ public partial class MainWindow : Window
                 }
                 if (action == "edgeshot") { await RunEdgeShotsAsync(args[r + 2]); return; }
                 if (action == "smoothbench") { await RunSmoothBenchAsync(args.ElementAtOrDefault(r + 2) ?? "clear"); return; }
+                if (action == "bench5") { await RunBench5Async(args[r + 2]); return; }
+                if (action == "debugpanel") { await RunDebugPanelTestAsync(args[r + 2]); return; }
+                if (action == "scenarios") { await RunScenariosAsync(args[r + 2]); return; }
                 if (action == "windowtest") { await RunWindowTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -3382,6 +3385,8 @@ public partial class MainWindow : Window
                 Log.Write($"Ctrl+Alt+{name} is taken by another program");
         RegisterCommandHotkey();
         RegisterOpenHotkey();
+        if (!Native.RegisterHotKey(_hwnd, 8, mods | Native.MOD_SHIFT, 0x44))
+            Log.Write("Ctrl+Alt+Shift+D (the debug panel) is taken by another program");
     }
 
     // ---------------------------------------------------------------- the command bar's shortcut
@@ -3480,6 +3485,7 @@ public partial class MainWindow : Window
                 case 4: _ = RunAction("record"); break;
                 case 5 or 6: ToggleCommandBar(); break;
                 case 7: ToggleOpenFromKeyboard(); break;
+                case 8: ToggleDebugPanel(); break;
             }
             handled = true;
         }
@@ -3492,7 +3498,8 @@ public partial class MainWindow : Window
     {
         if (_shutDown) return;
         _shutDown = true;
-        for (int id = 1; id <= 7; id++) Native.UnregisterHotKey(_hwnd, id);
+        for (int id = 1; id <= 8; id++) Native.UnregisterHotKey(_hwnd, id);
+        CloseDebugPanel();
         Native.RemoveClipboardFormatListener(_hwnd);
         _sideToast?.Close();
         ShutdownChat();
@@ -3593,6 +3600,8 @@ public partial class MainWindow : Window
         double dt = _lastFrame == TimeSpan.Zero ? 1 / 60.0 : (now - _lastFrame).TotalSeconds;   // each spring cuts it to MotionSpec.MaxStep
         _lastFrame = now;
         _islandFrames++;
+        _frameSum += dt;
+        if (dt > _frameWorst) _frameWorst = dt;
 
         if (!_w.IsSettled || !_h.IsSettled) { CountAnimationFrame(dt); RecordPerf(dt); }
         _w.Step(dt);

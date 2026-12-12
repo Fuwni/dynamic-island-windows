@@ -221,7 +221,7 @@ public partial class MainWindow
 #endif
             return Native.ClassName(w) is "Progman" or "WorkerW" or "Shell_TrayWnd" || w == _hwnd || OwnsWindow(w) || (_snowfall != null && w == _snowfall.Handle);
         }
-        _desktopSeen = desk(fg) || !(Native.IsZoomed(fg) || Native.IsFullscreenAppActive(_hwnd));
+        _desktopSeen = desk(fg) || !(Native.IsZoomed(fg) || (_testFullscreen ?? Native.IsFullscreenAppActive(_hwnd)));
         var box = IslandOnScreen();
         if (!box.IsEmpty)
         {

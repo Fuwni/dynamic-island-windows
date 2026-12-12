@@ -224,7 +224,7 @@ public partial class MainWindow
         // 1 DIP of lag for every 170 DIP/s, at most 5; twice the colour spread at 900 DIP/s, at most 3.5 times
         var motion = Services.Motion.Reduced
             ? new Point4D(0, 0, 0, _settings.LiquidFrost / 100.0)
-            : new Point4D(Math.Round(Math.Clamp(-vx / 170, -5, 5), 2), Math.Round(Math.Clamp(-vy / 170, -5, 5), 2), Math.Round(Math.Min(speed / 900, 2.5), 2), _settings.LiquidFrost / 100.0);
+            : new Point4D(Math.Round(Math.Clamp(-vx / 170 * LensTrail, -5, 5), 2), Math.Round(Math.Clamp(-vy / 170 * LensTrail, -5, 5), 2), Math.Round(Math.Min(speed / 900 * LensShimmer, 2.5), 2), _settings.LiquidFrost / 100.0);
         if (motion != lens.Motion) lens.Motion = motion;
         UpdateLensLight();
         return !_lensGlow.IsSettled;

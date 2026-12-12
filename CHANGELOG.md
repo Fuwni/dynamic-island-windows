@@ -2,6 +2,14 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## Unreleased — island motion, stage 5
+
+- **Hidden debug panel** (Ctrl+Alt+Shift+D): the island's frames per second, frame time and its own work per frame, Atoll's CPU, graphics card and memory, live; sliders for the island's main springs (response and damping) and its liquid glass, with "Reset" and "Copy values". Closed, it measures and draws nothing.
+
+### По-русски
+
+- **Скрытая отладочная панель** (Ctrl+Alt+Shift+D): кадры островка в секунду, время кадра и наша работа за кадр, процессор, видеокарта и память Atoll — вживую; слайдеры главных пружин островка (отклик и затухание) и жидкого стекла, кнопки «Сбросить» и «Скопировать значения». Закрытая — ничего не измеряет и не рисует.
+
 ## 2.5.0 beta 2 — 2026-12-12
 
 Fixes for what the beta testers found in beta 1. No new features.
