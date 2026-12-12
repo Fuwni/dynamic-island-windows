@@ -296,20 +296,17 @@ public partial class MainWindow
     /// <summary>Fireworks from the island over its whole screen (also the preview button in Settings).</summary>
     private void ShowFireworks()
     {
+        if (Views.FireworksWindow.Current != null) return;   // the preview at 23:59:58 is still on at midnight: one show, not two
         try
         {
             var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
             var c = Island.PointToScreen(new Point(Island.ActualWidth / 2, Island.ActualHeight));
             var b = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)c.X, (int)c.Y)).Bounds;
             var monitor = new Rect(b.X / dpi.DpiScaleX, b.Y / dpi.DpiScaleY, b.Width / dpi.DpiScaleX, b.Height / dpi.DpiScaleY);
-            _fireworks = new Views.FireworksWindow(monitor, new Point(c.X / dpi.DpiScaleX, c.Y / dpi.DpiScaleY));
-            _fireworks.Closed += (_, _) => _fireworks = null;
-            _fireworks.Show();
+            new Views.FireworksWindow(monitor, new Point(c.X / dpi.DpiScaleX, c.Y / dpi.DpiScaleY)).Show();
         }
         catch (Exception e) { Log.Write("fireworks: " + e.Message); }
     }
-
-    private Views.FireworksWindow? _fireworks;
 
     /// <summary>The island opened: bells, in December, if asked for.</summary>
     private void NewYearOpened()
@@ -366,7 +363,7 @@ public partial class MainWindow
             SettingsChoice(label, group, options, get, v => { set(v); Changed(); });
 
         var preview = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Показать салют"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 4, 0, 0) };
-        preview.Click += (_, _) => { if (_fireworks == null) ShowFireworks(); };
+        preview.Click += (_, _) => ShowFireworks();
         var bells = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Послушать"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 4, 0, 0) };
         bells.Click += (_, _) => Jingle.Play(0.3f);
 
