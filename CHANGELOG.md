@@ -2,13 +2,19 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
-## Unreleased — island motion, stage 5
+## 2.5.0 beta 3 — 2026-12-12
+
+The last stage of the island's new motion: a way to see what it costs, and numbers against 2.4.0. No other changes from beta 2.
 
 - **Hidden debug panel** (Ctrl+Alt+Shift+D): the island's frames per second, frame time and its own work per frame, Atoll's CPU, graphics card and memory, live; sliders for the island's main springs (response and damping) and its liquid glass, with "Reset" and "Copy values". Closed, it measures and draws nothing.
+- **Measured against 2.4.0** on the same PC: at rest the island draws no frames at all, and Atoll takes about 0.2% of the CPU (2.4.0: about 0.35%); with music playing 9–27% of one core instead of 27–32%; opening and folding cost the same CPU but show 44 frames a second instead of 38. Memory is the same, about 170 MB.
+- **Testers:** if something stutters or heats the PC, open the panel (Ctrl+Alt+Shift+D), do it again and send a screenshot of the "Load" block — with your screen's refresh rate and scale.
 
 ### По-русски
 
 - **Скрытая отладочная панель** (Ctrl+Alt+Shift+D): кадры островка в секунду, время кадра и наша работа за кадр, процессор, видеокарта и память Atoll — вживую; слайдеры главных пружин островка (отклик и затухание) и жидкого стекла, кнопки «Сбросить» и «Скопировать значения». Закрытая — ничего не измеряет и не рисует.
+- **Замерено против 2.4.0** на одном и том же ПК: в покое островок не рисует ни одного кадра, а Atoll берёт около 0,2% процессора (2.4.0 — около 0,35%); с играющей музыкой 9–27% одного ядра вместо 27–32%; раскрытие и сворачивание стоят столько же процессора, но показывают 44 кадра в секунду вместо 38. Память та же, около 170 МБ.
+- **Тестерам:** если что-то дёргается или греет ПК — откройте панель (Ctrl+Alt+Shift+D), повторите и пришлите снимок блока «Нагрузка», а также частоту и масштаб своего экрана.
 
 ## 2.5.0 beta 2 — 2026-12-12
 
