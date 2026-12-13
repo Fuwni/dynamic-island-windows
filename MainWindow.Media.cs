@@ -81,7 +81,7 @@ public partial class MainWindow
 
         TrackTitle.Text = HomeTrack.Text = BarTitle.Text = hasTrack ? (m!.Title.Length > 0 ? m.Title : L.T("Без названия")) : L.T("Ничего не играет");
         TrackArtist.Text = HomeArtist.Text = BarArtist.Text = hasTrack ? m!.Artist : L.T("Включите музыку в любом плеере");
-        TrackSource.Text = hasTrack ? m!.SourceApp : "";
+        ShowTrackSource(hasTrack ? m!.SourceApp : "");
 
         // a cover shown changes once the new one stays (a player's own icon a moment before the song's cover never shows)
         if (_lastArt != null && !ReferenceEquals(m?.Art, _lastArt) && MusicOn) WaitForCover(m?.Art);

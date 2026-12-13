@@ -10,6 +10,8 @@ namespace DynamicIsland;
 /// <summary>Stage 5's checks: the debug panel, and the scenarios that need no real mouse.</summary>
 public partial class MainWindow
 {
+    private System.Windows.Controls.ContextMenu? _openMenuForTests;
+
     /// <summary>
     /// Stage 5's scenarios that need no real mouse: quick hovers in and out, a notice in the middle of opening and of
     /// folding, Windows' animations off, a full-screen program in front. (Other refresh rates: SpringTests.)
@@ -91,6 +93,43 @@ public partial class MainWindow
         Check($"the full-screen program gone: the island is back (hidden {_fullscreenHidden}, {Root.Visibility}, {Where()})", !_fullscreenHidden && Root.Visibility == Visibility.Visible && Settled());
         _settings.HideInFullscreen = hide0; _settings.GameStats = stats0;
         Log.Write($"scenarios: {(failed == 0 ? "all ok" : failed + " failed")}");
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>The Music tab's player menu: what it lists, the process names behind app ids, the island kept open under it.</summary>
+    private async Task RunPlayerMenuTestAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        int failed = 0;
+        void Check(string what, bool ok) { if (!ok) failed++; Log.Write($"playermenu: {(ok ? "ok" : "FAIL")}: {what}"); }
+        Settings.ReadOnly = true;
+        Island.IsHitTestVisible = false;
+        _settings.ExpandOnHover = false;
+        foreach (var (id, want) in new[] { ("Spotify.exe", "Spotify"), ("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Spotify"), ("Chrome", "Chrome"),
+                                           ("Chrome._crx_abcdef", "Chrome"), ("MSEdge", "msedge"), ("308046B0AF4A39CB", "firefox"), ("ru.yandex.desktop.music", "Яндекс Музыка") })
+            Check($"{id} -> {string.Join("/", PlayerProcessNames(id))}", PlayerProcessNames(id)[0] == want);
+        await Task.Delay(6000);
+        _demoIdle = false; UpdateMediaUi();
+        TabMusic.IsChecked = true; Expand();
+        await Task.Delay(1200);
+        Check($"the source line shows a name and an arrow: '{string.Concat(TrackSource.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text))}'", TrackSource.Inlines.Count == 2);
+        TrackSource_Click(TrackSource, new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        await Task.Delay(600);
+        var items = _openMenuForTests?.Items.OfType<System.Windows.Controls.MenuItem>().Select(i => $"{i.Header}{(i.IsChecked ? " ✓" : "")}{(i.IsEnabled ? "" : " (off)")}").ToList() ?? [];
+        Check($"the menu: {string.Join(" | ", items)}; menus open {_menusOpen}", items.Count >= 2 && _menusOpen > 0);
+        Island_MouseLeave(Island, null!);   // the cursor went onto the menu, past the island's edge
+        await Task.Delay(900);
+        Check($"under its menu the island stays open ({_mode})", _mode == Mode.Expanded);
+        if (_openMenuForTests != null)
+        {
+            var shot = new RenderTargetBitmap(Math.Max(1, (int)(_openMenuForTests.ActualWidth * 1.5)), Math.Max(1, (int)(_openMenuForTests.ActualHeight * 1.5)), 144, 144, System.Windows.Media.PixelFormats.Pbgra32);
+            shot.Render(_openMenuForTests);
+            SavePngBitmap(shot, Path.Combine(dir, "player-menu.png"));
+            _openMenuForTests.IsOpen = false;
+        }
+        await Task.Delay(900);
+        Check($"the menu closed away from the island: it folds ({_mode}, menus open {_menusOpen})", _mode == Mode.Compact && _menusOpen == 0);
+        Log.Write($"playermenu: {(failed == 0 ? "all ok" : failed + " failed")}");
         Application.Current.Shutdown();
     }
 

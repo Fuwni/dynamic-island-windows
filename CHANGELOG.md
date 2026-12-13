@@ -2,6 +2,58 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.5.0 — 2026-12-13
+
+The island moves and looks new — motion on real springs, liquid glass that bends light, little moments — you can choose which player it follows, and everything the beta testers found is fixed.
+
+### New
+- **Motion on real springs.** The island opens, folds and changes size along the same path at 60 or 144 Hz; its corners never overshoot; the content waits for the outline and comes into focus. While nothing moves, nothing is drawn at all.
+- **Liquid glass that bends light.** The island's edge refracts the desktop like a slab of glass, colours split a little when it moves fast, and the edge facing the cursor catches its light. Sliders in Settings → Appearance: edge depth, lens strength, rainbow edge, frost.
+- **Moments.** At start the island comes out of a point; a second live activity is pulled out as a bubble that tears off (click it to swap the two); a notification falls on the island as a drop; countdown digits turn over like a drum.
+- **Choose the player.** On the Music tab, click the player's name under the song: every player that reports to Windows is listed, the playing ones marked. Pick one and the island follows it even while another plays; "Open the player" brings its window up (in a browser, the window with the playing tab).
+- **A motion setting**: Off, Subtle or Expressive. With Windows' animation effects off the island moves as little as it can, with transparency effects off it is solid; on battery the glass gets simpler, and Windows' energy saver turns on light graphics.
+- **Clicks only on the island.** Around its outline clicks go through to whatever is under it.
+- **Snowfall drawn on the graphics card**: smooth at your screen's own rate for a fraction of the old cost. Snow on the island no longer shakes and bends with the outline.
+- **Hidden debug panel** (Ctrl+Alt+Shift+D): the island's frames per second and frame time, Atoll's CPU, graphics card and memory, live; sliders for the island's springs and glass.
+
+### Fixed
+- **Settings are never lost**: if another program held the settings file at start, the island used to start fresh and later save over it. Now it waits, and if it still can't read the file it never writes over it; a failed save is tried again.
+- **Sleep timer "till the end of the track"**: a long pause, another player or a hidden song no longer count as the end; time that passed while the PC slept is skipped.
+- **Music**: an empty timeline from the browser no longer resets the bar; the lyrics no longer jump when a song changes or pauses and follow a seek at once; no blinking icon or pet between songs in YouTube Music.
+- **Alarms, timers, reminders**: the evening offer no longer overwrites an alarm you turned off; two alarms at one minute share one card; a quick timer no longer replaces a running stopwatch or pomodoro; "in 1 year", "in 2 hours 30 minutes" and "tomorrow at 9" are read right.
+- **Calendar**: a long recurring meeting under way is shown; WKST, yearly BYMONTHDAY, EXDATE and a moved meeting's own length follow RFC 5545.
+- **ZIP and the drop zone**: another archive of the same name is never touched; the zone no longer stays busy after an interrupted archive.
+- **Notifications, downloads, the VPN tile, weather**: a single card opens on click; "Download finished" no longer points at an unrelated file; one unreadable desktop folder no longer hides the VPN app; a late answer for the previous city is never shown under the new one.
+- **Lighter**: at rest Atoll takes about 0.2% of the CPU (2.4.0: about 0.35%), with music playing a third less; opening and folding show 44 frames a second instead of 38 for the same work; the graphics card redraws less.
+
+### Good to know
+- The programs are not signed yet, so Windows may ask before the first start.
+
+### По-русски
+
+**Новое**
+- **Движение на настоящих пружинах.** Остров раскрывается, сворачивается и меняет размер по одной и той же траектории на 60 и на 144 Гц; углы не перелетают; содержимое ждёт контур и проявляется из размытия. Когда ничего не движется, ничего и не рисуется.
+- **Жидкое стекло, которое преломляет свет.** Край острова преломляет рабочий стол, как толстое стекло, на быстром движении цвета чуть расходятся, а край со стороны курсора ловит блик. Ползунки в «Настройки → Внешний вид»: глубина края, сила линзы, радужный край, матовость.
+- **Моменты.** При запуске остров появляется из точки; вторая живая активность вытягивается пузырём и отрывается (клик по нему меняет их местами); уведомление падает на остров каплей; цифры обратного отсчёта переворачиваются барабаном.
+- **Выбор плеера.** На вкладке «Музыка» нажмите на название плеера под песней: там все плееры, о которых знает Windows, играющие отмечены. Выберите — и остров следует за ним, даже если играет другой; «Открыть плеер» выводит его окно (в браузере — окно с играющей вкладкой).
+- **Настройка «Движение»**: «Выкл», «Сдержанно» или «Выразительно». Если в Windows выключены эффекты анимации, остров двигается по минимуму, если эффекты прозрачности — он сплошной; от батареи стекло упрощается, а режим экономии энергии Windows включает облегчённую графику.
+- **Клики только по острову.** Вокруг его контура клики проходят к тому, что под ним.
+- **Снегопад рисует видеокарта**: плавно, с частотой вашего экрана и намного дешевле прежнего. Снег на острове больше не дрожит и лежит по изгибу контура.
+- **Скрытая отладочная панель** (Ctrl+Alt+Shift+D): кадры островка в секунду и время кадра, процессор, видеокарта и память Atoll — вживую; слайдеры пружин и стекла.
+
+**Исправлено**
+- **Настройки больше не теряются**: если при запуске файл настроек держала другая программа, остров начинал с чистого листа и потом записывал поверх. Теперь он ждёт, а если так и не прочитал — не пишет поверх; неудачное сохранение повторяется.
+- **Таймер сна «до конца трека»**: долгая пауза, другой плеер или скрытая песня больше не считаются концом трека; время, прошедшее во сне ПК, пропускается.
+- **Музыка**: пустая шкала от браузера больше не сбрасывает полосу; текст песни не прыгает при смене трека и паузе и сразу догоняет перемотку; между песнями в YouTube Music больше не мигают значок и питомец.
+- **Будильники, таймеры, напоминания**: вечернее предложение не перезаписывает выключенный будильник; два будильника на одну минуту — одна карточка; быстрый таймер не заменяет идущий секундомер или помодоро; «через 1 год», «через 2 часа 30 минут» и «завтра в 9» читаются правильно.
+- **Календарь**: длинная повторяющаяся встреча, которая ещё идёт, показывается; WKST, годовой BYMONTHDAY, EXDATE и своя длительность перенесённой встречи — по RFC 5545.
+- **ZIP и зона перетаскивания**: чужой архив с тем же именем не трогается; зона больше не «занята» после прерванного архива.
+- **Уведомления, загрузки, плитка VPN, погода**: одна карточка открывается по клику; «Загрузка завершена» не указывает на посторонний файл; одна недоступная папка на рабочем столе не прячет VPN-клиент; поздний ответ для прежнего города не показывается под новым.
+- **Легче**: в покое Atoll берёт около 0,2% процессора (2.4.0 — около 0,35%), с музыкой — на треть меньше; раскрытие и сворачивание показывают 44 кадра в секунду вместо 38 за ту же работу; видеокарта перерисовывает меньше.
+
+**Полезно знать**
+- Программа пока без цифровой подписи, поэтому Windows может спросить при первом запуске.
+
 ## 2.5.0 beta 3 — 2026-12-12
 
 The last stage of the island's new motion: a way to see what it costs, and numbers against 2.4.0. No other changes from beta 2.

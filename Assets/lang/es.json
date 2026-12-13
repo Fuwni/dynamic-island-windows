@@ -1480,5 +1480,10 @@
  "Процессор: {0:0.0}% одного ядра, {1:0.00}% всего": "CPU: {0:0.0}% de un núcleo, {1:0.00}% en total",
  "Видеокарта: нет данных": "GPU: sin datos",
  "Видеокарта: {0:0.0}%": "GPU: {0:0.0}%",
- "Память: {0} МБ своей, {1} МБ в работе, {2} МБ у .NET": "Memoria: {0} MB privada, {1} MB en uso, {2} MB de .NET"
+ "Память: {0} МБ своей, {1} МБ в работе, {2} МБ у .NET": "Memoria: {0} MB privada, {1} MB en uso, {2} MB de .NET",
+ "Выбрать плеер": "Elegir el reproductor",
+ "{0} · играет": "{0} · sonando",
+ "Открыть плеер": "Abrir el reproductor",
+ "Плеер": "Reproductor",
+ "Окно плеера не найдено": "No se encontró la ventana del reproductor"
 }

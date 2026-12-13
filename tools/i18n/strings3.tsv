@@ -1204,3 +1204,8 @@ Alt + клик по части острова	Alt + click a part of the island	A
 Видеокарта: нет данных	GPU: no data	Відеокарта: немає даних	GPU: sin datos	GPU: keine Daten	GPU: sem dados	GPU：无数据
 Видеокарта: {0:0.0}%	GPU: {0:0.0}%	Відеокарта: {0:0.0}%	GPU: {0:0.0}%	GPU: {0:0.0} %	GPU: {0:0.0}%	GPU：{0:0.0}%
 Память: {0} МБ своей, {1} МБ в работе, {2} МБ у .NET	Memory: {0} MB private, {1} MB working set, {2} MB .NET	Пам'ять: {0} МБ власної, {1} МБ у роботі, {2} МБ у .NET	Memoria: {0} MB privada, {1} MB en uso, {2} MB de .NET	Speicher: {0} MB privat, {1} MB in Gebrauch, {2} MB .NET	Memória: {0} MB privada, {1} MB em uso, {2} MB do .NET	内存：私有 {0} MB，工作集 {1} MB，.NET {2} MB
+Выбрать плеер	Choose the player	Вибрати плеєр	Elegir el reproductor	Player wählen	Escolher o player	选择播放器
+{0} · играет	{0} · playing	{0} · грає	{0} · sonando	{0} · spielt	{0} · tocando	{0} · 正在播放
+Открыть плеер	Open the player	Відкрити плеєр	Abrir el reproductor	Player öffnen	Abrir o player	打开播放器
+Плеер	Player	Плеєр	Reproductor	Player	Player	播放器
+Окно плеера не найдено	The player's window wasn't found	Вікно плеєра не знайдено	No se encontró la ventana del reproductor	Das Player-Fenster wurde nicht gefunden	A janela do player não foi encontrada	未找到播放器窗口

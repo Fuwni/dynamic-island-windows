@@ -190,7 +190,7 @@ internal static class Native
             if (IsWindowVisible(w) && FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero && GetWindowRect(w, out var r) && r.Right - r.Left > 100) return w;
         return IntPtr.Zero;
     }
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
 
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr h, uint flags);
     public static IntPtr RootWindow(IntPtr h) => GetAncestor(h, 2);     // GA_ROOT: the top-level window a child belongs to
@@ -216,6 +216,32 @@ internal static class Native
             if (pid != (uint)Environment.ProcessId) return h;
         }
         return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// A program's own window to bring forward, by its process names: the one whose title has <paramref name="hint"/>
+    /// (a browser's window with the playing tab), else its first on this desktop, else one on another; zero if none.
+    /// </summary>
+    public static IntPtr WindowOf(IReadOnlyCollection<string> names, string hint)
+    {
+        var pids = new HashSet<uint>();
+        foreach (var n in names)
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(n)) { pids.Add((uint)p.Id); p.Dispose(); }
+        if (pids.Count == 0) return IntPtr.Zero;
+        IntPtr here = IntPtr.Zero, away = IntPtr.Zero;
+        var sb = new StringBuilder(512);
+        for (var h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, null); h != IntPtr.Zero; h = FindWindowEx(IntPtr.Zero, h, null, null))
+        {
+            if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) continue;   // GW_OWNER: a dialog or a tool window, not the program's own
+            GetWindowThreadProcessId(h, out uint pid);
+            if (!pids.Contains(pid)) continue;
+            sb.Clear();
+            if (GetWindowText(h, sb, sb.Capacity) == 0) continue;
+            if (hint.Length > 0 && sb.ToString().Contains(hint, StringComparison.OrdinalIgnoreCase)) return h;
+            if (Cloaked(h)) { if (away == IntPtr.Zero) away = h; }
+            else if (here == IntPtr.Zero) here = h;
+        }
+        return here != IntPtr.Zero ? here : away;
     }
 
     /// <summary>

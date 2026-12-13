@@ -99,7 +99,11 @@ public partial class MainWindow : Window
         }));
         // menus are glass where Windows can blur (and the person hasn't turned transparency off)
         Application.Current.Resources["MenuBg"] = new SolidColorBrush(MenuGlass ? Color.FromArgb(0xA8, 0x1E, 0x1E, 0x24) : Color.FromArgb(0xF2, 0x1E, 0x1E, 0x22));
-        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent, new RoutedEventHandler((_, _) => _menusOpen = Math.Max(0, _menusOpen - 1)));
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent, new RoutedEventHandler((_, _) =>
+        {
+            _menusOpen = Math.Max(0, _menusOpen - 1);
+            if (_menusOpen == 0 && _mode == Mode.Expanded && !CursorOnIsland()) _collapseDelay.Start();   // closed away from the island: it folds as on leaving
+        }));
 
         PlaceWindow();
         _tick.Tick += (_, _) => Measure("tick", OnTick);
@@ -3009,6 +3013,7 @@ public partial class MainWindow : Window
                 if (action == "bench5") { await RunBench5Async(args[r + 2]); return; }
                 if (action == "debugpanel") { await RunDebugPanelTestAsync(args[r + 2]); return; }
                 if (action == "scenarios") { await RunScenariosAsync(args[r + 2]); return; }
+                if (action == "playermenu") { await RunPlayerMenuTestAsync(args[r + 2]); return; }
                 if (action == "windowtest") { await RunWindowTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }
                 if (action == "polishtest") { await RunPolishTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
                 if (action == "widgetspagetest") { await RunWidgetsPageTestAsync(args.ElementAtOrDefault(r + 2) ?? ""); return; }
@@ -4045,7 +4050,7 @@ public partial class MainWindow : Window
             return;
         }
         if (_pinnedOpen || _userPinned || _dragging || _mode != Mode.Expanded) return;
-        if (IslandMenu.IsOpen) return;
+        if (IslandMenu.IsOpen || _menusOpen > 0) return;             // a menu of the island hangs past its edge: it stays open under it
         if (IsActive && IsKeyboardFocusWithin) return;              // typing (city, chat…)
         if (IsActive && TabChat.IsChecked == true) return;           // chatting
         SetMode(Mode.Compact);
