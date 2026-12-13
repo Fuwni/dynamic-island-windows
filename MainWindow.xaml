@@ -830,6 +830,24 @@
               </StackPanel>
 
               <StackPanel x:Name="TextPanel" Visibility="Collapsed">
+                <DockPanel Margin="0,0,0,8">
+                  <TextBlock Text="ГОЛОС В ТЕКСТ" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                  <Button x:Name="DictationButton" DockPanel.Dock="Right" Style="{StaticResource AccentPill}" Content="Начать диктовку" Padding="12,6"
+                          Click="DictationButton_Click" PreviewMouseLeftButtonDown="DictationButton_MouseDown" PreviewMouseLeftButtonUp="DictationButton_MouseUp"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <ComboBox x:Name="DictationModeBox" Style="{StaticResource SoftCombo}" Width="178" Margin="0,0,6,0" SelectionChanged="DictationMode_Changed">
+                    <ComboBoxItem Content="Нажать: вкл./выкл." Tag="Toggle"/>
+                    <ComboBoxItem Content="Удерживать" Tag="Hold"/>
+                  </ComboBox>
+                  <ComboBox x:Name="DictationLanguageBox" Style="{StaticResource SoftCombo}" Width="120" Margin="0,0,6,0" SelectionChanged="DictationLanguage_Changed">
+                    <ComboBoxItem Content="Русский" Tag="ru-RU"/>
+                    <ComboBoxItem Content="English" Tag="en-US"/>
+                  </ComboBox>
+                  <Button x:Name="DictationHotkeyButton" Style="{StaticResource GhostPill}" Content="Клавиша: F8" Padding="10,5"
+                          Click="DictationHotkeyCapture_Click" PreviewKeyDown="DictationHotkeyCapture_PreviewKeyDown"/>
+                </StackPanel>
+                <TextBlock x:Name="DictationStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,0,2,8"/>
                 <TextBox x:Name="TextToolsBox" Style="{StaticResource SoftBox}" AcceptsReturn="True" TextWrapping="Wrap"
                          Height="104" VerticalScrollBarVisibility="Auto" TextChanged="TextToolsBox_TextChanged"/>
                 <WrapPanel x:Name="TextToolButtons" Margin="0,10,0,0"/>
@@ -1388,6 +1406,21 @@
                     </StackPanel>
                     <CheckBox x:Name="RecSysSwitch" Style="{StaticResource Switch}" Margin="0,10,0,4" Click="RecordAudio_Click" Content="Запись экрана: звук компьютера"/>
                     <CheckBox x:Name="RecMicSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Запись экрана: микрофон"/>
+                    <CheckBox x:Name="UseObsSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Записывать через OBS Studio вместо встроенной Windows-записи"/>
+                    <TextBlock Text="OBS Studio: путь к obs64.exe" Margin="0,10,0,6"/>
+                    <DockPanel>
+                      <Button x:Name="ObsBrowseButton" Style="{StaticResource GhostPill}" DockPanel.Dock="Right" Padding="10,6" Content="Обзор…" Click="ObsBrowse_Click"/>
+                      <TextBox x:Name="ObsPathBox" Style="{StaticResource SoftBox}" Height="30" LostFocus="ObsPath_LostFocus"/>
+                    </DockPanel>
+                    <TextBlock Text="OBS WebSocket порт" Margin="0,10,0,6"/>
+                    <DockPanel>
+                      <TextBox x:Name="ObsWsPortBox" Style="{StaticResource SoftBox}" Height="30" Width="80" DockPanel.Dock="Right" LostFocus="ObsWsPort_LostFocus" TextAlignment="Center"/>
+                      <TextBlock Text="4455 по умолчанию. Включите OBS WebSocket в настройках OBS Studio." Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="OBS WebSocket пароль" Margin="0,10,0,6"/>
+                    <PasswordBox x:Name="ObsWsPasswordBox" Style="{StaticResource SoftPasswordBox}" Height="30" LostFocus="ObsWsPassword_LostFocus"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Если включено, кнопка «Запись экрана» на главной откроет OBS и запустит запись автоматически — даже если OBS был закрыт. Если путь не задан, Atoll ищет OBS в стандартных папках установки."/>
                     <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="Ctrl+Alt+S — скриншот области · Ctrl+Alt+R — запись · Ctrl+Alt+I — показать/спрятать · Ctrl+Alt+Space — командная строка"/>
                   </StackPanel>

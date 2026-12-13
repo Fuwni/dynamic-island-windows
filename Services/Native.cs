@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -38,7 +40,11 @@ internal static class Native
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     public const int WM_COMMAND = 0x0111;
     public const int WM_USER = 0x0400;
-    public const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_SHIFT = 0x4, MOD_NOREPEAT = 0x4000;
+    public const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_SHIFT = 0x4, MOD_WIN = 0x8, MOD_NOREPEAT = 0x4000;
+    public const int WH_KEYBOARD_LL = 13;
+    public const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104;
+    public const int WM_KEYUP = 0x0101, WM_SYSKEYUP = 0x0105;
+    public const int HC_ACTION = 0;
 
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -303,6 +309,9 @@ internal static class Native
     [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct KBDLLHOOKSTRUCT { public uint vkCode, scanCode, flags, time; public UIntPtr dwExtraInfo; }
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
     [DllImport("user32.dll")] public static extern int GetMessage(out MSG msg, IntPtr h, uint min, uint max);
     [DllImport("user32.dll")] public static extern IntPtr DispatchMessage(ref MSG msg);
@@ -319,6 +328,49 @@ internal static class Native
     [StructLayout(LayoutKind.Sequential)]
     public struct INPUT { public uint type; public INPUTUNION u; }
     [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
+
+    private static INPUT KeyInput(ushort vk, ushort scan, uint flags) =>
+        new() { type = 1, u = new INPUTUNION { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = flags } } };
+
+    /// <summary>Types text into the window with the keyboard, as Unicode characters (works with any layout).</summary>
+    public static void TypeText(string text)
+    {
+        var inputs = new List<INPUT>(text.Length * 2);
+        foreach (char c in text)
+        {
+            switch (c)
+            {
+                case '\n':
+                    inputs.Add(KeyInput(13, 0, 0));
+                    inputs.Add(KeyInput(13, 0, 2));
+                    break;
+                case '\r':
+                    break;
+                default:
+                    inputs.Add(KeyInput(0, c, 4));
+                    inputs.Add(KeyInput(0, c, 6));
+                    break;
+            }
+        }
+        if (inputs.Count == 0) return;
+        uint sent = SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+        if (sent != inputs.Count) throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    /// <summary>Erases as many text elements as the text has, so a surrogate pair is one Backspace.</summary>
+    public static void BackspaceText(string text)
+    {
+        int count = new StringInfo(text).LengthInTextElements;
+        if (count == 0) return;
+        var inputs = new INPUT[count * 2];
+        for (int i = 0; i < count; i++)
+        {
+            inputs[i * 2] = KeyInput(8, 0, 0);
+            inputs[i * 2 + 1] = KeyInput(8, 0, 2);
+        }
+        uint sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+        if (sent != inputs.Length) throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct GUITHREADINFO { public int cbSize; public uint flags; public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret; public RECT rcCaret; }

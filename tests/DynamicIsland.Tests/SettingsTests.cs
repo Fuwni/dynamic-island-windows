@@ -119,6 +119,18 @@ public class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void TheObsWebSocketPasswordIsEncryptedInSettings()
+    {
+        const string password = "obs-local-password";
+        new Settings { ObsWebSocketPassword = password }.Save();
+        var file = File.ReadAllText(Settings.FilePath);
+        Assert.DoesNotContain(password, file);
+        Assert.DoesNotContain("\"ObsWebSocketPassword\"", file);
+        Assert.Contains("ObsWebSocketPasswordSealed", file);
+        Assert.Equal(password, Settings.Load().ObsWebSocketPassword);
+    }
+
+    [Fact]
     public void TheKeyNeverReachesTheLog()
     {
         const string key = "AIzaLogSecret9876543210";

@@ -148,12 +148,12 @@ The full list is in **[CHANGELOG.md](CHANGELOG.md)**. Highlights:
 
 | Page | What it does |
 |---|---|
-| 🏠 Home | quick actions: region / full screenshot, text from screen (OCR), QR code, colour picker, clean text, screen recording, your own command; mini player and weather |
+| 🏠 Home | quick actions: region / full screenshot, text from screen (OCR), QR code, colour picker, clean text, screen recording (built-in or OBS Studio), your own command; mini player and weather |
 | 🎵 Music | any player that shows up in the Windows volume flyout (Spotify, browsers, Apple Music, AIMP, Winamp…); seek, per-app volume, synced lyrics from [LRCLIB](https://lrclib.net) |
 | ☀️ Weather | type your city and press Enter: wind compass, humidity, pressure, sun arc, UV, rain, hourly forecast ([Open-Meteo](https://open-meteo.com), no key needed) |
 | 💬 Chat | Claude, Gemini or DeepSeek inside the island; sign in once, no API keys |
 | ⏱ Timer | timer, Pomodoro (can turn on Do Not Disturb), stopwatch |
-| 📋 Clipboard | last 30 copied items (text, images, files), the file shelf and text tools; kept in memory only |
+| 📋 Clipboard | last 30 copied items (text, images, files), the file shelf and text tools, including speech dictation into the focused app; clipboard history is kept in memory only |
 | 📝 Notes | quick notes; Enter saves, Shift+Enter is a new line |
 | 📅 Calendar | reminders in plain words (`18:30`, `tomorrow 9:00`, `in 20 min` and the same in every language) and your Google / Outlook calendar via a private ICS link |
 | 🖥 System | CPU / GPU / RAM, Discord mic & deafen, Do Not Disturb for 30 min / 1 h / 2 h, who uses mic and camera, battery of devices that report it |
@@ -219,10 +219,14 @@ The same button works for the portable version: it cleans up and deletes its own
 | `Ctrl` + `Alt` + `I` | show / hide the island |
 | `Ctrl` + `Alt` + `S` | screenshot of a region |
 | `Ctrl` + `Alt` + `R` | start / stop screen recording |
+| `F8` (customizable) | start / stop speech dictation into the focused app |
+| `Win` + `Alt` + `R` (when OBS mode is enabled) | start / stop recording through OBS Studio |
 | `Ctrl` + `Alt` + `T` | dark ↔ light theme |
 | `Alt` + `Space` or `Ctrl` + `Alt` + `Space` | command bar (another shortcut or none: Settings → Actions → Shortcuts) |
 
 In the screenshot editor: `Ctrl+Z` undo, `Ctrl+C` copy, `Ctrl+S` save, `Esc` close.
+
+Speech dictation uses Windows speech recognition and the selected language. To record with OBS, install OBS Studio, enable OBS WebSocket in OBS settings (port 4455 by default), then turn on **Settings → Actions → Record with OBS Studio**. Atoll can launch OBS automatically; its WebSocket password is stored encrypted for your Windows account.
 
 ---
 

@@ -3392,6 +3392,7 @@ public partial class MainWindow : Window
         RegisterOpenHotkey();
         if (!Native.RegisterHotKey(_hwnd, 8, mods | Native.MOD_SHIFT, 0x44))
             Log.Write("Ctrl+Alt+Shift+D (the debug panel) is taken by another program");
+        if (_settings.UseObsForRecording) InitObsKeyboardHook();
     }
 
     // ---------------------------------------------------------------- the command bar's shortcut
@@ -3517,6 +3518,8 @@ public partial class MainWindow : Window
         ShutdownControlCenter(); // taskbar and desktop icons come back
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         if (_recording.IsRecording) _recording.Stop();
+        ShutdownObsKeyboardHook();
+        ShutdownDictation();
     }
 
     // ================================================================ position

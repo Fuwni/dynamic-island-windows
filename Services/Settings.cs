@@ -381,6 +381,12 @@ public sealed class Settings
     public bool IconsWereVisible { get; set; } = true;
     public bool RecordSystemAudio { get; set; } = true;
     public bool RecordMicrophone { get; set; } = true;
+    public bool UseObsForRecording { get; set; }
+    public string ObsPath { get; set; } = "";
+    public int ObsWebSocketPort { get; set; } = 4455;
+    public string DictationHotkey { get; set; } = "F8";
+    public string DictationMode { get; set; } = "Toggle";
+    public string DictationLanguage { get; set; } = "ru-RU";
 
     /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
     public string MusicSource { get; set; } = "";
@@ -394,6 +400,7 @@ public sealed class Settings
     public DateTime? CodexLastEvent { get; set; }
     public DateTime? AntigravityLastEvent { get; set; }
     private string _geminiKey = "", _geminiKeySealed = "";
+    private string _obsWebSocketPassword = "", _obsWebSocketPasswordSealed = "";
 
     /// <summary>The Gemini key itself: kept in memory only, never written as text (see <see cref="GeminiVoiceApiKeySealed"/>).</summary>
     [JsonIgnore]
@@ -422,6 +429,32 @@ public sealed class Settings
         }
     }
 
+    /// <summary>The OBS WebSocket password stays in memory only; settings store its DPAPI-protected form.</summary>
+    [JsonIgnore]
+    public string ObsWebSocketPassword
+    {
+        get => _obsWebSocketPassword;
+        set
+        {
+            value ??= "";
+            if (value == _obsWebSocketPassword) return;
+            _obsWebSocketPassword = value;
+            _obsWebSocketPasswordSealed = Seal(value);
+            Log.Hide(value);
+        }
+    }
+
+    public string ObsWebSocketPasswordSealed
+    {
+        get => _obsWebSocketPasswordSealed;
+        set
+        {
+            _obsWebSocketPasswordSealed = value ?? "";
+            _obsWebSocketPassword = Unseal(_obsWebSocketPasswordSealed);
+            Log.Hide(_obsWebSocketPassword);
+        }
+    }
+
     private static string Seal(string text) => text.Length == 0 ? ""
         : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(text), null, DataProtectionScope.CurrentUser));
 
@@ -432,7 +465,7 @@ public sealed class Settings
         catch (Exception ex)
         {
             // another Windows user's or another PC's file: the key has to be entered again
-            Log.Write("settings: the Gemini key can't be decrypted (" + ex.GetType().Name + ")");
+            Log.Write("settings: a protected value can't be decrypted (" + ex.GetType().Name + ")");
             return "";
         }
     }

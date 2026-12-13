@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -93,6 +94,7 @@ public partial class MainWindow
         ApplyTabLayout();
         BuildCharacterGallery();
         BuildSettingsNav();
+        InitDictationControls();
         InitSettingsSearch();
         BuildAuraChips();
         RefreshSettingsPage();
@@ -237,6 +239,13 @@ public partial class MainWindow
         TranslateBox.Text = _settings.TranslateTo;
         RecSysSwitch.IsChecked = _settings.RecordSystemAudio;
         RecMicSwitch.IsChecked = _settings.RecordMicrophone;
+        UseObsSwitch.IsChecked = _settings.UseObsForRecording;
+        ObsPathBox.Text = _settings.ObsPath;
+        ObsWsPortBox.Text = _settings.ObsWebSocketPort.ToString();
+        ObsWsPasswordBox.Password = _settings.ObsWebSocketPassword;
+        DictationModeBox.SelectedIndex = _settings.DictationMode == "Hold" ? 1 : 0;
+        DictationLanguageBox.SelectedIndex = _settings.DictationLanguage == "en-US" ? 1 : 0;
+        DictationHotkeyButton.Content = L.F("Клавиша: {0}", _settings.DictationHotkey);
         RefreshClaudeHooksUi();
         RefreshCodexHooksUi();
         RefreshAntigravityHooksUi();
@@ -486,6 +495,55 @@ public partial class MainWindow
     {
         _settings.RecordSystemAudio = RecSysSwitch.IsChecked == true;
         _settings.RecordMicrophone = RecMicSwitch.IsChecked == true;
+        _settings.UseObsForRecording = UseObsSwitch.IsChecked == true;
+        _settings.Save();
+        if (_settings.UseObsForRecording)
+            InitObsKeyboardHook();
+        else
+        {
+            ShutdownObsKeyboardHook();
+            if (_obsIsRecording) _ = StopObsRecordingAsync();
+        }
+    }
+
+    private void ObsBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L.T("Выберите obs64.exe"),
+            Filter = L.T("OBS Studio") + " (obs64.exe)|obs64.exe|" + L.T("Все файлы") + " (*.*)|*.*",
+            InitialDirectory = string.IsNullOrWhiteSpace(_settings.ObsPath)
+                ? @"C:\Program Files\obs-studio\bin\64bit"
+                : Path.GetDirectoryName(_settings.ObsPath) ?? @"C:\Program Files\obs-studio\bin\64bit",
+        };
+        if (dialog.ShowDialog() != true) return;
+        _settings.ObsPath = dialog.FileName;
+        ObsPathBox.Text = dialog.FileName;
+        _settings.Save();
+    }
+
+    private void ObsPath_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var path = ObsPathBox.Text.Trim();
+        if (path == _settings.ObsPath) return;
+        _settings.ObsPath = path;
+        _settings.Save();
+    }
+
+    private void ObsWsPort_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var text = ObsWsPortBox.Text.Trim();
+        if (int.TryParse(text, out var port) && port is >= 1 and <= 65535)
+            _settings.ObsWebSocketPort = port;
+        ObsWsPortBox.Text = _settings.ObsWebSocketPort.ToString();
+        _settings.Save();
+    }
+
+    private void ObsWsPassword_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var password = ObsWsPasswordBox.Password;
+        if (password == _settings.ObsWebSocketPassword) return;
+        _settings.ObsWebSocketPassword = password;
         _settings.Save();
     }
 

@@ -79,7 +79,7 @@ public partial class MainWindow
 
         foreach (var (id, glyph, label) in wide.Concat(round))
         {
-            bool rec = id == "record" && _recording.IsRecording;
+            bool rec = id == "record" && (_recording.IsRecording || _obsIsRecording);
             var (top, _) = ActionColors.GetValueOrDefault(id, ("#3A9BFF", "#0A6CE0"));
             var b = new Button
             {
@@ -339,6 +339,19 @@ public partial class MainWindow
             _recording.Stop();
             return;
         }
+
+        if (_obsIsRecording)
+        {
+            _ = StopObsRecordingAsync();
+            return;
+        }
+
+        if (_settings.UseObsForRecording)
+        {
+            _ = StartObsRecordingAsync();
+            return;
+        }
+
         _recording.Start(_settings.RecordSystemAudio, _settings.RecordMicrophone);
         BuildHome();
         if (_mode != Mode.Compact) SetMode(Mode.Compact);
