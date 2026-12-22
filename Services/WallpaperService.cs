@@ -202,13 +202,10 @@ public sealed class WallpaperService
         Task.Run(() =>
         {
             List<Monitor>? fresh = null;
-            try { fresh = LiveFrameMonitors(bounds, blur); }
+            try { fresh = LiveFrameMonitors(bounds, blur, before); }
             catch (Exception e) { Log.Write("wallpaper live frame: " + e.Message); }
             finally { Volatile.Write(ref _liveBusy, 0); }
-            if (fresh == null || fresh.Count != before.Count) return;
-            bool changed = false;
-            for (int i = 0; i < fresh.Count && !changed; i++) changed = MeanDifference(before[i].Pixels, fresh[i].Pixels) > 1.2;
-            if (!changed) return;   // a still moment: nothing to redraw
+            if (fresh == null) return;   // no picture, or a still moment: nothing to redraw
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
                 if (!FromLiveFrame || !ReferenceEquals(Monitors, before)) return;
@@ -240,13 +237,16 @@ public sealed class WallpaperService
 
     private static readonly object FrameLock = new();
     private static byte[]? _frameBuffer;
+    private static byte[]?[] _small = [], _blurred = [];
+
+    private static byte[] Sized(byte[]? buffer, int length) => buffer?.Length == length ? buffer : new byte[length];
 
     /// <summary>
     /// The live wallpaper as it is drawn this moment: its window's own picture (no icons, no programs' windows),
     /// per monitor shrunk to a third and blurred on the CPU (any thread; the pictures come back frozen). Null when
-    /// there is no such window or Windows hands over nothing but black.
+    /// there is no such window, Windows hands over nothing but black, or the frame looks like <paramref name="before"/>.
     /// </summary>
-    private static List<Monitor>? LiveFrameMonitors(IReadOnlyList<Rect> monitorsPx, double blurPx)
+    private static List<Monitor>? LiveFrameMonitors(IReadOnlyList<Rect> monitorsPx, double blurPx, IReadOnlyList<Monitor>? before = null)
     {
         var win = Native.WallpaperWindow();
         if (win == IntPtr.Zero || !Native.GetWindowRect(win, out var wr)) return null;
@@ -270,12 +270,15 @@ public sealed class WallpaperService
             }
             finally { bmp.UnlockBits(data); }
             var src = _frameBuffer;
-            var result = new List<Monitor>();
+            if (_small.Length != monitorsPx.Count) { _small = new byte[monitorsPx.Count][]; _blurred = new byte[monitorsPx.Count][]; }
+            var sizes = new (int W, int H)[monitorsPx.Count];
             long lum = 0, lumN = 0;
-            foreach (var px in monitorsPx)
+            for (int m = 0; m < sizes.Length; m++)
             {
+                var px = monitorsPx[m];
                 int w = Math.Max(16, (int)Math.Round(px.Width * Downscale)), h = Math.Max(16, (int)Math.Round(px.Height * Downscale)), stride = w * 4;
-                var small = new byte[stride * h];
+                sizes[m] = (w, h);
+                var small = _small[m] = Sized(_small[m], stride * h);
                 int ox = (int)Math.Round(px.X) - wr.Left, oy = (int)Math.Round(px.Y) - wr.Top, step = (int)Math.Round(1 / Downscale);
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
@@ -296,15 +299,23 @@ public sealed class WallpaperService
                     }
                 // the same blur as the desktop picture's (WPF's Gaussian of radius R is about three boxes of R/3.3)
                 double radius = Math.Max(2, blurPx * Downscale);
-                var blurred = (byte[])small.Clone();
+                var blurred = _blurred[m] = Sized(_blurred[m], stride * h);
+                small.CopyTo(blurred, 0);
                 int box = Math.Max(1, (int)Math.Round(radius / 3.3));
                 for (int pass = 0; pass < 3; pass++) BoxBlur(blurred, w, h, box);
-                var clear = (byte[])small.Clone();
-                BoxBlur(clear, w, h, 1);
-                BitmapSource Frozen(byte[] p) { var s = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, p, stride); s.Freeze(); return s; }
-                result.Add(new Monitor(px, Frozen(blurred), Frozen(clear), Downscale, blurred, stride));
             }
             if (lumN == 0 || lum / (double)lumN < 2) return null;   // all black: Windows gave no picture
+            if (before?.Count == sizes.Length && Enumerable.Range(0, sizes.Length).All(m => MeanDifference(before[m].Pixels, _blurred[m]!) <= 1.2)) return null;
+            var result = new List<Monitor>();
+            for (int m = 0; m < sizes.Length; m++)
+            {
+                var (w, h) = sizes[m];
+                byte[] clear = _small[m]!, blurred = _blurred[m]!;
+                BoxBlur(clear, w, h, 1);
+                BitmapSource Frozen(byte[] p) { var s = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, p, w * 4); s.Freeze(); return s; }
+                result.Add(new Monitor(monitorsPx[m], Frozen(blurred), Frozen(clear), Downscale, blurred, w * 4));
+                _blurred[m] = null;   // the Monitor keeps it (AverageBehind reads it)
+            }
             return result;
         }
     }
