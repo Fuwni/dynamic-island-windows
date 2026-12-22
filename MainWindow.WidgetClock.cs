@@ -79,16 +79,12 @@ public partial class MainWindow
         }
         bool smooth = !Motion.Reduced && _settings.ClockSweep;
         if (smooth) Sweep();
-        face.Loaded += (_, _) =>
+        OnPaused(face, paused =>
         {
-            if (Window.GetWindow(face) is not Views.DesktopWidgetWindow host) return;
-            host.PausedChanged += paused =>
-            {
-                if (!smooth) return;
-                if (paused) { double a = sr.Angle; sr.BeginAnimation(RotateTransform.AngleProperty, null); sr.Angle = a; }
-                else Sweep();
-            };
-        };
+            if (!smooth) return;
+            if (paused) { double a = sr.Angle; sr.BeginAnimation(RotateTransform.AngleProperty, null); sr.Angle = a; }
+            else Sweep();
+        });
         update = () =>
         {
             var now = DateTime.Now;

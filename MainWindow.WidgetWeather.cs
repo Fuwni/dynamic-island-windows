@@ -76,11 +76,7 @@ public partial class MainWindow
         wash.Child = atmosphere;
         bool seen = true;
         void Breathe() => atmosphere.Running = _settings.WeatherAtmosphere && !Motion.Reduced && seen;
-        wash.Loaded += (_, _) =>
-        {
-            if (Window.GetWindow(wash) is not Views.DesktopWidgetWindow host) return;
-            host.PausedChanged += paused => { seen = !paused; Breathe(); };
-        };
+        OnPaused(wash, paused => { seen = !paused; Breathe(); });
 
         switch (size)
         {

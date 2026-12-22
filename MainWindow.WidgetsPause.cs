@@ -71,6 +71,30 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Tells a view when its widget is paused or seen again, only while the view is in it: the window outlives its
+    /// views (opened, resized) and kept every one of them, pictures and all, through the event.
+    /// </summary>
+    private static void OnPaused(FrameworkElement view, Action<bool> changed)
+    {
+        Views.DesktopWidgetWindow? host = null;
+        bool paused = false;
+        void Tell(bool now) { if (now == paused) return; paused = now; changed(now); }
+        view.Loaded += (_, _) =>
+        {
+            if (host != null || Window.GetWindow(view) is not Views.DesktopWidgetWindow w) return;
+            host = w;
+            host.PausedChanged += Tell;
+            Tell(host.Paused);
+        };
+        view.Unloaded += (_, _) =>
+        {
+            if (host == null || view.IsLoaded) return;
+            host.PausedChanged -= Tell;
+            host = null;
+        };
+    }
+
     /// <summary>The tray's "pause widgets".</summary>
     private void ToggleWidgetsPaused()
     {

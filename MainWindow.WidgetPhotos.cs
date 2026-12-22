@@ -175,22 +175,18 @@ public partial class MainWindow
             }
         }
         host.SizeChanged += (_, _) => { if (current != null && shownBitmap != null && shownFile != null) Frame(current, shownBitmap, shownFile, false); };
-        root.Loaded += (_, _) =>
+        OnPaused(root, paused =>
         {
-            if (Window.GetWindow(root) is not Views.DesktopWidgetWindow win) return;
-            win.PausedChanged += paused =>
-            {
-                if (current?.RenderTransform is not ScaleTransform st) return;
-                double now = st.ScaleX;
-                st.BeginAnimation(ScaleTransform.ScaleXProperty, null); st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                st.ScaleX = st.ScaleY = now;
-                if (paused || !_settings.PhotoKenBurns || Motion.Reduced || now >= 1.06) return;
-                var left = PhotoInterval - (DateTime.Now - _photoTurned);
-                var grow = new DoubleAnimation(now, 1.06, left > TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1)) { FillBehavior = FillBehavior.HoldEnd };
-                Timeline.SetDesiredFrameRate(grow, 4);
-                st.BeginAnimation(ScaleTransform.ScaleXProperty, grow); st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-            };
-        };
+            if (current?.RenderTransform is not ScaleTransform st) return;
+            double now = st.ScaleX;
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, null); st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            st.ScaleX = st.ScaleY = now;
+            if (paused || !_settings.PhotoKenBurns || Motion.Reduced || now >= 1.06) return;
+            var left = PhotoInterval - (DateTime.Now - _photoTurned);
+            var grow = new DoubleAnimation(now, 1.06, left > TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1)) { FillBehavior = FillBehavior.HoldEnd };
+            Timeline.SetDesiredFrameRate(grow, 4);
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, grow); st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        });
 
         void Show(BitmapSource bmp, string file)
         {
