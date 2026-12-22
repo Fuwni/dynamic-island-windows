@@ -97,6 +97,9 @@ public static class MagCapture
         _lastProblem = "";
     }
 
+    /// <summary>Pictures asked of the magnifier since the start (for the memory lines in the log).</summary>
+    public static long Grabs { get; private set; }
+
     /// <summary>Tests: the size of the picture Windows handed over last.</summary>
     public static (int W, int H) LastSize => (_fullW, _fullH);
 
@@ -222,6 +225,7 @@ public static class MagCapture
             if (!Ensure(exclude, r.Width, r.Height)) return null;
             _got = false;
             _wantW = r.Width; _wantH = r.Height;
+            Grabs++;
             if (!Native.MagSetWindowSource(_mag, new Native.RECT { Left = r.Left, Top = r.Top, Right = r.Right, Bottom = r.Bottom })) { Fail("MagSetWindowSource failed"); return null; }
             if (!_got || _full == null) { Fail("this Windows gives no picture"); return null; }
             _works = 1;

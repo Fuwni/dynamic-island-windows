@@ -126,7 +126,8 @@ public partial class MainWindow
         Log.Write("perf: " + TopCosts(_costsDone, _costsDoneTicks, _cpuDone).Replace(Environment.NewLine, " | "));
     }
 
-    private long _memBase, _memBaseAt;
+    private long _memBase, _memBaseAt, _memLoggedAt;
+    private const long MemoryLogMs = 30 * 60_000;
 
     /// <summary>
     /// Every 15 s: the memory Atoll holds. A jump of more than 150 MB within two minutes is written to the log with
@@ -138,6 +139,7 @@ public partial class MainWindow
         long now = Environment.TickCount64, mb;
         try { using var p = Process.GetCurrentProcess(); mb = p.PrivateMemorySize64 / 1048576; }
         catch { return; }
+        if (_memLoggedAt == 0 || now - _memLoggedAt >= MemoryLogMs) { _memLoggedAt = now; LogMemory(mb); }
         if (_memBase == 0 || mb < _memBase || now - _memBaseAt > 120_000) { _memBase = mb; _memBaseAt = now; return; }
         if (mb - _memBase < 150) return;
         string page = _mode == Mode.Expanded ? CurrentPage.Name : _mode.ToString();
@@ -145,6 +147,27 @@ public partial class MainWindow
                   $"music player {(_musicWeb != null ? "open" : "closed")}, snowfall {(_snowfall != null ? "on" : "off")}, widgets {_widgets.Count}, " +
                   $"pictures in the clipboard {_clips.Count(c => c.Image != null)}, windows {Application.Current.Windows.Count}");
         _memBase = mb; _memBaseAt = now;
+    }
+
+    /// <summary>
+    /// At the start and every half an hour, for growth too slow to be a jump (a few MB a minute): what holds the
+    /// memory (Atoll's own, .NET's part of it, the built-in browser's) and what is at work on this PC.
+    /// </summary>
+    private void LogMemory(long mb)
+    {
+        var web = new List<int>();
+        foreach (var view in new[] { _musicWeb, _chat })
+            try { if (view?.CoreWebView2 is { } core) web.AddRange(core.Environment.GetProcessInfos().Select(i => i.ProcessId)); }
+            catch (Exception e) { Log.Write("memory: web: " + e.GetType().Name); }
+        bool hidden = _excluded == true, live = _wallpaper.LiveWallpaper;
+        string nvidia = _settings.CaptureHidden == null ? _nvidiaRecorder.ToString() : "not looked for";
+        Task.Run(() =>
+        {
+            using var me = Process.GetCurrentProcess();
+            long webBytes = web.Distinct().Sum(id => { try { using var p = Process.GetProcessById(id); return p.PrivateMemorySize64; } catch { return 0L; } });
+            Log.Write($"memory now: {mb} MB, managed {GC.GetTotalMemory(false) / 1048576} MB, GDI {Native.GetGuiResources(me.Handle, 0)}, USER {Native.GetGuiResources(me.Handle, 1)}, " +
+                      $"web {webBytes / 1048576} MB, hidden from capture {hidden}, magnifier grabs {MagCapture.Grabs}, NVIDIA recorder {nvidia}, live wallpaper {live}");
+        });
     }
 
     private static TimeSpan CpuTime()
