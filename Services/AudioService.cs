@@ -39,6 +39,7 @@ public sealed class AudioService
     private void Forget()
     {
         _meter = null; _meterDevice = null;
+        _found?.Dispose();
         _found = null; _foundFor = "";
         var d = _device;
         _device = null;
@@ -101,20 +102,25 @@ public sealed class AudioService
             for (int i = 0; i < sessions.Count; i++)
             {
                 var s = sessions[i];
-                if (s.IsSystemSoundsSession) continue;
-                int pid = (int)s.GetProcessID;
-                string name;
-                try { using var p = Process.GetProcessById(pid); name = p.ProcessName; }
-                catch { continue; }
-                int score = AudioMatch.Score(appId, name, Native.PackageFamilyOf(pid));
-                if (score == 0 || score < bestScore) continue;
-                float peak = 0;
-                try { peak = s.AudioMeterInformation.MasterPeakValue; } catch { /* the session went away */ }
-                if (s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) peak += 0.001f;
-                if (score > bestScore || peak > bestPeak) { best = s; bestScore = score; bestPeak = peak; }
+                try
+                {
+                    if (s.IsSystemSoundsSession) continue;
+                    int pid = (int)s.GetProcessID;
+                    string name;
+                    try { using var p = Process.GetProcessById(pid); name = p.ProcessName; }
+                    catch { continue; }
+                    int score = AudioMatch.Score(appId, name, Native.PackageFamilyOf(pid));
+                    if (score == 0 || score < bestScore) continue;
+                    float peak = 0;
+                    try { peak = s.AudioMeterInformation.MasterPeakValue; } catch { /* the session went away */ }
+                    if (s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) peak += 0.001f;
+                    if (score > bestScore || peak > bestPeak) { best?.Dispose(); best = s; bestScore = score; bestPeak = peak; }
+                }
+                finally { if (!ReferenceEquals(s, best)) s.Dispose(); }
             }
         }
         catch (Exception e) { Log.Write("audio sessions: " + e.Message); }
+        _found?.Dispose();
         _foundFor = appId; _found = best; _foundAt = now;
         return best;
     }
@@ -202,7 +208,7 @@ public sealed class AudioService
                     var sessions = mgr.Sessions;
                     for (int i = 0; i < sessions.Count; i++)
                     {
-                        var s = sessions[i];
+                        using var s = sessions[i];
                         if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) continue;
                         try { using var p = Process.GetProcessById((int)s.GetProcessID); names.Add(p.ProcessName); } catch { /* exited meanwhile */ }
                     }
@@ -228,6 +234,7 @@ public sealed class AudioService
 
     public sealed record AppSound(string Name, float Volume, bool Muted);
 
+    /// <summary>Each session is freed when the loop moves on: don't keep it.</summary>
     private IEnumerable<(string Name, AudioSessionControl Session)> LiveSessions()
     {
         var device = Device;
@@ -243,19 +250,23 @@ public sealed class AudioService
         int self = Environment.ProcessId;
         for (int i = 0; i < sessions.Count; i++)
         {
-            AudioSessionControl s;
-            string name;
+            AudioSessionControl? s = null;
             try
             {
-                s = sessions[i];
-                if (s.IsSystemSoundsSession || s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateExpired) continue;
-                int pid = (int)s.GetProcessID;
-                if (pid == 0 || pid == self) continue;
-                using var p = Process.GetProcessById(pid);
-                name = p.ProcessName;
+                string name;
+                try
+                {
+                    s = sessions[i];
+                    if (s.IsSystemSoundsSession || s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateExpired) continue;
+                    int pid = (int)s.GetProcessID;
+                    if (pid == 0 || pid == self) continue;
+                    using var p = Process.GetProcessById(pid);
+                    name = p.ProcessName;
+                }
+                catch { continue; }
+                yield return (name, s);
             }
-            catch { continue; }
-            yield return (name, s);
+            finally { s?.Dispose(); }
         }
     }
 
