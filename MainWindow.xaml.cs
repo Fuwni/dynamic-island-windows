@@ -2630,6 +2630,35 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
+                if (action == "leaktest")   // test: mag | wall | wmi called over and over, the memory in the log (what grows "after GC" is leaked)
+                {
+                    Settings.ReadOnly = true;
+                    _settings.Glass = false; _settings.CaptureHidden = false; ApplyCaptureExclusion(); ApplyGlass();
+                    var what = args.ElementAtOrDefault(r + 2) ?? "mag";
+                    var area = new System.Drawing.Rectangle(0, 0, 900, 400);
+                    Rect[] screen = [new(0, 0, SystemParameters.PrimaryScreenWidth * Dpi, SystemParameters.PrimaryScreenHeight * Dpi)];
+                    int per = what == "mag" ? 500 : 50;
+                    await Task.Run(() =>
+                    {
+                        static long Private() { using var p = System.Diagnostics.Process.GetCurrentProcess(); return p.PrivateMemorySize64 / 1048576; }
+                        int ok = 0;
+                        for (int i = 0; i <= 20; i++)
+                        {
+                            long before = Private();
+                            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                            Log.Write($"leaktest {what}: calls {i * per}, ok {ok}, private {before} MB, after GC {Private()} MB, managed {GC.GetTotalMemory(false) / 1048576} MB");
+                            for (int n = 0; n < per && i < 20; n++)
+                                if (what switch
+                                {
+                                    "wall" => WallpaperService.TestLiveFrame(screen, 40).Ok,
+                                    "wmi" => HardwareSensors.Read().FromMonitorApp,
+                                    _ => MagCapture.Capture(_hwnd, area, 450, 200, null) != null,
+                                }) ok++;
+                        }
+                    });
+                    Application.Current.Shutdown();
+                    return;
+                }
                 if (action == "magtest")   // test: does the Magnification API give the screen without the island (which stays visible to capture)?
                 {
                     Settings.ReadOnly = true;
