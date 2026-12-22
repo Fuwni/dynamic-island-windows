@@ -170,6 +170,8 @@ public static class FileDropActions
 
     private static readonly Guid DtmIid = new(0xa5caee9b, 0x8708, 0x49d1, 0x8d, 0x36, 0x67, 0xd2, 0x5a, 0x8d, 0xa0, 0x0c);
 
+    private static Action? _endShare;
+
     /// <summary>Opens the Windows "Share" panel (nearby sharing, mail, apps…).</summary>
     public static void Share(IntPtr hwnd, IReadOnlyList<string> files)
     {
@@ -177,7 +179,9 @@ public static class FileDropActions
         var iid = DtmIid;
         var ptr = interop.GetForWindow(hwnd, ref iid);
         var dtm = WinRT.MarshalInterface<DataTransferManager>.FromAbi(ptr);
-        dtm.DataRequested += async (_, args) =>
+        // Windows keeps one manager per window: the previous files' handler would answer again
+        _endShare?.Invoke();
+        async void Give(DataTransferManager _, DataRequestedEventArgs args)
         {
             var deferral = args.Request.GetDeferral();
             try
@@ -189,7 +193,9 @@ public static class FileDropActions
                 args.Request.Data.SetStorageItems(items);
             }
             finally { deferral.Complete(); }
-        };
+        }
+        dtm.DataRequested += Give;
+        _endShare = () => dtm.DataRequested -= Give;
         interop.ShowShareUIForWindow(hwnd);
     }
 }
