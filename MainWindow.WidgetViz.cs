@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private void RegisterViz(VisualizerView v)
     {
-        if (_vizViews.Count == 0) _vizTimer.Tick += (_, _) => Measure("widget visualiser", VizFrame);
+        if (_vizTimer.Tag == null) { _vizTimer.Tag = true; _vizTimer.Tick += (_, _) => Measure("widget visualiser", VizFrame); }
         _vizViews.Add(new WeakReference<VisualizerView>(v));
         v.Color = _vizColor;
     }

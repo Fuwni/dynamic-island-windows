@@ -17,7 +17,7 @@ public partial class MainWindow
 
     private LyricsView NewMusicLyrics()
     {
-        if (_lyricsViews.Count == 0) _lyricsTimer.Tick += (_, _) => Measure("widget lyrics", TickMusicLyrics);
+        if (_lyricsTimer.Tag == null) { _lyricsTimer.Tag = true; _lyricsTimer.Tick += (_, _) => Measure("widget lyrics", TickMusicLyrics); }
         var v = new LyricsView { Clickable = () => !_widgetsEditing };
         v.LineClicked += SeekToLyric;
         _lyricsViews.Add(new WeakReference<LyricsView>(v));

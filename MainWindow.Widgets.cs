@@ -314,7 +314,7 @@ public partial class MainWindow
                 if (bar.Content is UIElement content) content.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
             }
             _settings.Save();
-            if (_widgets.Count == 0) _widgetTimer.Stop();
+            if (_widgets.Count == 0) { _widgetTimer.Stop(); _lyricsTimer.Stop(); }
         }
         if (_pinnedOpen || _mode != Mode.Compact) { _pinnedOpen = false; SetMode(Mode.Compact); }
         if (TabWidgets.IsChecked == true) RenderWidgetsPage();
@@ -611,7 +611,7 @@ public partial class MainWindow
             var all = _widgets.Values.ToList();
             _widgets.Clear(); _widgetUpdaters.Clear(); _openWidgets.Clear();
             foreach (var w in all) w.Close();
-            _widgetTimer.Stop();
+            _widgetTimer.Stop(); _lyricsTimer.Stop();
         }
         else
         {
@@ -671,7 +671,7 @@ public partial class MainWindow
         _widgetUpdaters.Remove(id);
         _settings.DesktopWidgets.Remove(id);
         _settings.Save();
-        if (_widgets.Count == 0 && !_widgetsEditing) _widgetTimer.Stop();
+        if (_widgets.Count == 0 && !_widgetsEditing) { _widgetTimer.Stop(); _lyricsTimer.Stop(); }
         if (TabWidgets.IsChecked == true && _mode == Mode.Expanded) RenderWidgetsPage();
     }
 
