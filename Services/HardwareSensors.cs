@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace DynamicIsland.Services;
@@ -72,13 +73,21 @@ public static class HardwareSensors
     {
         // WMI through its scripting object: no extra package for one query every couple of seconds
         var type = Type.GetTypeFromProgID("WbemScripting.SWbemLocator") ?? throw new InvalidOperationException("no WMI");
-        dynamic locator = Activator.CreateInstance(type)!;
-        dynamic service = locator.ConnectServer(".", ns);
-        dynamic items = service.ExecQuery("SELECT Name, SensorType, Parent, Value FROM Sensor WHERE SensorType = 'Temperature' OR SensorType = 'Fan'");
+        dynamic? locator = null, service = null, items = null;
         var list = new List<Sensor>();
-        foreach (dynamic s in items)
-            list.Add(new Sensor((string)(s.Name ?? ""), (string)(s.SensorType ?? ""), (string)(s.Parent ?? ""), Convert.ToSingle(s.Value ?? 0f)));
+        try
+        {
+            locator = Activator.CreateInstance(type)!;
+            service = locator.ConnectServer(".", ns);
+            items = service.ExecQuery("SELECT Name, SensorType, Parent, Value FROM Sensor WHERE SensorType = 'Temperature' OR SensorType = 'Fan'");
+            foreach (dynamic s in items)
+                try { list.Add(new Sensor((string)(s.Name ?? ""), (string)(s.SensorType ?? ""), (string)(s.Parent ?? ""), Convert.ToSingle(s.Value ?? 0f))); }
+                finally { Free((object)s); }
+        }
+        finally { Free((object?)items); Free((object?)service); Free((object?)locator); }
         return list;
+
+        static void Free(object? com) { if (com != null) Marshal.FinalReleaseComObject(com); }
     }
 
     private static bool IsCpu(string parent) => parent.Contains("cpu", StringComparison.OrdinalIgnoreCase);
