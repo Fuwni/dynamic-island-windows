@@ -214,7 +214,14 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            var failed = _chat;
             _chat = null;
+            if (failed != null)
+            {
+                ChatHost.Children.Remove(failed);
+                try { failed.Dispose(); }
+                catch (Exception e) { Services.Log.Write("chat: dispose: " + e.GetType().Name + ": " + e.Message); }
+            }
             ChatPlaceholder.Text = L.T("Не удалось открыть чат: ") + ex.Message;
         }
         finally { _chatStarting = false; }
