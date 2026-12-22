@@ -351,9 +351,12 @@ public partial class MainWindow
         if ((_gameMode || systemVisible || pillTemps || PillWants("cpu", "gpu", "ram")) && !_statsBusy)
         {
             _statsBusy = true;
-            await Task.Run(_stats.Sample);
-            if (systemVisible || pillTemps) _sensors = await Task.Run(HardwareSensors.Read);
-            _statsBusy = false;
+            try
+            {
+                await Task.Run(_stats.Sample);
+                if (systemVisible || pillTemps) _sensors = await Task.Run(HardwareSensors.Read);
+            }
+            finally { _statsBusy = false; }
             if (systemVisible) await RefreshSystemAsync(full: false);
         }
     }
