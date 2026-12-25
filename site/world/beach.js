@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], root = document.documentElement, beach = $('.beach'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 
 /* шапка над песком */
-const top = () => { const y = beach.getBoundingClientRect().top, n = beach.classList.contains('night') ? -.2 * innerHeight : 40; root.classList.toggle('sand', y < n); root.classList.toggle('dusk', y < 40); }; addEventListener('scroll', top, {passive: true}); addEventListener('resize', top); top();
+const top = () => { const y = beach.getClientRects()[0]?.top ?? 1e5, n = beach.classList.contains('night') ? -.2 * innerHeight : 40; root.classList.toggle('sand', y < n); root.classList.toggle('dusk', y < 40); }; addEventListener('scroll', top, {passive: true}); addEventListener('resize', top); top();
 
 /* след на песке: борозда с освещённым краем, через полминуты её заносит */
 const cv = $('#trace'), x = cv.getContext('2d'), LIFE = 26, L = []; let W = 0, H = 0, D = 1, busy = 0, pt = null;

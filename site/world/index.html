@@ -10,6 +10,7 @@
 <link rel="preload" href="golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="film.css">
 <link rel="stylesheet" href="beach.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <header>
@@ -23,7 +24,7 @@
 <main id="top">
 <section id="hero">
   <div class="shot">
-    <picture aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcset="still-ph.webp"><img src="still-pc.webp" alt=""></picture>
+    <noscript><picture aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcset="still-ph.webp"><img src="still-pc.webp" alt=""></picture></noscript>
     <canvas id="film" aria-hidden="true"></canvas>
     <div id="labels" aria-hidden="true"><svg><path data-k="pet"/><path data-k="clock"/><path data-k="music"/><path data-k="weather"/></svg><span data-k="pet">персонаж</span><span data-k="clock">часы</span><span data-k="music">музыка</span><span data-k="weather">погода</span></div>
     <div class="say" data-p="21.4,31.2">

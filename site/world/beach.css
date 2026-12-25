@@ -48,5 +48,5 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transit
 @media(max-width:900px){
   .beach{background-size:600px}.beach #compare,.beach #faq{grid-template-columns:1fr}.beach::before{height:34vh}.beach #compare{padding-top:17vh}.two{grid-template-columns:1fr}
   #compare{--pile:min(52vw,300px)}#compare table{font-size:16px}#compare tbody th{width:44%}#compare :is(th,td){padding-right:10px}#compare thead :is(th,td){height:calc(52vw*.66 + 46px);max-height:250px;font-size:21px}#compare thead .a img{translate:-46% 0}#compare .go .btn{padding:0 16px;font-size:16px}#compare .go :is(th){padding:0}
-  .shore{background-image:url(end-ph.webp);padding-top:270px}.beach h2{font-size:clamp(30px,8.6vw,44px)}#faq p{padding-right:20px}
+  .shore{background-image:url(end-ph.webp);padding-top:310px}.beach h2{font-size:clamp(30px,8.6vw,44px)}#faq p{padding-right:20px}
 }

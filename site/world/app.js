@@ -387,7 +387,7 @@ const redress = () => { if (S.hid) unhide(); if (S.open) setOpen(false); S.msg =
 of.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; K = {...SKIN[b.dataset.o]}; $$('button', of).forEach(x => x.setAttribute('aria-pressed', x === b)); redress(); });
 tu.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const {k, v} = b.dataset; K[k] = k === 'r' ? +v : v; if (k === 'bc') K.bw = v ? 2 : 0; if (k === 'cov' && !S.play) play(true); if (k !== 'cov' && S.acts[0] === 'music') play(false); redress(); $(`[data-k="${k}"][data-v="${v}"]`, tu)?.focus({preventScroll: true}); });
 let mood = 'Idle';
-zoo.innerHTML = Pets.ALL.map(([k, n]) => `<button data-k="${k}" title="${n}" aria-label="${n}" aria-pressed="${k === K.pet}"><canvas data-pet="${k}" width="208" height="174"></canvas></button>`).join('');
+zoo.innerHTML = Pets.ALL.filter(q => !/santa|reindeer|elf/.test(q[0])).map(([k, n]) => `<button data-k="${k}" title="${n}" aria-label="${n}" aria-pressed="${k === K.pet}"><canvas data-pet="${k}" width="208" height="174"></canvas></button>`).join('');
 const zs = mount(zoo, {pad: 1, mood: () => mood});
 $$('button', zoo).forEach((b, i) => b.addEventListener('click', () => { zs[i].p.emote(); K.pet = b.dataset.k; if (S.acts[0] === 'music') play(false); redress(); say(`<canvas data-pet="${K.pet}" width="68" height="50"></canvas><span class="mid">${b.title}</span>`, clamp(120 + b.title.length * 10, 180, 300)); }));
 $('#moods').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mood = b.dataset.m; $$('[data-m]', $('#moods')).forEach(x => x.setAttribute('aria-pressed', x === b)); });
