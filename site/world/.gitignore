@@ -1,0 +1,4 @@
+node_modules
+package-lock.json
+blender/__pycache__/
+blender/out/

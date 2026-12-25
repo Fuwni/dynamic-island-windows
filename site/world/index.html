@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Atoll для Windows</title>
+<meta name="description" content="Atoll — островок наверху экрана Windows: музыка, таймер, погода, буфер обмена, сообщения и 40 персонажей. Бесплатно, с открытым кодом. Есть лёгкая версия Atoll Lite.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="darkreader-lock">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="#top"><img src="icon.png" alt="" width="28" height="28"><b>Atoll</b></a>
+  <a class="btn small" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать</a>
+</header>
+<main id="top">
+<section id="hero">
+  <div class="shot">
+    <picture aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcset="still-ph.webp"><img src="still-pc.webp" alt=""></picture>
+    <canvas id="film" aria-hidden="true"></canvas>
+    <div class="say">
+      <h1>Atoll</h1>
+      <p>Островок наверху экрана Windows. В&nbsp;нём музыка, таймер, погода, буфер обмена и сообщения.</p>
+      <div class="get">
+        <div><a class="btn" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать Atoll</a><small>Все функции, 60&nbsp;МБ</small></div>
+        <div><a class="btn wh" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Скачать Atoll Lite</a><small>Только остров, 0,8&nbsp;МБ</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<output id="fps" hidden></output>
+<script src="film.js" defer></script>
+</body>
+</html>

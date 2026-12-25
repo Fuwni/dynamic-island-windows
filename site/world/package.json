@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "python3 blender/pack.py && gltf-transform optimize",
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --legal-comments=none --banner:js=\"/* three.js, MIT, threejs.org */\" --outfile=film.js"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
