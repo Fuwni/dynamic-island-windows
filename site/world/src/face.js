@@ -2,7 +2,7 @@
 import {clamp, mix} from './lib.js';
 const FONT = '"Segoe UI Variable Text","Segoe UI",Inter,sans-serif', I = {
   weather: '<path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.4A3.4 3.4 0 0 1 17 18z"/><path d="M16 4.5v-1M20 8h1M19 5l.8-.8"/>', timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4"/>', share: '<path d="M12 15V4M8 7.5L12 4l4 3.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>', zip: '<path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11.5zM10 4v2M12 6v2M10 8v2M12 10v2"/><rect x="9.5" y="13" width="3" height="4" rx="1"/>', swap: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>', prev: '<path class="fill" d="M18 6v12l-8-6z"/><path d="M7 6v12"/>', next: '<path class="fill" d="M6 6v12l8-6z"/><path d="M17 6v12"/>', pause: '<path d="M9 6v12M15 6v12" stroke-width="3.6"/>', drop: '<path d="M12 3.5c3.4 4.3 5.6 7 5.6 10a5.6 5.6 0 0 1-11.2 0c0-3 2.200-5.700 5.600-10z"/>', wind: '<path d="M4 9h10a2.6 2.6 0 1 0-2.500-3.300M4 13h14a2.800 2.800 0 1 1-2.700 3.600M4 17h7"/>'
-}, TR = [{t: 'Прибой', a: 'Северный берег', bg: 'c1.webp', c: '#7fc4de', len: 204}, {t: 'Огни в заливе', a: 'Тихий эфир', bg: 'c2.webp', c: '#e59ad0', len: 178}, {t: 'Песок', a: 'Долгая дорога', bg: 'c3.webp', c: '#ff9a5c', len: 231}];
+}, TR = [{t: 'Прибой', a: 'Северный берег', bg: 'c1.webp', c: '#7fc4de', len: 204}, {t: 'Огни в заливе', a: 'Тихий эфир', bg: 'c2.webp', c: '#7fe0ee', len: 178}, {t: 'Песок', a: 'Долгая дорога', bg: 'c3.webp', c: '#ff9a5c', len: 231}];
 export const DIM = {pill: [13.2, 2.9], home: [17, 8.2], tall: [12.4, 14.8], music: [15, 2.9], timer: [15, 2.9], msg: [15, 3.35], file: [15, 5.9], rain: [15, 5.9]};
 
 export function face({touch, base = ''}) {

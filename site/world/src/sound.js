@@ -12,5 +12,6 @@ export function sound() {
   const tick = (p, t, flow) => { const back = p < was, a = was; was = p; if (!on) return; const T = ac.currentTime, set = (n, v) => n.setTargetAtTime(v, T, .12), sea = p < 8 ? .8 - p * .05 : p < 30 ? .28 : p < 84 ? .22 : p < 91 ? .10 : .5, sw = .55 + .45 * Math.sin(t * .62), uw = ss(84.6, 85.6, p) * (1 - ss(90.6, 91.4, p)), slow = p > 22.2 && p < 30 ? .35 : 1;
     set(N.surf.g, sea * (.5 + .5 * sw)); set(N.foam.g, sea * .10 * sw * sw); set(N.leaf.g, (p > 5 && p < 22 ? .05 + .07 * Math.max(0, Math.sin(t * .9)) : p < 84 ? .012 : .004) * slow); set(N.sand.g, clamp(flow, 0, 1) * .16); set(N.rain.g, ss(78.6, 79.6, p) * (1 - ss(82.8, 84, p)) * .30); set(N.deep.g, uw * .9); set(N.lp, uw > .3 ? 520 : p > 22.2 && p < 30 ? 2600 : 18000);
     if (!back) { for (let c = 12.5; c < 16; c += .32) if (a < c && p >= c) burst(1500 + Math.random() * 2600, .05, .35); if (a < 30.12 && p >= 30.12 && p < 33) thud(); if (p > 79 && p < 83.5 && Math.random() < .25) burst(900 + Math.random() * 1600, .04, .05); if (p > 91 && Math.random() < .05) burst(1800 + Math.random() * 2500, .03, .10); } };
-  return {toggle, tick, get on() { return on; }};
+  const rest = v => { if (ac && on) out.gain.setTargetAtTime(v ? 0 : .55, ac.currentTime, .4); };
+  return {toggle, tick, rest, get on() { return on; }};
 }

@@ -9,13 +9,15 @@
 <link rel="icon" href="icon.png">
 <link rel="preload" href="golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="film.css">
+<link rel="stylesheet" href="beach.css">
 </head>
 <body>
 <header>
   <a class="logo" href="#top"><img src="icon.png" alt="" width="28" height="28"><b>Atoll</b></a>
   <div>
+    <a class="page" href="features.html">Все функции</a>
     <button id="snd" type="button" aria-pressed="false" aria-label="Звук"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-    <a class="btn small" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать</a>
+    <a class="btn small" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать</a>
   </div>
 </header>
 <main id="top">
@@ -28,7 +30,7 @@
       <h1>Atoll</h1>
       <p>Островок наверху экрана Windows. В&nbsp;нём музыка, таймер, погода, буфер обмена и сообщения.</p>
       <div class="get">
-        <div><a class="btn" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать Atoll</a><small>Все функции, 60&nbsp;МБ</small></div>
+        <div><a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать Atoll</a><small>Все функции, <span data-v="size">60&nbsp;МБ</span></small></div>
         <div><a class="btn wh" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Скачать Atoll Lite</a><small>Только остров, 0,8&nbsp;МБ</small></div>
       </div>
     </div>
@@ -38,20 +40,88 @@
     <div class="cap" data-p="67,72.3"><h2 data-heap>Пришло сообщение</h2><p>Из Telegram, Discord, Viber. Текст можно скрыть от чужих глаз.</p></div>
     <div class="cap" data-p="73,78.3"><h2 data-heap>Вы тащите файл</h2><p>Поднесите его к острову: отправить, сжать в ZIP или сменить формат.</p></div>
     <div class="cap storm" data-p="79.4,83.2"><h2 data-heap>Испортилась погода</h2><p>Прогноз по часам, с ветром, давлением и УФ-индексом.</p></div>
-    <div class="cap sea" data-p="87.3,90.4"><h2>В острове кто-то живёт</h2><p>Всего их 40. Нажмите на пузырь, и его жилец переедет на остров.</p></div>
+    <div class="cap sea" data-p="87.3,90.4"><h2>В острове кто-то живёт</h2><p>Всего их 40. <span class="live">Нажмите на пузырь, и его жилец переедет на остров.</span></p></div>
     <svg id="mark" aria-hidden="true"><rect/><circle/></svg>
     <div class="fin" data-p="99.2,101"><p>Бесплатно и с открытым кодом. Для Windows 10 и 11.</p>
       <div class="get">
-        <div><a class="btn" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать Atoll</a><small>Все функции, 60&nbsp;МБ</small></div>
+        <div><a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать Atoll</a><small>Все функции, <span data-v="size">60&nbsp;МБ</span></small></div>
         <div><a class="btn wh" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Скачать Atoll Lite</a><small>Только остров, 0,8&nbsp;МБ</small></div>
       </div>
     </div>
     <div id="load"><canvas></canvas></div>
   </div>
 </section>
+<div class="beach night" id="beach">
+  <canvas id="trace" aria-hidden="true"></canvas>
+  <div class="leaves" aria-hidden="true"><i style="--w:min(1000px,96vw);--r:96deg;--o:100% 0;right:-14vw;top:6vh"></i><i style="--w:min(1100px,110vw);--r:-14deg;left:-22vw;top:36%"></i><i style="--w:min(980px,100vw);--r:74deg;--o:100% 0;right:-16vw;top:66%"></i></div>
+  <section id="compare">
+    <div><h2>Какую взять</h2><p class="lead">Если не знаете, ставьте обычный. Если ноутбук старый или нужен только остров, хватит Lite.</p><p class="fine">Кучи насыпаны по размеру загрузки: одна больше другой в 75&nbsp;раз.</p></div>
+    <table>
+      <thead><tr><td></td><th scope="col" class="a"><img src="pile-a.webp" alt="" loading="lazy">Atoll</th><th scope="col" class="l"><img src="pile-l.webp" alt="" loading="lazy">Atoll Lite</th></tr></thead>
+      <tbody>
+        <tr class="big"><th scope="row">Загрузка</th><td data-v="size">60&nbsp;МБ</td><td>0,8&nbsp;МБ</td></tr>
+        <tr class="big"><th scope="row">Память в работе</th><td>250–400&nbsp;МБ</td><td>30&nbsp;МБ</td></tr>
+        <tr><th scope="row">Откуда ставить</th><td>GitHub</td><td>Microsoft Store</td></tr>
+        <tr><th scope="row">Музыка, таймер, встречи, файлы</th><td>есть</td><td>есть</td></tr>
+        <tr><th scope="row">Громкость, яркость, раскладка, камера и микрофон</th><td>есть</td><td>есть</td></tr>
+        <tr><th scope="row">Погода, заметки, буфер обмена</th><td>есть</td><td class=no>нет</td></tr>
+        <tr><th scope="row">Сообщения из Telegram и Discord</th><td>есть</td><td class=no>нет</td></tr>
+        <tr><th scope="row">Персонажи, образы, виджеты</th><td>есть</td><td class=no>нет</td></tr>
+        <tr><th scope="row">Снимки, текст с экрана, запись</th><td>есть</td><td class=no>нет</td></tr>
+        <tr><th scope="row">Плагины на любом языке</th><td class=no>нет</td><td>есть</td></tr>
+        <tr class="go"><td></td><td><a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать</a></td><td><a class="btn wh" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Скачать</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="install">
+    <h2>Установка</h2>
+    <p class="lead" id="onphone" hidden>Вы сейчас с телефона, а Atoll работает на Windows. <button class="link" id="send">Отправить ссылку себе</button></p>
+    <div class="two">
+      <div>
+        <h3>Atoll</h3>
+        <p>Версия <span data-v="ver">2.5.0</span> от <span data-v="date">13 декабря 2026</span>. Права администратора не нужны.</p>
+        <ol><li>Скачайте установщик и запустите его.</li><li>Windows может показать синее окно: у программы пока нет платной цифровой подписи. Нажмите "Подробнее", затем "Выполнить в любом случае".</li><li>Остров появится наверху экрана. О новых версиях он сообщит сам.</li></ol>
+        <div class="row"><a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать установщик</a><a class="link" data-get="zip" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">ZIP без установки</a></div>
+      </div>
+      <div>
+        <div class="ss" role="group" aria-label="Как выглядит окно Windows"><b>Система Windows защитила ваш компьютер</b><p>Приложение не подписано. <button id="ss-more">Подробнее</button></p><p id="ss-2" hidden>Приложение: Atoll-<span data-v="ver">2.5.0</span>-setup.exe</p><div><button id="ss-run" hidden>Выполнить в любом случае</button><button id="ss-no">Не выполнять</button></div></div>
+        <p class="fine" id="ss-cap" role="status">Так выглядит это окно. Нажмите "Подробнее", чтобы увидеть нужную кнопку.</p>
+      </div>
+      <div>
+        <h3>Atoll Lite</h3>
+        <p>Откройте Atoll Island в Microsoft Store и нажмите "Получить". Подпись Microsoft уже есть, синего окна не будет. Обновляет магазин.</p>
+        <div class="row"><a class="btn wh" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Открыть в Microsoft Store</a></div>
+      </div>
+      <div>
+        <h3>Что нужно для Atoll</h3>
+        <p>Windows 10 (2004 и новее) или Windows 11, 64&nbsp;бита. Для чата с ИИ нужен WebView2, для записи экрана Visual C++ 2015–2022. Обычно и то и другое уже стоит.</p>
+        <p>Удаляется через "Параметры Windows", "Приложения". Настройки и заметки можно оставить.</p>
+      </div>
+    </div>
+  </section>
+  <section id="faq">
+    <h2>Что может не&nbsp;понравиться</h2>
+    <div>
+      <details open><summary>Синее окно при установке</summary><p>Windows покажет его, потому что у Atoll нет платной цифровой подписи. Как пройти дальше, написано выше. У Lite подпись есть, её ставит Microsoft Store.</p></details>
+      <details><summary>Память</summary><p>Обычный Atoll занимает 250–400 МБ. На слабом ПК поможет "Настройки", "Внешний вид", "Облегчённая графика" или Lite.</p></details>
+      <details><summary>Игры на весь экран</summary><p>Поверх эксклюзивного полноэкранного режима ничего показать нельзя. Включите в игре "оконный без рамки", тогда остров может показывать FPS и нагрузку.</p></details>
+      <details><summary>Острова нет на скриншотах</summary><p>Он спрятан от снимков, записи и демонстрации экрана специально. Это выключается в настройках.</p></details>
+      <details><summary>Только Windows</summary><p>Версий для macOS, Linux и телефона нет.</p></details>
+      <details><summary>Это правда бесплатно?</summary><p>Да. Рекламы и подписок нет, код открыт под лицензией MIT. На GitHub у проекта <span data-v="stars">214</span> звёзд.</p></details>
+      <details><summary>Что программа отправляет в интернет?</summary><p>Телеметрии нет. Запросы уходят только для функций, которые вы видите: город для погоды (Open-Meteo), название трека для текста песни (LRCLIB), то, что вы сами пишете в чат или отдаёте на перевод. Распознавание текста, буфер и запись экрана работают на вашем компьютере.</p></details>
+      <details><summary>Можно поставить обе версии?</summary><p>Можно, это две отдельные программы. Но два острова наверху экрана будут мешать друг другу, лучше выбрать одну.</p></details>
+    </div>
+  </section>
+</div>
 </main>
+<footer class="shore">
+  <div><div><h2>Здесь показано не всё</h2><p class="lead">Стекло, внешний вид, виджеты, вкладки и полный список функций можно потрогать на отдельной странице.</p></div><a class="btn wh" href="features.html">Посмотреть все функции</a></div>
+  <nav aria-label="Ссылки"><a href="https://t.me/atollisland">Telegram-канал</a><a href="https://github.com/Fuwni/dynamic-island-windows/issues">Сообщить об ошибке</a><a href="https://github.com/Fuwni/dynamic-island-windows">Исходный код</a><a href="https://github.com/Fuwni/dynamic-island-windows/releases">Все версии</a><a href="https://github.com/Fuwni/dynamic-island-windows/blob/main/PRIVACY.md">Конфиденциальность</a></nav>
+  <small>Музыка, сообщения и файлы на странице придуманы для примера. Atoll не связан с Apple и Microsoft. Лицензия MIT. Остров, пальмы и песок сделаны для этой страницы на Three.js и Blender, скан песка с Poly Haven (CC0), шрифт Golos Text.</small>
+</footer>
 <output id="fps" hidden></output>
 <script src="pets.js" defer></script>
 <script src="film.js" defer></script>
+<script src="beach.js" defer></script>
 </body>
 </html>

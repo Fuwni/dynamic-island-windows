@@ -19,7 +19,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;height:72px;padding:0 var(--g);di
 .shot picture,.shot img,#film{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shot img{object-fit:cover}
 #film{touch-action:pan-y}.grab .shot{cursor:grab}.held .shot{cursor:grabbing;user-select:none}
-.ready .shot picture{display:none}.still #film,.still #snd,.still #labels{display:none}
+.ready .shot picture{display:none}.still #film,.still #snd,.still #labels,.still #mark{display:none}.still .shot{position:relative}.still .live{display:none}
 #load{position:absolute;inset:0;display:grid;place-content:center;background:#eadfca;transition:opacity .7s}#load canvas{width:300px;height:144px;margin-top:-66px}
 .ready #load{opacity:0;pointer-events:none}.still #load{display:none}
 [data-p]{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}[data-p].on,.still [data-p]{opacity:1;visibility:visible}
@@ -50,7 +50,7 @@ small{font-size:14px;line-height:1.3;padding-left:4px}
   .get{margin-top:16px;gap:10px;flex-wrap:nowrap}.get div{flex:1}.get .btn{width:100%;padding:0 10px;min-height:52px;font-size:16px}
   small{font-size:13px;padding-left:2px}
   .cap{left:20px;right:20px;width:auto;top:auto;bottom:max(24px,env(safe-area-inset-bottom));translate:none}
-  .wet .storm{color:#fff4e0}.dark .sea{color:#10201b}.fin{top:62%;padding:0 20px}.fin .get{width:100%}
+  :is(.wet,.still) .storm{color:#fff4e0}.dark .sea{color:#10201b}.fin{top:62%;padding:0 20px}.fin .get{width:100%}
   h2{font-size:clamp(32px,9.4vw,60px)}.cap p{margin-top:8px;font-size:17px;max-width:32em}
   #labels span{font-size:15px}
 }

@@ -6,20 +6,28 @@ import {heaps} from './heaps.js';
 import {sound} from './sound.js';
 import {loader} from './loader.js';
 
-const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], hash = () => location.hash.match(/^#t-([\d.]+)/), still = why => { root.classList.add('still'); root.dataset.why = why; };
+const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], hash = () => location.hash.match(/^#t-([\d.]+)/);
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, canvas = $('#film'), track = $('#hero'), touch = matchMedia('(pointer: coarse)').matches;
 history.scrollRestoration = 'manual';
 
 /* подписи: у каждой своя часть шкалы */
 const caps = $$('[data-p]').map(el => { const [a, b] = el.dataset.p.split(',').map(Number); return {el, a, b, on: null, heap: $$('[data-heap]').filter(h => el.contains(h))}; });
+
+/* без трёхмерной сцены: по кадру на каждую подпись */
+const still = (why, at = 0) => {
+  if (root.dataset.why) return; root.dataset.why = why; root.classList.add('still'); root.classList.remove('wet', 'dark', 'grab', 'held'); track.style.height = '';
+  const shots = caps.map(({el}, i) => { el.inert = false; if (!i) return $('.shot'); const s = document.createElement('div'); s.className = 'shot'; s.innerHTML = `<picture aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcset="s${i}-ph.webp"><img loading="lazy" decoding="async" src="s${i}-pc.webp" alt=""></picture>`; s.append(el); track.append(s); return s; });
+  const tone = () => root.classList.toggle('dark', shots.some((s, i) => { const r = s.getBoundingClientRect(); return i > 6 && r.top < 36 && r.bottom > 36; })); addEventListener('scroll', tone, {passive: true}); tone();
+  if (at > 47) shots[caps.findLastIndex(c => c.a <= at)].scrollIntoView();
+};
 const noise = sound(), sndB = $('#snd'); sndB.onclick = () => { const v = noise.toggle(); sndB.setAttribute('aria-pressed', v); };
 
 if (calm) still('calm'); else if (!document.createElement('canvas').getContext('webgl2')) still('webgl2');
-else { track.style.height = LONG * 100 + 'vh'; const ld = loader($('#load canvas')); start(canvas, {progress: ld.set}).then(film => run(film, ld)).catch(e => { console.error(e); track.style.height = ''; still('error'); }); }
+else { track.style.height = LONG * 100 + 'vh'; const ld = loader($('#load canvas')); start(canvas, {progress: ld.set}).then(film => run(film, ld)).catch(e => { console.error(e); still('error'); }); }
 
 async function run(film, ld) {
-  let t = 0, last = 0, at = 0, go = true, slow = 0, held = 0, auto = false, flow = 0; const fps = $('#fps'), meter = {n: 0, s: 0}, hp = heaps(film.pane), head = $('header .btn'), labels = $('#labels'), stage = $('.shot');
+  let t = 0, last = 0, at = 0, go = true, slow = 0, held = 0, auto = false, flow = 0, away = false; const fps = $('#fps'), meter = {n: 0, s: 0}, hp = heaps(film.pane), head = $('header .btn'), labels = $('#labels'), stage = $('.shot');
   const unit = () => (track.offsetHeight - stage.offsetHeight) / (LONG - 1), wanted = () => { const h = hash(); return h ? clamp(+h[1], 0, 100) : where(Math.max(0, scrollY - track.offsetTop) / unit()); }, stand = p => scrollTo({top: track.offsetTop + place(p) * unit(), behavior: 'instant'});
 
   /* прилёт: первый раз целиком, потом только падение */
@@ -46,12 +54,12 @@ async function run(film, ld) {
   const dress = p => { const vis = []; for (const c of caps) { const on = p >= c.a && p < c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); c.el.inert = !on; } if (on && p > 45 && p < 84) vis.push(...c.heap); } if (p > 43 && p < 84) vis.push(head); hp.set(vis); mark(p); root.classList.toggle('dark', p > 85.9); root.classList.toggle('wet', p > 79 && p < 84); seal(p); };
   const beat = {hit: false};
   const step = (dt, dp) => { hp.tick(dt, ss(79, 81.5, at)); film.cap.step(dt); film.end?.tick(dt); film.frame(at, t, dp === undefined ? {} : {dp}); dress(at); const mv = at > 39 && at < 48 && film.pane.on ? .5 : 0; flow += (Math.max(mv, at > 37 && at < 38.6 ? 1 : 0) - flow) * Math.min(1, dt * 4); noise.tick(at, t, flow); const h = at > 30.12 && at < 33; if (h && !beat.hit && dp > 0) navigator.vibrate?.(28); beat.hit = h; };
-  const loop = now => { if (!go) return; requestAnimationFrame(loop); const real = (now - last) / 1000, dt = Math.min(.1, real); last = now; if (document.hidden) return; if (track.getBoundingClientRect().bottom < 0) { at = wanted(); return; } t += dt; const a0 = at;
+  const loop = now => { if (!go) return; requestAnimationFrame(loop); const real = (now - last) / 1000, dt = Math.min(.1, real); last = now; if (document.hidden) return; const off = track.getBoundingClientRect().bottom < 0; if (off !== away) { away = off; noise.rest(off); } if (off) { at = wanted(); return; } t += dt; const a0 = at;
     if (auto) { at += PLAY(at) * dt; if (at >= 22) { auto = false; at = 22; } } else at = chase(at, wanted(), dt); const m = film.mouse; m.x += (m.tx - m.x) * (1 - Math.exp(-dt * 3)); m.y += (m.ty - m.y) * (1 - Math.exp(-dt * 3)); step(dt, at - a0);
-    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3, p ${at.toFixed(1)}`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 20 && !location.hash.includes('fps')) { go = false; track.style.height = ''; still('slow'); } } } };
+    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3, p ${at.toFixed(1)}`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 20 && !location.hash.includes('fps')) { go = false; still('slow', at); } } } };
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   let w0 = innerWidth, h1 = innerHeight; addEventListener('resize', () => { if (innerWidth !== w0 || Math.abs(innerHeight - h1) > 130) { w0 = innerWidth; h1 = innerHeight; film.size(w0, stage.clientHeight); hp.clear(); } });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); go = false; track.style.height = ''; still('lost'); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); go = false; still('lost', at); });
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const el = $(a.getAttribute('href')); if (!el) return; e.preventDefault(); el === track || el.contains(track) ? stand(FIRST) : el.scrollIntoView({behavior: 'smooth'}); }));
 
   const rest = film.later().catch(e => console.error(e)); if (h0) await rest; window.__film = Object.assign(film, {stop: () => { go = false; }, step, dress, hp, caps}); Object.defineProperty(film, 'p', {get: () => at, set: v => { at = v; }}); film.frame(at, 0); dress(at);
