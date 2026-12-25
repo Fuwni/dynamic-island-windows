@@ -1,13 +1,13 @@
 {
 const {Spring, jobs, vis, watch, mount, calm, mouse, clamp} = AtollSite, $ = s => document.querySelector(s);
 const stage = $('#stage'), over = $('#over'), cv = $('#gl'), fps = $('#fps');
-const K = {depth: 34, lens: .62, rain: .35, frost: 0}; let motion = calm ? 0 : 2, big = false, dirty = true, W = 0, H = 0, D = 1, tex = null, tw = 1, th = 1;
+const K = {depth: 34, lens: .62, rain: .35, frost: 0}; let motion = calm ? 0 : 2, big = false, moved = false, dirty = true, W = 0, H = 0, D = 1, tex = null, tw = 1, th = 1;
 const s = {x: new Spring(0, 1500, 72), y: new Spring(0, 1500, 72), w: new Spring(300), h: new Spring(68, 300, 22), r: new Spring(34, 322, 36), sx: new Spring(0, 420, 12, .002), sy: new Spring(0, 420, 12, .002)};
 const gl = cv.getContext('webgl', {antialias: false, alpha: false});
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
 uniform vec2 R,T,C,B,M,V;uniform float r,dep,lens,rain,frost,D;uniform sampler2D t;
-vec3 wall(vec2 p){float k=max(R.x/T.x,R.y/T.y);vec2 u=(p-R*.5)/(T*k)+.5;return texture2D(t,clamp(u,.002,.998)).rgb;}
+vec3 wall(vec2 p){float k=max(R.x/T.x,R.y/T.y);vec2 u=vec2((p.x-R.x*.5)/(T.x*k)+.5,p.y/(T.y*k));return texture2D(t,clamp(u,.002,.998)).rgb;}
 float sd(vec2 p){vec2 q=abs(p-C)-B+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float d=sd(p);vec3 c=wall(p);
@@ -44,8 +44,8 @@ const box = () => [Math.min(big ? 560 : 300, W - 40), big ? Math.min(250, H - 90
 const size = () => { const [w, h, r] = box(); s.w.go(w); s.h.go(h, big ? .05 : 0); s.r.go(r); };
 const keep = () => { s.x.go(clamp(s.x.to, s.w.to / 2 + 6, W - s.w.to / 2 - 6)); s.y.go(clamp(s.y.to, s.h.to / 2 + 6, H - s.h.to / 2 - 6)); };
 new ResizeObserver(() => {
-  const phone = stage.clientWidth < 700, fx = W ? s.x.to / W : phone ? .5 : .79, fy = H ? s.y.to / H : phone ? .2 : .44, first = !W; W = stage.clientWidth; H = stage.clientHeight; D = Math.min(1.5, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D;
-  const [w, h, r] = box(); if (first) { s.w.x = s.w.to = w; s.h.x = s.h.to = h; s.r.x = s.r.to = r; } size(); s.x.x = s.x.to = fx * W; s.y.x = s.y.to = fy * H; keep(); dirty = true;
+  const fx = moved ? s.x.to / W : .5, fy = s.y.to / H, first = !W; W = stage.clientWidth; H = stage.clientHeight; D = Math.min(1.5, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D;
+  const [w, h, r] = box(); if (first) { s.w.x = s.w.to = w; s.h.x = s.h.to = h; s.r.x = s.r.to = r; } size(); s.x.x = s.x.to = fx * W; s.y.x = s.y.to = moved ? fy * H : Math.max(Math.max(W * .625, H) * .155, 76); keep(); dirty = true;
 }).observe(stage);
 const FEEL = [[1, 0, 0], [.7, .45, .35], [1, 1, 1]];
 const draw = () => {
@@ -66,11 +66,11 @@ jobs.push(dt => {
 });
 let g = null;
 over.addEventListener('pointerdown', e => { g = {x: e.clientX - s.x.x, y: e.clientY - s.y.x, a: e.clientX, b: e.clientY, m: false}; over.setPointerCapture(e.pointerId); });
-over.addEventListener('pointermove', e => { if (!g) return; if (!g.m && Math.hypot(e.clientX - g.a, e.clientY - g.b) < 5) return; g.m = true; s.x.k = s.y.k = 1500; s.x.c = s.y.c = 72; s.x.go(e.clientX - g.x); s.y.go(e.clientY - g.y); keep(); if (motion === 0) { s.x.x = s.x.to; s.y.x = s.y.to; s.x.v = s.y.v = 0; } });
+over.addEventListener('pointermove', e => { if (!g) return; if (!g.m && Math.hypot(e.clientX - g.a, e.clientY - g.b) < 5) return; g.m = moved = true; s.x.k = s.y.k = 1500; s.x.c = s.y.c = 72; s.x.go(e.clientX - g.x); s.y.go(e.clientY - g.y); keep(); if (motion === 0) { s.x.x = s.x.to; s.y.x = s.y.to; s.x.v = s.y.v = 0; } });
 const toggle = () => { big = !big; over.classList.toggle('big', big); size(); keep(); if (motion) { s.sx.v += (big ? .9 : -1) * FEEL[motion][1]; s.sy.v += (big ? -.9 : 1) * FEEL[motion][1]; } };
 const end = () => { if (!g) return; const m = g.m; g = null; if (!m) { toggle(); return; } if (!motion) return; s.x.k = s.y.k = 170; s.x.c = s.y.c = motion === 2 ? 13 : 24; s.x.go(s.x.to + clamp(s.x.v * .11, -220, 220)); s.y.go(s.y.to + clamp(s.y.v * .11, -140, 140)); keep(); if (motion === 2) { s.sx.v -= clamp(Math.abs(s.x.v) / 900, 0, 1.2); s.sy.v += clamp(Math.abs(s.x.v) / 900, 0, 1.2); } };
 over.addEventListener('pointerup', end); over.addEventListener('pointercancel', () => g = null);
-over.addEventListener('keydown', e => { const d = {ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -50], ArrowDown: [0, 50]}[e.key]; if (d) { e.preventDefault(); s.x.k = s.y.k = 170; s.x.c = s.y.c = 15; s.x.go(s.x.to + d[0]); s.y.go(s.y.to + d[1]); keep(); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+over.addEventListener('keydown', e => { const d = {ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -50], ArrowDown: [0, 50]}[e.key]; if (d) { e.preventDefault(); moved = true; s.x.k = s.y.k = 170; s.x.c = s.y.c = 15; s.x.go(s.x.to + d[0]); s.y.go(s.y.to + d[1]); keep(); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
 for (const [id, k, m] of [['depth', 'depth', 1], ['lens', 'lens', 100], ['rain', 'rain', 100], ['frost', 'frost', 100]]) { const e = $('#k-' + id), f = () => { K[k] = e.value / m; e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min) * 100 + '%'); dirty = true; }; e.addEventListener('input', f); f(); }
 $('#walls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('#walls').children) x.setAttribute('aria-pressed', x === b); wall(b.dataset.w); });
 const mo = $('#motion'), press = () => { for (const x of mo.children) x.setAttribute('aria-pressed', +x.dataset.m === motion); }; press();
