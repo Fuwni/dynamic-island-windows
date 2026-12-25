@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Atoll для Windows</title>
+<meta name="claude:search" content="Сайт программы Atoll и её лёгкой версии Atoll Lite для Windows. На странице живой остров: его можно открыть, перетащить, включить на нём музыку, таймер и уведомления. Ниже — демо стекла, исправления раскладки, оформления, персонажей, виджетов и инструментов экрана, полный список функций, сравнение версий, установка и ответы на вопросы. Фон — вид на атолл сверху.">
+<meta name="description" content="Atoll — остров наверху экрана Windows: музыка, таймеры, погода, буфер обмена, уведомления и 40 персонажей. Бесплатно, с открытым кодом. Есть лёгкая версия Atoll Lite.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06284a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Atoll для Windows">
+<meta property="og:description" content="Остров наверху экрана: музыка, таймеры, погода, буфер обмена и уведомления. Бесплатно.">
+<meta property="og:image" content="https://fuwni.github.io/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" as="image" href="wall-day.webp">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Atoll","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/Fuwni/dynamic-island-windows/releases/latest"}</script>
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="#top"><img src="icon.png" alt="" width="26" height="26">Atoll</a>
+  <nav aria-label="Разделы">
+    <a href="#glass">Стекло</a><a href="#atelier">Ателье</a><a href="#pets">Персонажи</a><a href="#tools">Инструменты</a><a href="#all">Все функции</a><a href="#lite">Lite</a>
+  </nav>
+  <a class="btn small" href="#install">Установить</a>
+</header>
+
+<main>
+<section class="desk" id="top">
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+  <div class="files" id="files"></div>
+  <div class="isle-wrap" id="wrap">
+    <button class="bubble" id="bubble" aria-label="Поменять активности местами" hidden></button>
+    <div class="isle" id="isle">
+      <button class="pill" id="pill" aria-expanded="true" aria-controls="panel" aria-label="Открыть остров"></button>
+      <div class="panel" id="panel">
+        <div class="head" id="head"></div>
+        <div class="pages" id="pages"></div>
+      </div>
+    </div>
+    <button class="strip" id="strip" aria-label="Вернуть остров" hidden></button>
+  </div>
+  <div class="copy">
+    <h1>Atoll</h1>
+    <p>Остров наверху экрана Windows. Музыка, таймеры, погода, буфер обмена и уведомления в одном месте, поверх любых окон.</p>
+    <div class="row">
+      <a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Скачать для Windows</a>
+      <a class="btn glassy" href="#lite">Atoll Lite</a>
+    </div>
+    <small>Бесплатно. Версия <span data-v="ver">2.5.0</span>, <span data-v="size">60 МБ</span>, Windows 10 и 11</small>
+  </div>
+  <div class="try">
+    <span>Что случится на острове:</span>
+    <div class="chips" id="chips">
+      <button data-do="music">Включить музыку</button>
+      <button data-do="msg">Придёт сообщение</button>
+      <button data-do="timer">Таймер на 15 секунд</button>
+      <button data-do="mic">Микрофон</button>
+      <button data-do="file">Бросить файл</button>
+      <button data-do="snow" aria-pressed="false">Снег</button>
+    </div>
+  </div>
+</section>
+
+<section class="facts" aria-label="Atoll в цифрах">
+  <div><b>70&nbsp;000+</b><span>скачиваний с GitHub</span></div>
+  <div><b data-v="stars">214</b><span>звёзд у открытого кода</span></div>
+  <div><b>40</b><span>персонажей, нарисованных кодом</span></div>
+  <div><b>7</b><span>языков интерфейса</span></div>
+</section>
+
+<section class="black" id="glass">
+  <div class="intro">
+    <h2>Край из жидкого стекла</h2>
+    <p>Потяните остров по атоллу. Край изгибает картинку, как толстая линза, на быстром движении расходится радугой, а сторона к курсору ловит блик. Клик раскрывает остров.</p>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <div class="over" id="over" tabindex="0" role="group" aria-label="Стеклянный остров. Стрелки двигают, Enter раскрывает"><div class="g-mini"><canvas data-pet="cat" width="60" height="44"></canvas><b data-clock></b><span>29°</span></div><div class="g-big"><b data-clock></b><span data-date></span></div></div>
+    <div class="walls" id="walls" role="group" aria-label="Обои"><button aria-pressed="true" data-w="day" aria-label="День"></button><button aria-pressed="false" data-w="dusk" aria-label="Закат"></button><button aria-pressed="false" data-w="night" aria-label="Ночь"></button></div>
+    <output class="fps" id="fps">Стоит на месте: 0 кадров</output>
+  </div>
+  <div class="knobs">
+    <label>Глубина края<input type="range" id="k-depth" min="6" max="60" value="34"></label>
+    <label>Сила линзы<input type="range" id="k-lens" min="0" max="100" value="62"></label>
+    <label>Радужный край<input type="range" id="k-rain" min="0" max="100" value="35"></label>
+    <label>Матовость<input type="range" id="k-frost" min="0" max="100" value="0"></label>
+    <div class="seg" id="motion" role="group" aria-label="Движение"><button data-m="0">Выкл</button><button data-m="1">Сдержанно</button><button data-m="2" aria-pressed="true">Выразительно</button></div>
+  </div>
+  <p class="note">Те же четыре ползунка есть в настройках Atoll, а жёсткость пружин здесь взята из кода программы.</p>
+</section>
+
+<section class="white" id="layout">
+  <div class="intro">
+    <h2>ghbdtn станет "привет"</h2>
+    <p>Набрали слово не в той раскладке — после пробела остров перепечатает его и переключит раскладку. Попробуйте прямо здесь.</p>
+  </div>
+  <div class="typer">
+    <div class="mini-isle" id="lay-isle"><span id="lay-now">EN</span></div>
+    <input id="typer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Поле для проверки раскладки" placeholder="Наберите ghbdtn и пробел">
+    <div class="chips dark" id="samples"><button>ghbdtn</button><button>rfr ltkf</button><button>руддщ</button><button>cgfcb,j</button></div>
+  </div>
+  <ul class="three">
+    <li><b>По словарям Windows</b>Слово меняется, только если в другой раскладке оно существует.</li>
+    <li><b>Не лезет куда не надо</b>Пароли и терминалы не трогает. Свои исключения добавляются в настройках.</li>
+    <li><b>Pause отменяет</b>Вернули слово один раз — больше оно не исправляется.</li>
+  </ul>
+</section>
+
+<section class="grey" id="atelier">
+  <div class="intro">
+    <h2>Ателье: нажмите на то, что хотите поменять</h2>
+    <p>В программе это Alt+клик по любой части острова. Здесь хватит обычного нажатия.</p>
+  </div>
+  <div class="at-stage"><div class="at-isle" id="at-isle"></div></div>
+  <div class="at-panel" id="at-panel"></div>
+  <div class="outfits"><b>Образы</b><div class="chips dark" id="outfits"></div></div>
+  <p class="note">Образ надевается сам: когда открыта выбранная программа или в выбранные часы.</p>
+</section>
+
+<section class="black" id="pets">
+  <div class="intro">
+    <h2>Они живут в острове</h2>
+    <p>Смотрят за курсором, танцуют под музыку, думают, пока работает ИИ, и засыпают, когда вас нет. Нажмите на любого — он покажет одну из семи эмоций.</p>
+  </div>
+  <div class="seg" id="moods" role="group" aria-label="Что они делают"><button data-m="Idle" aria-pressed="true">Просто живут</button><button data-m="Music">Музыка</button><button data-m="Think">Думают</button><button data-m="Sleep">Спят</button><button id="hats" aria-pressed="false">Шапки</button></div>
+  <div class="zoo" id="zoo"></div>
+  <p class="note">Это те же рисунки, что в программе, перенесённые из её кода. Ещё двое, Claude и Claude Code, живут только в самом Atoll.</p>
+</section>
+
+<section class="white" id="widgets">
+  <div class="intro">
+    <h2>Виджеты шести размеров</h2>
+    <p>Больше тридцати штук для рабочего стола. Потяните карточку за уголок или выберите размер, и она перетечёт на пружине.</p>
+  </div>
+  <div class="board" id="board">
+    <div class="wid" id="wid"><div id="wid-in"></div><button class="grip" id="grip" aria-label="Изменить размер"></button></div>
+  </div>
+  <div class="board-ctl"><div class="seg light" id="w-kind" role="group" aria-label="Виджет"></div><div class="seg light" id="w-size" role="group" aria-label="Размер"></div></div>
+</section>
+
+<section class="grey" id="tools">
+  <div class="intro">
+    <h2>Всё, что на экране, можно взять</h2>
+    <p>Текст с картинки, цвет пикселя, кусок экрана. Распознавание работает на компьютере, в интернет ничего не уходит.</p>
+  </div>
+  <div class="tools2">
+    <figure id="ocr">
+      <figcaption><b>Текст с экрана</b><span>Обведите часть афиши мышью или нажмите на строку</span></figcaption>
+      <div class="poster" id="poster">
+        <p class="big">Ночь у маяка</p><p>Кинопоказ под открытым небом</p><p>Суббота, 9 января, 20:30</p><p>Причал №4, вход со двора</p><p>Плед и чай берите с собой</p><i class="sel" id="sel"></i>
+      </div>
+      <div class="result"><output id="ocr-out"></output><button class="btn small" id="ocr-copy">Скопировать</button></div>
+    </figure>
+    <figure id="pick">
+      <figcaption><b>Пипетка</b><span>Ведите по картинке, клик копирует цвет</span></figcaption>
+      <div class="picker" id="picker"><canvas id="pick-c" width="800" height="500"></canvas><canvas class="loupe" id="loupe" width="132" height="132"></canvas></div>
+      <div class="result"><i id="pick-sw"></i><output id="pick-out">#—</output><button class="btn small" id="pick-copy">Скопировать</button></div>
+    </figure>
+  </div>
+</section>
+
+<section class="white" id="all">
+  <div class="intro">
+    <h2>Все функции Atoll</h2>
+    <p>Найдите нужную или пролистайте список целиком. Оранжевая точка отмечает то, что можно попробовать на этой странице.</p>
+    <input id="find" type="search" placeholder="Например, таймер" aria-label="Поиск по функциям">
+  </div>
+  <div class="list" id="list"></div>
+  <p class="none" id="none" hidden>Такой функции в списке нет. Предложить её можно в <a href="https://t.me/atollisland">Telegram-канале</a>.</p>
+</section>
+
+<section class="lite" id="lite">
+  <div class="intro">
+    <h2>Atoll Lite</h2>
+    <p>Только остров, без сотни настроек. Написан с нуля на Rust, занимает около 30 МБ памяти и сразу готов к работе.</p>
+    <div class="row"><a class="btn white-b" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Открыть в Microsoft Store</a></div>
+    <small>В магазине он называется Atoll Island</small>
+  </div>
+  <div class="lt-stage">
+    <div class="lt-isle"><button class="lt-side l" id="lt-l" aria-label="Раскладка"></button><div class="lt-pill" id="lt-pill"></div><button class="lt-side r" id="lt-r" aria-label="Лоток"></button></div>
+    <div class="lt-ctl">
+      <label>Громкость<input type="range" id="lt-vol" min="0" max="100" value="45"></label>
+      <label>Яркость<input type="range" id="lt-br" min="0" max="100" value="70"></label>
+      <div class="chips"><button id="lt-lang">Сменить раскладку</button><button id="lt-caps">Caps Lock</button><button id="lt-cam">Камера</button><button id="lt-tray">Файл в лоток</button></div>
+      <form class="cmd" id="lt-cmd"><label for="lt-in">Своя активность из любого скрипта</label><div><input id="lt-in" spellcheck="false" autocomplete="off" value='AtollLite.exe --say "Сборка" --text "2 из 5" --progress 40'><button class="btn small white-b">Выполнить</button></div></form>
+    </div>
+  </div>
+  <div class="versus">
+    <h3>Какой выбрать</h3>
+    <div class="bars">
+      <p>Размер загрузки</p>
+      <div><span>Atoll</span><i style="width:100%"></i><b>60 МБ</b></div>
+      <div><span>Lite</span><i class="s" style="width:1.6%"></i><b>0,8 МБ</b></div>
+      <p>Память</p>
+      <div><span>Atoll</span><i style="width:100%"></i><b>250–400 МБ</b></div>
+      <div><span>Lite</span><i class="s" style="width:9%"></i><b>около 30 МБ</b></div>
+    </div>
+    <div class="cols">
+      <div><h4>Берите Atoll, если нужны</h4><ul><li>персонажи, темы, Ателье и образы</li><li>виджеты на рабочем столе</li><li>скриншоты, текст с экрана, запись</li><li>буфер обмена, заметки, погода, чат с ИИ</li><li>уведомления мессенджеров, FPS в играх</li><li>исправление раскладки на ходу</li></ul></div>
+      <div><h4>Берите Lite, если хватит</h4><ul><li>музыки с обложкой, кнопками и перемоткой</li><li>своих окон громкости и яркости</li><li>таймера, секундомера и ближайшей встречи</li><li>лотка для файлов</li><li>точек камеры и микрофона, раскладки, Caps Lock</li><li>плагинов из любых скриптов</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="grey" id="install">
+  <div class="intro"><h2>Установка</h2><p id="onphone" hidden>Вы сейчас с телефона, а Atoll работает на Windows. Отправьте ссылку себе и откройте её на компьютере.</p>
+    <div class="row" id="sendrow" hidden><button class="btn" id="send">Отправить ссылку себе</button></div></div>
+  <div class="two">
+    <article>
+      <h3>Atoll</h3>
+      <p class="meta">Версия <span data-v="ver">2.5.0</span> от <span data-v="date">13 декабря 2026</span>. Права администратора не нужны, .NET ставить не надо.</p>
+      <ol>
+        <li>Скачайте установщик и запустите его.</li>
+        <li>Если Windows покажет синее окно, нажмите "Подробнее", затем "Выполнить в любом случае". У программы пока нет платной цифровой подписи, поэтому Windows переспрашивает.</li>
+        <li>Остров появится наверху экрана. О новых версиях он скажет сам, обновление в один клик.</li>
+      </ol>
+      <div class="ss" id="ss" aria-label="Как выглядит окно Windows"><b>Система Windows защитила ваш компьютер</b><p>Приложение не подписано. <button id="ss-more">Подробнее</button></p><p class="ss-2" id="ss-2" hidden>Приложение: Atoll-<span data-v="ver">2.5.0</span>-setup.exe</p><div><button id="ss-run" hidden>Выполнить в любом случае</button><button id="ss-no">Не выполнять</button></div></div>
+      <p class="cap" id="ss-cap">Рисунок окна: нажмите "Подробнее", чтобы увидеть нужную кнопку.</p>
+      <div class="row"><a class="btn" data-get="setup" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest"><span>Скачать установщик, <span data-v="size">60 МБ</span></span></a><a class="link" data-get="zip" href="https://github.com/Fuwni/dynamic-island-windows/releases/latest">Без установки, ZIP</a></div>
+    </article>
+    <article>
+      <h3>Atoll Lite</h3>
+      <p class="meta">Из Microsoft Store: подпись есть, синего окна не будет, обновляет магазин.</p>
+      <ol><li>Откройте страницу Atoll Island в Microsoft Store.</li><li>Нажмите "Получить".</li><li>Готово: островок появится наверху экрана, настраивать ничего не нужно.</li></ol>
+      <div class="row"><a class="btn" href="https://apps.microsoft.com/detail/9N1DPZVNGRNP">Открыть в Microsoft Store</a></div>
+      <h4>Что нужно для большого Atoll</h4>
+      <ul class="plain"><li>Windows 10 (2004 и новее) или Windows 11, 64 бита</li><li>WebView2 для вкладки "Чат", в Windows 11 он уже есть</li><li>Visual C++ 2015–2022 для записи экрана, обычно уже стоит</li></ul>
+      <h4>Как удалить</h4>
+      <p>"Настройки → Основные → Удалить Atoll" или "Параметры Windows → Приложения". Настройки и заметки останутся, если вы так выберете.</p>
+    </article>
+  </div>
+</section>
+
+<section class="white" id="faq">
+  <div class="intro"><h2>Вопросы</h2></div>
+  <div class="faq">
+    <details open><summary>Это правда бесплатно?</summary><p>Да. Ни рекламы, ни подписок. Код открыт под лицензией MIT, его можно прочитать или собрать самому.</p></details>
+    <details><summary>Что программа отправляет в интернет?</summary><p>Телеметрии нет. Запросы уходят только для функций, которые вы видите: город для погоды (Open-Meteo), название трека для текста песни (LRCLIB), то, что вы сами пишете в чат или отдаёте на перевод. Распознавание текста, буфер и запись экрана работают на вашем компьютере.</p></details>
+    <details><summary>Сколько памяти занимает Atoll?</summary><p>Обычно 250–400 МБ, примерно как пара вкладок браузера. Для слабого ПК есть "Настройки → Внешний вид → Облегчённая графика", а если нужен только остров, возьмите Lite.</p></details>
+    <details><summary>Будет ли он мешать в играх?</summary><p>В полноэкранных играх остров прячется сам. Вместо этого можно показывать FPS и нагрузку. Поверх эксклюзивного полноэкранного режима ничего показать нельзя, включите в игре "оконный без рамки".</p></details>
+    <details><summary>Почему острова нет на моих скриншотах?</summary><p>Так задумано: по умолчанию он не виден на снимках, записи и демонстрации экрана. Это выключается в "Настройки → Поведение".</p></details>
+    <details><summary>Есть версия для macOS, Linux или телефона?</summary><p>Нет, только Windows 10 и 11.</p></details>
+    <details><summary>Можно поставить обе версии?</summary><p>Это две отдельные программы, одна другую не заменяет. Но два острова наверху экрана будут мешать друг другу, лучше выбрать одну.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><a href="https://github.com/Fuwni/dynamic-island-windows">Код на GitHub</a><a href="https://t.me/atollisland">Telegram-канал</a><a href="https://github.com/Fuwni/dynamic-island-windows/issues">Сообщить об ошибке</a><a href="https://github.com/Fuwni/dynamic-island-windows/blob/main/PRIVACY.md">Конфиденциальность</a><a href="https://github.com/Fuwni/dynamic-island-windows/releases">Все версии</a></div>
+  <p>Музыка, сообщения и файлы на этой странице — пример. Atoll не связан с Apple и Microsoft. Лицензия MIT.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="pets.js"></script>
+<script src="app.js"></script>
+<script src="glass.js"></script>
+</body>
+</html>
