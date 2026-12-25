@@ -148,8 +148,35 @@ def tube(P, R, sides=8, cap=False, twist=None):
 def join(parts):
     V, F, C, o = [], [], [], 0
     for v, f, c in parts:
-        V.append(v); F.append(np.asarray(f) + o); C.append(np.broadcast_to(c, (len(v), 3))); o += len(v)
+        V.append(v); F.append(np.asarray(f) + o); C.append(np.broadcast_to(c, (len(v), np.shape(c)[-1]))); o += len(v)
     return np.concatenate(V), np.concatenate(F), np.concatenate(C)
+
+
+def glb(path, meshes):
+    """треугольники в GLB, координаты сайта: сантиметры, Y вверх; m = dict(V, F, C (n,4) 0…1, uv (n,2))"""
+    import json, struct
+    buf, views, acc, nodes, ms = b'', [], [], [], []
+    def put(a, kind, ct, norm=False, target=34962, mm=False):
+        nonlocal buf
+        buf += b'\0' * (-len(buf) % 4); views.append(dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes, target=target)); buf += a.tobytes()
+        q = dict(bufferView=len(views) - 1, componentType=ct, count=len(a) if kind != 'SCALAR' else a.size, type=kind)
+        if norm: q['normalized'] = True
+        if mm: q['min'], q['max'] = a.min(0).tolist(), a.max(0).tolist()
+        acc.append(q); return len(acc) - 1
+    for name, m in meshes.items():
+        V, F = np.asarray(m['V'], np.float32), np.asarray(m['F'], np.int64)
+        if F.shape[1] == 4: F = np.concatenate([F[:, :3], F[:, [0, 2, 3]]])
+        n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F = F[np.linalg.norm(n, axis=1) > 1e-12]; n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        N = np.zeros_like(V)
+        for k in range(3): np.add.at(N, F[:, k], n)
+        N = m['N'] if 'N' in m else unit(N); t = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype(np.float32)
+        at = dict(POSITION=put(t(V) * 100, 'VEC3', 5126, mm=True), NORMAL=put(t(N), 'VEC3', 5126))
+        if 'C' in m:
+            c = np.asarray(m['C']); c = np.c_[c, np.ones(len(c))] if c.shape[1] == 3 else c.copy(); c[:, :3] = np.sqrt(np.clip(c[:, :3], 0, 1)); at['COLOR_0'] = put(np.uint8(np.clip(c, 0, 1) * 255 + .5), 'VEC4', 5121, True)
+        if 'uv' in m: at['TEXCOORD_0'] = put(np.asarray(m['uv'], np.float32), 'VEC2', 5126)
+        ms.append(dict(name=name, primitives=[dict(attributes=at, indices=put(F.astype(np.uint32).ravel(), 'SCALAR', 5125, target=34963))])); nodes.append(dict(name=name, mesh=len(ms) - 1)); print(name, len(V), 'вершин', len(F), 'треугольников')
+    J = json.dumps(dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=ms, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])).encode(); J += b' ' * (-len(J) % 4); buf += b'\0' * (-len(buf) % 4)
+    with open(path if os.path.isabs(path) else os.path.join(OUT, path), 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(J) + len(buf)) + struct.pack('<II', len(J), 0x4E4F534A) + J + struct.pack('<II', len(buf), 0x004E4942) + buf)
 
 
 def noise1(x, seed=0):

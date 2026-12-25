@@ -24,7 +24,7 @@ def bark_mat():
     return m.surf(m.bsdf(c, .9, m.bump(h, .8, .02)))
 
 
-def frond(rng, L, el, az, age, curl=0., pairs=96, seg=5):
+def frond(rng, L, el, az, age, curl=0., pairs=96, seg=5, wide=1., flat=False, stem=(40, 6)):
     """лист: дуга жилки и узкие листочки по обе стороны; age 0 молодой, 1 сухой"""
     n = 40; s = np.linspace(0, 1, n); droop = 1.25 + 1.1 * age + rng.uniform(-.2, .3)
     ang = el - droop * s ** 1.55 * (1.15 if el > .2 else .75); ds = L / (n - 1)
@@ -36,7 +36,7 @@ def frond(rng, L, el, az, age, curl=0., pairs=96, seg=5):
     green = np.array([.055, .115, .018]) * rng.uniform(.75, 1.25); yel = np.array([.23, .22, .035]); dry = np.array([.26, .165, .075])
     base = green * (1 - min(1, age * 1.6)) + yel * min(1, age * 1.6) if age < .62 else yel * (1 - (age - .62) / .38) + dry * (age - .62) / .38
     parts = []; R = np.interp(s, [0, .06, .2, 1], [.046, .030, .020, .003])
-    v, f, _ = tube(P, R, 6); parts.append((v, f, base * .6 + np.array([.16, .13, .04]) * (1 - age) + dry * age * .4))
+    ks = np.unique(np.linspace(0, n - 1, stem[0]).astype(int)); v, f, _ = tube(P[ks], R[ks], stem[1]); parts.append((v, f, np.r_[base * .6 + np.array([.16, .13, .04]) * (1 - age) + dry * age * .4, .5, .5, 0]))
     p0 = .17; at = np.linspace(p0, .995, pairs); w = seg + 1; t = np.linspace(0, 1, w)
     prof = np.interp((at - p0) / (1 - p0), [0, .08, .3, .6, .85, 1], [.42, .72, 1., .92, .55, .24])
     for sd in (-1, 1):
@@ -52,13 +52,18 @@ def frond(rng, L, el, az, age, curl=0., pairs=96, seg=5):
         q += (tt * rng.normal(0, .035, (pairs, 1)))[:, None] * (ln[:, None] * t[None] ** 2)[..., None]
         dq = unit(np.gradient(q, axis=1)); nn = unit(uu[:, None] - dq * np.sum(uu[:, None] * dq, -1, keepdims=True)); bb = np.cross(dq, nn)
         roll = rng.normal(0, .35, pairs)[:, None, None] * t[None, :, None]; nn, bb = nn * np.cos(roll) + bb * np.sin(roll), bb * np.cos(roll) - nn * np.sin(roll)
-        wd = .021 * (L / 4.6) * np.interp(t, [0, .12, .45, .8, 1], [.35, .9, 1., .62, .04])[None] * rng.uniform(.8, 1.15, (pairs, 1)); wd = np.where(broken[:, None] & (t[None] > .85), wd * 1.8, wd)
+        wd = .021 * wide * (L / 4.6) * np.interp(t, [0, .12, .45, .8, 1], [.35, .9, 1., .62, .04])[None] * rng.uniform(.8, 1.15, (pairs, 1)); wd = np.where(broken[:, None] & (t[None] > .85), wd * 1.8, wd)
         l = q + (bb * .92 + nn * .36) * wd[..., None]; rr = q + (-bb * .92 + nn * .36) * wd[..., None]
-        vv = np.stack([l, q, rr], 2).reshape(-1, 3); k = np.arange(pairs)[:, None] * w * 3; i = np.arange(seg)[None] * 3; b = (k + i).ravel()
+        rnd = rng.random((pairs, 1, 1)); keep = ln > 0
+        if flat:
+            m_ = keep.nonzero()[0]; vv = np.stack([l[:, :-1], rr[:, :-1]], 2).reshape(pairs, -1, 3); vv = np.concatenate([vv, q[:, -1:]], 1)[m_]; nv = 2 * seg + 1; cc = base * rng.uniform(.72, 1.28, (len(m_), 1, 1)); al = np.r_[np.repeat(t[:-1], 2), 1.]; ac = np.r_[np.tile([0., 1.], seg), .5]
+            tri = [[2 * j, 2 * j + 1, 2 * j + 3] for j in range(seg - 1)] + [[2 * j, 2 * j + 3, 2 * j + 2] for j in range(seg - 1)] + [[2 * seg - 2, 2 * seg - 1, 2 * seg]]; ff = (np.arange(len(m_))[:, None, None] * nv + np.array(tri)[None]).reshape(-1, 3); ff = np.c_[ff, ff[:, 2]]
+            parts.append((vv.reshape(-1, 3), ff, np.concatenate([np.broadcast_to(cc, (len(m_), nv, 3)), np.broadcast_to(rnd[m_], (len(m_), nv, 1)), np.broadcast_to(ac[None, :, None], (len(m_), nv, 1)), np.broadcast_to(al[None, :, None], (len(m_), nv, 1))], -1).reshape(-1, 6))); continue
+        vv = np.stack([l, q, rr], 2).reshape(-1, 3); k = keep.nonzero()[0][:, None] * w * 3; i = np.arange(seg)[None] * 3; b = (k + i).ravel()
         ff = np.concatenate([np.stack([b, b + 1, b + 4, b + 3], 1), np.stack([b + 1, b + 2, b + 5, b + 4], 1)])
         k2 = rng.uniform(.72, 1.28, (pairs, 1, 1)); tip = np.clip((t[None, :, None] - .72) * 3.4, 0, 1) * rng.uniform(0, 1, (pairs, 1, 1)) * (.35 + .65 * age)
         cc = (base * k2) * (1 - tip) + dry * tip; yl = (rng.random((pairs, 1, 1)) < .06 + age * .2) * .7; cc = cc * (1 - yl) + yel * yl
-        parts.append((vv, ff, np.repeat(np.broadcast_to(cc, (pairs, w, 3))[:, :, None], 3, 2).reshape(-1, 3)))
+        parts.append((vv, ff, np.concatenate([np.repeat(np.broadcast_to(cc, (pairs, w, 3))[:, :, None], 3, 2), np.broadcast_to(rnd[:, :, None], (pairs, w, 3, 1)), np.broadcast_to(np.array([0, .5, 1])[None, None, :, None], (pairs, w, 3, 1)), np.broadcast_to(t[None, :, None, None], (pairs, w, 3, 1))], -1).reshape(-1, 6)))
     return join(parts), P
 
 
@@ -77,7 +82,7 @@ def palm(seed, H=9., lean=.35, az=0., nf=27, L=4.6, nuts=9, leaf=None, bark=None
         q = i / (nf - 1); el = 1.38 - 2.25 * q ** .92 + rng.normal(0, .07); age = max(0, (q - .74) / .26) ** 1.2 if i > nf * .74 else rng.uniform(0, .13)
         (vv, ff, cc), _ = frond(rng, L * (rng.uniform(.88, 1.08) if q > .12 else .55 + q * 3), el, i * ga + seed + rng.normal(0, .12), min(1, age), rng.normal(0, .10))
         off = np.array([math.cos(i * ga + seed), math.sin(i * ga + seed), 0]) * .07; parts.append((vv + top + off + [0, 0, .28 * (1 - q)], ff, cc))
-    V, F, C = join(parts); crown = mesh(f'крона{seed}', V, F, leaf, col=C)
+    V, F, C = join(parts); crown = mesh(f'крона{seed}', V, F, leaf, col=C[:, :3])
     parts = []
     for i in range(26):
         a, h = rng.uniform(0, 6.283), rng.uniform(-.15, .55); w = rng.uniform(.10, .2); g = np.linspace(0, 1, 7); u = np.linspace(-1, 1, 7)

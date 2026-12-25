@@ -61,7 +61,7 @@ def shrub(seed, mat):
     return mesh(f'куст{seed}', V, F, mat, col=C)
 
 
-def world(strength=.05):
+def world(strength=.05, clear=False):
     s = bpy.context.scene; w = bpy.data.worlds.new('небо'); s.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes['Background']
     m = Mat.__new__(Mat); m.t = t; sky = m.n('ShaderNodeTexSky'); sky.sky_type = 'MULTIPLE_SCATTERING'; sky.sun_disc = False; sky.sun_elevation = SUN_EL; sky.sun_rotation = SUN_AZ; sky.altitude = 0
     sky.air_density = 1.; sky.ozone_density = 1.2
@@ -71,6 +71,12 @@ def world(strength=.05):
     pl = m.n('ShaderNodeCombineXYZ', {0: m.math('DIVIDE', x.outputs[0], z), 1: m.math('DIVIDE', x.outputs[1], z)}); ci = m.ramp(m.noise(pl, .55, 9, .62, .6), (.50, (0, 0, 0)), (.86, (1, 1, 1)))
     cu = m.math('MULTIPLY', m.ramp(m.noise(m.n('ShaderNodeMapping', {'Vector': d, 'Scale': (3.2, 3.2, 9)}), 1.6, 10, .56), (.52, (0, 0, 0)), (.62, (1, 1, 1))), m.ramp(x.outputs[2], (.015, (0, 0, 0)), (.05, (1, 1, 1)), (.16, (1, 1, 1)), (.26, (0, 0, 0))))
     c = m.mix(m.math('MULTIPLY', ci, .30), sky.outputs[0], (13, 13.2, 13.6)); c = m.mix(m.math('MULTIPLY', cu, .62), c, (19, 17.8, 16.4))
+    if clear:
+        # кучевые облака над горизонтом: плотность по высоте, свет со стороны солнца
+        def puff(off):
+            v = m.n('ShaderNodeVectorMath', {0: d, 1: tuple(off)}, operation='ADD'); q = m.n('ShaderNodeMapping', {'Vector': v, 'Scale': (2.6, 2.6, 7.5)}); return m.math('ADD', m.noise(q, 1.15, 12, .60, .25), m.math('MULTIPLY', m.noise(q, .42, 2, .5), .55))
+        el = m.n('ShaderNodeMapRange', {0: x.outputs[2], 1: .02, 2: .30, 3: .0, 4: .20}).outputs[0]; low = m.ramp(x.outputs[2], (.006, (0, 0, 0)), (.035, (1, 1, 1))); a = m.math('SUBTRACT', puff((0, 0, 0)), el); b = m.math('SUBTRACT', puff(SUN * .035), el)
+        al = m.math('MULTIPLY', m.ramp(a, (.775, (0, 0, 0)), (.88, (1, 1, 1))), low); lit = m.math('MULTIPLY_ADD', m.math('SUBTRACT', a, b), 4.5, .55); c = m.mix(m.math('MULTIPLY', ci, .22), sky.outputs[0], (15, 15.2, 15.6)); c = m.mix(m.math('MULTIPLY', al, .92), c, m.ramp(lit, (.15, (9.5, 10.4, 12.2)), (.55, (17, 16.8, 16.6)), (.95, (30, 28, 25.5))))
     t.links.new(c, bg.inputs[0]); bg.inputs[1].default_value = strength
 
 
@@ -121,13 +127,15 @@ if __name__ == '__main__':
     if k == 'mask':
         leaf = leaf_mat()
         for i, (az, x, y, z, age) in enumerate([(2.2, 1.9, -1.5, 1.35, .1), (.35, -2.6, .35, 1.7, .25), (3.6, 1.5, 1.9, 2.0, .05)]):
-            (V, F, C), _ = frond(np.random.default_rng(50 + i), 3.6, .42, az, age, .05); off = SUN[:2] / SUN[2] * z; mesh(f'л{i}', V + [x + off[0], y + off[1], z], F, leaf, col=C)
+            (V, F, C), _ = frond(np.random.default_rng(50 + i), 3.6, .42, az, age, .05); off = SUN[:2] / SUN[2] * z; mesh(f'л{i}', V + [x + off[0], y + off[1], z], F, leaf, col=C[:, :3])
         s.cycles.use_denoising = True; m = Mat('белый'); m.surf(m.n('ShaderNodeBsdfDiffuse', {'Color': (1, 1, 1)})); mesh('стол', [[-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]], [[0, 1, 2, 3]], m.m)
         for o in s.objects:
             if o.name != 'стол' and o.type == 'MESH':
                 o.visible_camera = False
         w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0, 0, 0, 1)
         s.cycles.max_bounces = 0; sun(SUN, math.pi / SUN[2], (1, 1, 1)); camera((0, 0, 40), (0, 0, 0), ortho=3.6); render('mask.png', 1024, 1024)
+    elif k == 'sky':
+        w = int(sys.argv[3]); world(clear=True); s.cycles.use_denoising = False; camera((0, 0, .09), (0, 1, .09), pano=True); render('sky.exr', w, w // 2, exr=True)
     else:
         build(); world(); sun(SUN, 4.6, (1, .885, .735))
         if k == 'view':

@@ -1,16 +1,57 @@
+import * as T from 'three';
 import {start} from './film.js';
+import {clamp, ss} from './lib.js';
+import {LONG, FIRST, where, place, PLAY, chase} from './ride.js';
+import {heaps} from './heaps.js';
+import {sound} from './sound.js';
+import {loader} from './loader.js';
 
-const root = document.documentElement, $ = s => document.querySelector(s), hash = () => location.hash.match(/^#t-([\d.]+)/), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), still = why => { root.classList.add('still'); root.dataset.why = why; };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, canvas = $('#film');
-if (calm) still('calm'); else if (!canvas.getContext || !document.createElement('canvas').getContext('webgl2')) still('webgl2');
-else start(canvas).then(film => {
-  let t = 0, last = 0, at = film.FROM, run = true, slow = 0, held = 0; const fps = $('#fps'), meter = {n: 0, s: 0}, track = $('#hero');
-  const want = () => { const h = hash(); if (h) return clamp(+h[1], film.FROM, film.TO); const r = track.getBoundingClientRect(), k = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1); return film.FROM + 2.2 + k * (film.TO - film.FROM - 2.2); };
-  const loop = now => { if (!run) return; requestAnimationFrame(loop); const real = (now - last) / 1000, dt = Math.min(.1, real); last = now; if (document.hidden || track.getBoundingClientRect().bottom < 0) return; t += dt; at += (want() - at) * (1 - Math.exp(-dt * 1.6)); const m = film.mouse; m.x += (m.tx - m.x) * (1 - Math.exp(-dt * 3)); m.y += (m.ty - m.y) * (1 - Math.exp(-dt * 3)); film.frame(at, t, false);
-    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 24) { run = false; still('slow'); } } } };
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { film.mouse.tx = e.clientX / innerWidth * 2 - 1; film.mouse.ty = e.clientY / innerHeight * 2 - 1; } }, {passive: true});
+const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], hash = () => location.hash.match(/^#t-([\d.]+)/), still = why => { root.classList.add('still'); root.dataset.why = why; };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, canvas = $('#film'), track = $('#hero'), touch = matchMedia('(pointer: coarse)').matches;
+history.scrollRestoration = 'manual';
+
+/* подписи: у каждой своя часть шкалы */
+const caps = $$('[data-p]').map(el => { const [a, b] = el.dataset.p.split(',').map(Number); return {el, a, b, on: null, heap: $$('[data-heap]').filter(h => el.contains(h))}; });
+const noise = sound(), sndB = $('#snd'); sndB.onclick = () => { const v = noise.toggle(); sndB.setAttribute('aria-pressed', v); };
+
+if (calm) still('calm'); else if (!document.createElement('canvas').getContext('webgl2')) still('webgl2');
+else { track.style.height = LONG * 100 + 'vh'; const ld = loader($('#load canvas')); start(canvas, {progress: ld.set}).then(film => run(film, ld)).catch(e => { console.error(e); track.style.height = ''; still('error'); }); }
+
+async function run(film, ld) {
+  let t = 0, last = 0, at = 0, go = true, slow = 0, held = 0, auto = false, flow = 0; const fps = $('#fps'), meter = {n: 0, s: 0}, hp = heaps(film.pane), head = $('header .btn'), labels = $('#labels'), stage = $('.shot');
+  const unit = () => (track.offsetHeight - stage.offsetHeight) / (LONG - 1), wanted = () => { const h = hash(); return h ? clamp(+h[1], 0, 100) : where(Math.max(0, scrollY - track.offsetTop) / unit()); }, stand = p => scrollTo({top: track.offsetTop + place(p) * unit(), behavior: 'instant'});
+
+  /* прилёт: первый раз целиком, потом только падение */
+  const h0 = hash(), seen = store('atoll-seen'); if (h0) at = +h0[1]; else if (scrollY < innerHeight * .5) { stand(FIRST); auto = true; at = seen ? 16.6 : 0; store('atoll-seen', 1); } else at = wanted();
+  const skip = () => { if (auto && at < 19.4) at = 19.4; };
+  addEventListener('wheel', skip, {passive: true}); addEventListener('touchmove', skip, {passive: true}); addEventListener('keydown', e => { if (['Escape', ' ', 'ArrowDown', 'PageDown', 'End', 'Enter'].includes(e.key)) skip(); }); addEventListener('click', e => { if (!e.target.closest('a, button')) skip(); });
+
+  /* подписи к частям острова */
+  const PTS = {pc: [['pet', -6.2, 4.3, -7.4, 5.9, -1], ['clock', -.2, 4.3, .5, 5.9, 1], ['weather', 6.2, 4.3, 7.0, 5.9, 1], ['music', .8, -4.3, 1.8, -5.9, 1]], ph: [['pet', -4.4, 7.4, -3.9, 8.7, 1], ['clock', 2.0, 7.4, 2.6, 8.7, 1], ['weather', 6.3, 2.0, 7.0, -8.8, -1], ['music', -4.2, -7.4, -3.6, -8.8, 1]]}, v3 = new T.Vector3(), svg = $('#labels svg'), tags = Object.fromEntries($$('#labels span').map(e => [e.dataset.k, e])), lines = Object.fromEntries($$('#labels path').map(e => [e.dataset.k, e]));
+  const mark = p => { const on = p > 49.1 && p < 53.8; labels.classList.toggle('on', on); if (!on) return; const w = innerWidth, h = stage.clientHeight, at_ = (x, y) => { v3.set(x, y, 0).applyMatrix4(film.cap.C.uCap.value).project(film.cam); return [(v3.x + 1) / 2 * w, (1 - v3.y) / 2 * h]; }; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); for (const [k, x, y, u, v, side] of PTS[w < h ? 'ph' : 'pc']) { const [X, Y] = at_(x, y), [A, B] = at_(u, v), r = tags[k].offsetWidth, l = side < 0 ? A - r - 20 : A + 20; lines[k].setAttribute('d', `M${X} ${Y}L${A} ${B}h${side * 14}`); tags[k].style.transform = `translate(${l}px,${B}px) translateY(-50%)`; } };
+
+  /* капсулу можно взять, песок стереть */
+  const ray = new T.Raycaster(), aim = e => { const r = canvas.getBoundingClientRect(); v3.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, .5); const o = film.cam.position.clone(); v3.unproject(film.cam); ray.ray.origin.copy(o); ray.ray.direction.copy(v3.sub(o).normalize()); return ray.ray; }, free = () => film.cap.body.visible && at > 46.2; let held_ = null, prev = null;
+  const wipe = (x, y) => { if (prev && at > 38.4 && at < 48.2 && film.pane.on) { film.pane.brush.push([prev[0], prev[1], x, y, touch ? 30 : 34]); if (film.pane.brush.length > 40) film.pane.brush.shift(); flow = 1; } prev = [x, y]; };
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('a, button')) return; prev = [e.clientX, e.clientY]; if (film.tap?.(aim(e), at)) return; if (!free()) return; const l = film.cap.hit(aim(e)); if (l) { film.cap.grab(l); held_ = e.pointerId; root.classList.add('held'); if (e.pointerType === 'mouse') e.preventDefault(); } });
+  addEventListener('pointermove', e => { const m = e.pointerType === 'mouse'; if (m) { film.mouse.tx = e.clientX / innerWidth * 2 - 1; film.mouse.ty = e.clientY / innerHeight * 2 - 1; } if (held_ === e.pointerId) { const l = film.cap.hit(aim(e), true); if (l) film.cap.move(l); } else if (m) { wipe(e.clientX, e.clientY); if (free()) root.classList.toggle('grab', !!film.cap.hit(aim(e))); else root.classList.remove('grab'); } }, {passive: true});
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held_ === e.pointerId) { held_ = null; film.cap.drop(t); root.classList.remove('held'); } });
+  stage.addEventListener('touchmove', e => { if (held_ !== null) e.preventDefault(); else { const q = e.touches[0]; wipe(q.clientX, q.clientY); } }, {passive: false}); addEventListener('touchend', () => { prev = null; }, {passive: true});
+  addEventListener('deviceorientation', e => { if (e.gamma != null && touch) { film.mouse.tx = clamp(e.gamma / 28, -1, 1); film.mouse.ty = clamp((e.beta - 45) / 40, -1, 1); film.tilt = film.mouse.tx; } }, {passive: true});
+  for (const c of caps) for (const el of c.heap) for (const n of ['pointerenter', 'pointerdown', 'focus']) el.addEventListener(n, () => hp.drop(el)); head.addEventListener('pointerenter', () => hp.drop(head));
+
+  const dress = p => { const vis = []; for (const c of caps) { const on = p >= c.a && p < c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); c.el.inert = !on; } if (on && p > 45 && p < 84) vis.push(...c.heap); } if (p > 43 && p < 84) vis.push(head); hp.set(vis); mark(p); };
+  const beat = {hit: false};
+  const step = (dt, dp) => { hp.tick(dt, ss(79, 81.5, at)); film.cap.step(dt); film.frame(at, t, dp === undefined ? {} : {dp}); dress(at); const mv = at > 39 && at < 48 && film.pane.on ? .5 : 0; flow += (Math.max(mv, at > 37 && at < 38.6 ? 1 : 0) - flow) * Math.min(1, dt * 4); noise.tick(at, t, flow); const h = at > 30.12 && at < 33; if (h && !beat.hit && dp > 0) navigator.vibrate?.(28); beat.hit = h; };
+  const loop = now => { if (!go) return; requestAnimationFrame(loop); const real = (now - last) / 1000, dt = Math.min(.1, real); last = now; if (document.hidden) return; if (track.getBoundingClientRect().bottom < 0) { at = wanted(); return; } t += dt; const a0 = at;
+    if (auto) { at += PLAY(at) * dt; if (at >= 22) { auto = false; at = 22; } } else at = chase(at, wanted(), dt); const m = film.mouse; m.x += (m.tx - m.x) * (1 - Math.exp(-dt * 3)); m.y += (m.ty - m.y) * (1 - Math.exp(-dt * 3)); step(dt, at - a0);
+    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3, p ${at.toFixed(1)}`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 20 && !location.hash.includes('fps')) { go = false; track.style.height = ''; still('slow'); } } } };
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
-  let w0 = innerWidth, h0 = innerHeight; addEventListener('resize', () => { if (innerWidth !== w0 || Math.abs(innerHeight - h0) > 130) { w0 = innerWidth; h0 = innerHeight; film.size(w0, h0); } });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); run = false; still('lost'); });
-  window.__film = Object.assign(film, {stop: () => { run = false; }}); film.frame(film.FROM, 0); root.classList.add('ready'); if (!location.hash.includes('stop')) requestAnimationFrame(n => { last = n; loop(n); });
-}).catch(e => { console.error(e); still('error'); });
+  let w0 = innerWidth, h1 = innerHeight; addEventListener('resize', () => { if (innerWidth !== w0 || Math.abs(innerHeight - h1) > 130) { w0 = innerWidth; h1 = innerHeight; film.size(w0, stage.clientHeight); hp.clear(); } });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); go = false; track.style.height = ''; still('lost'); });
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const el = $(a.getAttribute('href')); if (!el) return; e.preventDefault(); el === track || el.contains(track) ? stand(FIRST) : el.scrollIntoView({behavior: 'smooth'}); }));
+
+  await film.warm?.(); window.__film = Object.assign(film, {stop: () => { go = false; }, step, dress, hp, caps}); Object.defineProperty(film, 'p', {get: () => at, set: v => { at = v; }}); film.frame(at, 0); dress(at);
+  const show = () => { root.classList.add('ready'); setTimeout(() => ld.stop(), 700); if (!location.hash.includes('stop')) requestAnimationFrame(n => { last = n; loop(n); }); }, wait = () => ld.full || h0 ? show() : requestAnimationFrame(wait); ld.set(1); wait();
+}
