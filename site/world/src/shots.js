@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {clamp, mix, ss, V3} from './lib.js';
 import {DIM} from './face.js';
+import {SINK, RISE} from './end.js';
 
 const FROM = 22, TO = 30, UP = V3(0, 1, 0), m4 = new T.Matrix4(), look = (a, b, roll = 0) => { const q = new T.Quaternion().setFromRotationMatrix(m4.lookAt(a, b, UP)); return roll ? q.multiply(new T.Quaternion().setFromAxisAngle(V3(0, 0, 1), roll)) : q; };
 
 /* раскадровка: что видит камера в точке p */
-export function shots({U, near, far, tale, cap, mouse, opt}) {
+export function shots({U, near, far, tale, cap, mouse, film, opt}) {
   const SHOT = {pc: {fov: 33, d: [45, 39], a: [-.21, .21], h: [5.0, 3.9], look: 7.2, sx: .285, sy: -.02, f: [38, 33]}, ph: {fov: 47, d: [45, 40], a: [-.13, .13], h: [9.2, 7.6], look: 7.4, sx: .02, sy: .40, f: [38.5, 34]}};
   /* в: замедление над песком */
   const still = (p, w, h) => { const ph = w < h, S = ph ? SHOT.ph : SHOT.pc, k = ss(FROM, TO, p) * .6 + (p - FROM) / (TO - FROM) * .4, a = mix(...S.a, k) + mouse.x * .035, d = mix(...S.d, k), y = Math.max(2.1, mix(...S.h, k) - mouse.y * .7), fov = S.fov * (ph ? clamp(.46 / (w / h), 1, 1.12) : clamp(1.5 / (w / h), 1, 1.18)), pos = V3(Math.sin(a) * d, y, Math.cos(a) * d), hy = Math.tan(fov * Math.PI / 360) * d;
@@ -32,5 +33,5 @@ export function shots({U, near, far, tale, cap, mouse, opt}) {
     const open = ph ? 'tall' : 'home', k = soft((p - 47.7) / 1.5), a = DIM.pill, b = DIM[open], bw = Math.max(a[0], mix(a[0], b[0], k)), bh = mix(a[1], b[1], k), scale = mix(sc, ph ? .92 : 1, dk); cap.set({p: pos, quat: q, scale, box: [bw, bh, Math.min(bh / 2, mix(a[1] / 2, 1.75, clamp(k, 0, 1))), mix(1.15, 1.0, k)], a: 'pill', b: open, k: ss(47.7, 48.7, p), t});
     if (p < 48.6) { const T0 = Math.tan(S.fov * Math.PI / 360) * 30, u = h / 2 / T0 * sc; S.pill = [w / 2, h / 2 * (1 - (ph ? .20 : .06)), a[0] / 2 * u, a[1] / 2 * u]; } };
   tale.at(FROM, 0); tale.stillY = tale.nut.y;
-  return (p, t, w, h) => { if (p >= 8 || !tale.done) tale.at(Math.max(8, p), t); tale.done = p < 8; if (p < 8) return fly(p, t, w, h); if (p < 16) return crown(p, t, w, h); if (p < 22) return drop(p, t, w, h); if (p <= 30) { cap.show(false); return still(p, w, h); } if (p < 39.15) { cap.show(false); return bang(p, t, w, h); } const S = over(p, t, w, h); isleAt(p, t, w, h, S); return S; };
+  return (p, t, w, h) => { if (p < 54) film.acts?.hide(); if (p >= 8 || !tale.done) tale.at(Math.max(8, p), t); tale.done = p < 8; if (p < 8) return fly(p, t, w, h); if (p < 16) return crown(p, t, w, h); if (p < 22) return drop(p, t, w, h); if (p <= 30) { cap.show(false); return still(p, w, h); } if (p < 39.15) { cap.show(false); return bang(p, t, w, h); } const A = film.acts, E = film.end; if (E) E.light(p >= RISE); if (p >= SINK && E) { A.hide(); return E.shot(p, t, w, h, mouse); } if (p >= 54 && A) return A.shot(p, t, w, h, mouse); const S = over(Math.min(p, 54), t, w, h); isleAt(Math.min(p, 54), t, w, h, S); return S; };
 }
