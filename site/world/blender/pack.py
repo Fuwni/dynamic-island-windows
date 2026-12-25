@@ -40,13 +40,22 @@ if 'sky' in what:
     J['sh'] = [[float(round((s[..., c] * W * b).sum() * a * k, 5)) for c in range(3)] for b, a, k in zip(Y, A, [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274])]
     J.update(sun=[float(round(v, 5)) for v in (SUN[0], SUN[2], -SUN[1])], sunC=[5.6, 5.6 * .885, 5.6 * .725], log=LOG); J['exp'] = 2.6; print('небо', s.mean((0, 1)), 'макс', E.max())
     save(enc(disc(s, 1.5)), 'sky-soft.webp', 100, lossless=True); save(enc(shrink(E, E.shape[1] // 1024)), 'sky-sharp.webp', 86)
+# sand_03, Charlotte Baglioni, polyhaven.com, CC0
+if 'scan' in what:
+    D = os.environ['SAND03']; rd = lambda k: np.asarray(Image.open(os.path.join(D, f'sand_03_{k}_4k.jpg')).convert('RGB'), np.float32) / 255
+    n = shrink(rd('nor_gl'), 4); n[..., 2] = .5; save(n, 'sand03-nrm.webp', 62)
+    c, s, e = rd('diff'), 768, 128; c = c[1400:1400 + s + e, 1500:1500 + s + e]; t = np.linspace(0, 1, e)
+    for ax in (0, 1):
+        w = (t[:, None, None] if ax == 0 else t[None, :, None]) ** .5; u = 1 - w * w; a, b = np.take(c, range(e), ax), np.take(c, range(s, s + e), ax); m = c.mean((0, 1)); r = np.take(c, range(s), ax).copy()
+        r[(slice(None),) * ax + (slice(e),)] = m + (a - m) * w + (b - m) * np.sqrt(u); c = r
+    g = c.mean(2, keepdims=True); c = g + (c - g) * 1.5; c = c / c.mean((0, 1)) * .5; save(np.clip(.5 + (c - .5) * 1.25, .24, .74), 'sand03-col.webp', 60)
 if 'sand' in what:
     J['tile'] = 10.6; C, N, A, L, H = [load(os.path.join(OUT, f'sand_{k}.exr'))[..., :3] for k in ('col', 'nrm', 'ao', 'lit', 'hgt')]
-    C, N, A, L, H = [shrink(a, a.shape[0] // 1024) for a in (C, N, A, L, H)]; save(np.sqrt(C), 'sand-col.webp', 74); save(np.dstack([N[..., 0], N[..., 1], np.full(N.shape[:2], .5)]), 'sand-nrm.webp', 58); save(np.dstack([L[..., 0], A[..., 0], H[..., 0]]), 'sand-lit.webp', 62)
+    C, N, A, L, H = [shrink(a, a.shape[0] // 1024) for a in (C, N, A, L, H)]; save(np.sqrt(C), 'sand-col.webp', 74); save(np.dstack([N[..., 0], N[..., 1], np.full(N.shape[:2], .5)]), 'sand-nrm.webp', 48); save(np.dstack([L[..., 0], A[..., 0], H[..., 0]]), 'sand-lit.webp', 50)
     print('песок', C.mean((0, 1)), 'свет', L.mean(), 'солнце', SUN[2])
 if 'nut' in what:
     C, N, A = [load(os.path.join(OUT, f'nut_{k}.exr'))[..., :3] for k in ('col', 'nrm', 'ao')]; print('кокос', C.mean((0, 1)), A.mean())
-    A = np.asarray(Image.fromarray(A[..., 0]).resize((N.shape[1], N.shape[0]), Image.BICUBIC)).clip(0, 1); s = (2048, 1024); save(np.sqrt(np.clip(C, 0, 1)), 'nut-col.webp', 72, s); save(np.dstack([N[..., 0], N[..., 1], A ** .5]), 'nut-nrm.webp', 58, s)
+    A = np.asarray(Image.fromarray(A[..., 0]).resize((N.shape[1], N.shape[0]), Image.BICUBIC)).clip(0, 1); s = (2048, 1024); save(np.sqrt(np.clip(C, 0, 1)), 'nut-col.webp', 64, s); save(np.dstack([N[..., 0], N[..., 1], A ** .5]), 'nut-nrm.webp', 46, s)
     Z = np.load(os.path.join(OUT, 'nut_hair.npz')); p, wd, c = Z['p'].astype(float) / 32767, Z['w'], Z['c']; t = np.diff(p, axis=1); t /= np.linalg.norm(t, axis=2, keepdims=True) + 1e-9; ok = (t[:, 1:] * t[:, :-1]).sum(2).min(1) > .72; ok &= np.abs(np.diff(p, axis=1)).max((1, 2)) < .068; p, wd, c = p[ok], wd[ok], c[ok]; step = float(np.abs(np.diff(p, axis=1)).max()); step = min(step, .07); J['step'] = step; b = bytearray(np.uint32(len(p)).tobytes())
     for q, r, k in zip(p, wd, c):
         a = np.round(q[0] * 32767).astype('<i2'); b += a.tobytes(); cur = a / 32767

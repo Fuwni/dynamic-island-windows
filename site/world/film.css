@@ -19,7 +19,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;height:72px;padding:0 var(--g);di
 .shot img{object-fit:cover}
 canvas{opacity:0;transition:opacity .5s}
 .ready canvas{opacity:1}.still canvas{display:none}.still #hero{height:auto}
-.say{position:absolute;left:var(--g);top:50%;width:min(470px,40vw);translate:0 -62%}
+.say{position:absolute;left:var(--g);top:50%;width:max(410px,min(470px,40vw));translate:0 -62%}
 h1{font-size:clamp(84px,9.4vw,168px);line-height:.95;font-weight:750;letter-spacing:-.045em;margin-left:-.05em}
 .say p{margin-top:18px;font-size:clamp(18px,1.45vw,24px);line-height:1.42;text-wrap:pretty}
 .get{display:flex;flex-wrap:wrap;gap:14px 18px;margin-top:28px}
