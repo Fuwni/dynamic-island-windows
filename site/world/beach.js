@@ -27,7 +27,7 @@ const ss = $('#ss-more'); if (ss) { const say = s => { $('#ss-cap').textContent 
 
 /* с телефона установщик не нужен, нужна ссылка */
 const send = async e => { e?.preventDefault(); const u = location.href.split('#')[0]; if (navigator.share) try { await navigator.share({title: 'Atoll для Windows', url: u}); return; } catch (q) { if (q.name === 'AbortError') return; } try { await navigator.clipboard.writeText(u); e.target.textContent = 'Ссылка скопирована'; } catch { e.target.textContent = 'Скопируйте адрес страницы'; } };
-if (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)) { const p = $('#onphone'); if (p) p.hidden = false; $$('.get [data-get=setup]').forEach(a => { a.textContent = 'Ссылка на ПК'; if (a.nextElementSibling) a.nextElementSibling.textContent = 'Atoll ставится на Windows'; a.removeAttribute('data-get'); a.addEventListener('click', send); }); $$('header [data-get]').forEach(a => { a.removeAttribute('data-get'); a.href = $('#install') ? '#install' : './#install'; }); }
+if (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)) { const p = $('#onphone'); if (p) p.hidden = false; $$('.get [data-get=setup]').forEach(a => { a.textContent = 'Ссылка на ПК'; if (a.nextElementSibling) a.nextElementSibling.textContent = 'Ставится на Windows'; a.removeAttribute('data-get'); a.addEventListener('click', send); }); $$('header [data-get]').forEach(a => { a.removeAttribute('data-get'); a.href = $('#install') ? '#install' : './#install'; }); }
 $('#send')?.addEventListener('click', send);
 
 /* версия, размер и дата с GitHub */

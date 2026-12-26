@@ -5,6 +5,8 @@ const ROAD = [[10, .55], [16, .55], [22, .75], [30, .7], [33, .5], [37, .45], [4
 export const LONG = ROAD.reduce((a, r) => a + r[1], 0) + 1, FIRST = 24;
 export const where = s => { for (let i = 0; i < ROAD.length - 1; i++) { if (s <= ROAD[i][1]) return mix(ROAD[i][0], ROAD[i + 1][0], s / ROAD[i][1]); s -= ROAD[i][1]; } return 100; };
 export const place = p => { let s = 0; for (let i = 0; i < ROAD.length - 1; i++) { const [a, l] = ROAD[i], b = ROAD[i + 1][0]; if (p <= b) return s + l * clamp((p - a) / (b - a), 0, 1); s += l; } return s; };
+/* где сцена показана целиком */
+export const STOPS = [10, 24, 43.5, 50.4, 57.8, 63.6, 70, 76, 81.5, 88.5, 94, 100];
 /* прилёт идёт сам: p в секунду */
 export const PLAY = p => p < 8 ? 1.45 : p < 12 ? 2.6 : p < 16 ? 1.7 : p < 22 ? 5.4 : 0;
 /* удар не проскочить: не быстрее этого */
