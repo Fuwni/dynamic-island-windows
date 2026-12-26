@@ -11,14 +11,14 @@ const rough = g => { const {position: a, normal: b} = g.attributes, F = (1 + Mat
 
 /* песок вблизи: кокос, песчинки, рак, ракушки */
 export async function macro({U, LIGHT, LEVELS, L, opt, maps, models, hairB, mat, add: put_}) {
-  const {sCol, sNrm, sLit, nCol, nNrm, meso} = maps, {grains, nutG, life} = models, scene = new T.Scene(), casters = [], add = (g, m, v, cast = true) => put_(g, m, v, cast, scene, casters);
+  const {sCol, sNrm, nCol, nNrm, meso} = maps, {grains, nutG, life} = models, scene = new T.Scene(), casters = [], add = (g, m, v, cast = true) => put_(g, m, v, cast, scene, casters);
 
   let land;
   /* рельеф: рябь от ветра, комки, ямка под струёй воздуха */
   const H = (x, z) => { const l = Math.hypot(x, z), q = z * .95 + x * .30 + (vn(x * .03 + 5, z * .05) - .5) * 11, k = q * .72, a = Math.atan2(z, x); let h = (Math.sin(k) + .28 * Math.sin(2 * k + .9)) * .40 * ss(7, 26, l) * mix(.45, 1.1, vn(x * .04, z * .04)); h += (vn(x * .42, z * .42) - .5) * .34 + (vn(x * 1.3 + 9, z * 1.3) - .5) * .13; const r = 1 + .16 * Math.sin(a * 3 + 1) + .5 * (vn(a * 5 + 20, 1) - .5); return h * ss(170, 60, l) - 4.6 * ss(48, 185, l) - .55 * Math.exp(-((l / 4.1) ** 2)) + .32 * r * Math.exp(-(((l - 6.4 * r) / 1.6) ** 2)); };
   { const n = 250, m = 480, rad = i => i < 96 ? .2 * (12 / .2) ** (i / 95) : i < 216 ? 12 + (i - 95) * .74 : 100.8 * (190 / 100.8) ** ((i - 215) / 34), P = new Float32Array(n * m * 3), N = new Float32Array(n * m * 3), I = new Uint32Array((n - 1) * m * 6); let k = 0;
     for (let i = 0; i < n; i++) { const r = rad(i); for (let j = 0; j < m; j++) { const a = j / m * 6.283185, x = Math.cos(a) * r, z = Math.sin(a) * r, e = .12, o = (i * m + j) * 3, d = V3(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(); P.set([x, H(x, z) - .045, z], o); d.toArray(N, o); if (i < n - 1) { const b = i * m + (j + 1) % m; I.set([i * m + j, b, i * m + j + m, b, b + m, i * m + j + m], k); k += 6; } } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setIndex(new T.BufferAttribute(I, 1)); land = add(g, mat(G.landV, G.landF, {uCol: {value: sCol}, uNrm: {value: sNrm}, uLit: {value: sLit}, uTile: {value: LIGHT.tile}, uFade: {value: new T.Vector3(62, 140, 1)}, ...(meso && {uMesoN: {value: meso[0]}, uMesoC: {value: meso[1]}, uMeso: {value: .8}})}, {side: T.DoubleSide, blending: T.CustomBlending}, meso ? {MESO: 1} : {}), G.landV, false); land.renderOrder = -1; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setIndex(new T.BufferAttribute(I, 1)); land = add(g, mat(G.landV, G.landF, {uCol: {value: sCol}, uNrm: {value: sNrm}, uTile: {value: LIGHT.tile}, uFade: {value: new T.Vector3(62, 140, 1)}, ...(meso && {uMesoN: {value: meso[0]}, uMesoC: {value: meso[1]}, uMeso: {value: .8}})}, {side: T.DoubleSide, blending: T.CustomBlending}, meso ? {MESO: 1} : {}), G.landV, false); land.renderOrder = .5; }
 
   /* песчинки */
   const R = rnd(8), gauss = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283185 * R()), FULL = LEVELS.at(-1).n, kinds = Array.from({length: 24}, () => ({p: [], q: [], c: [], v: []})), grainM = [];
