@@ -6,7 +6,7 @@ const FONT = '"Segoe UI Variable Text","Segoe UI",Inter,sans-serif', I = {
 export const DIM = {pill: [13.2, 2.9], home: [17, 8.2], tall: [12.4, 14.8], music: [15, 2.9], timer: [15, 2.9], msg: [15, 3.35], file: [15, 5.9], rain: [15, 5.9]};
 
 export function face({touch, base = ''}) {
-  const cv = document.createElement('canvas'), PX = touch ? 72 : 104, CW = 17.4, CH = 15; cv.width = Math.round(CW * PX); cv.height = Math.round(CH * PX); const x = cv.getContext('2d'), img = {}; for (const t of TR) { const i = new Image(); i.src = base + t.bg; img[t.bg] = i; } let W = 600, H = 116;
+  const cv = document.createElement('canvas'), CW = 17.4; let PX = 72, CH = 15; cv.width = Math.round(CW * PX); cv.height = Math.round(CH * PX); const x = cv.getContext('2d'), img = {}; for (const t of TR) { const i = new Image(); i.src = base + t.bg; img[t.bg] = i; } let W = 600, H = 116;
   const rr = (X, Y, w, h, r, c) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = c; x.fill(); }, dot = (X, Y, r, c) => { x.beginPath(); x.arc(X, Y, r, 0, 7); x.fillStyle = c; x.fill(); }, txt = (s, X, Y, z, w = 600, c = '#fff', a = 'left') => { x.font = `${w} ${z}px ${FONT}`; x.fillStyle = c; x.textAlign = a; x.textBaseline = 'middle'; x.fillText(s, X, Y); };
   const cover = (f, X, Y, s, r) => { x.save(); x.beginPath(); x.roundRect(X, Y, s, s, r); x.clip(); if (img[f]?.complete) x.drawImage(img[f], X, Y, s, s); x.restore(); };
   const glyphs = {}, glyph = n => glyphs[n] ||= (() => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 24 24">${I[n]}</svg>`; return [...d.firstChild.children].map(e => { const g = k => +e.getAttribute(k) || 0, p = new Path2D(e.getAttribute('d') || undefined); if (e.tagName === 'circle') p.arc(g('cx'), g('cy'), g('r'), 0, 7); if (e.tagName === 'rect') p.roundRect(g('x'), g('y'), g('width'), g('height'), g('rx')); return [e.classList.contains('fill'), p, g('stroke-width')]; }); })();
@@ -29,5 +29,6 @@ export function face({touch, base = ''}) {
   D.tall = D.home;
   /* W, H: размер капсулы в см; a и b: что было и что будет, k: переход */
   const draw = (w, h, a, b, k, t, dt) => { for (const q in pets) pets[q].tick(Math.min(.05, dt)); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); for (const [n, q] of [[a, 1 - clamp(k * 3.5, 0, 1)], [b, clamp((k - .28) * 2, 0, 1)]]) { if (q <= 0 || !n) continue; const [dw, dh] = DIM[n], s = PX / 40; W = dw * 40; H = dh * 40; x.setTransform(s, 0, 0, s, cv.width / 2 - W / 2 * s, cv.height / 2 - H / 2 * s); x.globalAlpha = q; x.save(); x.beginPath(); x.roundRect(0, 0, W, H, Math.min(H / 2, 68)); x.clip(); D[n](t); x.restore(); const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(.06, 'rgba(255,140,80,0)'); g.addColorStop(.5, 'rgba(255,140,80,.55)'); g.addColorStop(.94, 'rgba(255,140,80,0)'); void g; x.globalAlpha = 1; } void w; void h; };
-  return {cv, draw, S, CW, CH, TR, mix, pets};
+  const fit = (px, ch) => { if (px === PX && ch === CH) return false; PX = px; CH = ch; cv.width = Math.round(CW * PX); cv.height = Math.round(CH * PX); return true; };
+  return {cv, draw, fit, S, CW, get CH() { return CH; }, TR, mix, pets};
 }
