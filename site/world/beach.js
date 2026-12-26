@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], root = document.documentElement, beach = $('.beach'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 
 /* шапка над песком */
-const top = () => { const y = beach.getClientRects()[0]?.top ?? 1e5, n = beach.classList.contains('night') ? -.2 * innerHeight : 40; root.classList.toggle('sand', y < n); root.classList.toggle('dusk', y < 40); }; addEventListener('scroll', top, {passive: true}); addEventListener('resize', top); top();
+const top = () => { const y = beach.getClientRects()[0]?.top ?? 1e5, n = beach.classList.contains('night') ? -.2 * innerHeight : 40; root.classList.toggle('sand', y < n); root.classList.toggle('dusk', y < 40); }; addEventListener('scroll', top, {passive: true, capture: true}); addEventListener('resize', top); top();
 
 /* след на песке: борозда с освещённым краем, через полминуты её заносит */
 const cv = $('#trace'), x = cv.getContext('2d'), LIFE = 26, L = []; let W = 0, H = 0, D = 1, busy = 0, pt = null;
@@ -16,7 +16,7 @@ const draw = () => {
   for (const {P, r, k, t: t0} of L) { const a = k * Math.min(1, (LIFE - t + t0) / 8), s = (o, w, c) => { x.beginPath(); P.forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](u + o, v - oy + o)); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }; if (P[0][1] - oy > H + 2000) continue; s(r * .30, r * 2.3, `rgba(255,243,214,${.62 * a})`); s(0, r * 1.9, `rgba(150,112,70,${.62 * a})`); s(-r * .22, r * 1.15, `rgba(96,64,34,${.50 * a})`); }
   wake();
 };
-new ResizeObserver(size).observe(cv); addEventListener('scroll', () => { pt = null; if (L.length) wake(); }, {passive: true});
+new ResizeObserver(size).observe(cv); addEventListener('scroll', () => { pt = null; if (L.length) wake(); }, {passive: true, capture: true});
 const bare = e => e.target.closest?.('.beach') && !e.target.closest('a,button,input,label,canvas,summary,.ss,.isl,.strip-s,.lt,.panes');
 if (!touch) addEventListener('pointermove', e => { const y = e.clientY + scrollY; if (!bare(e)) { pt = null; return; } if (pt && Math.hypot(e.clientX - pt[0], y - pt[1]) < 400) line(pt[0], pt[1], e.clientX, y, e.buttons ? 9 : 4, e.buttons ? 1 : .7); pt = [e.clientX, y]; }, {passive: true});
 let tp = null; beach.addEventListener('touchstart', e => { const t = e.touches[0]; tp = e.touches.length < 2 && bare(e) ? [t.clientX, t.clientY + scrollY, 0] : null; if (tp) dot(tp[0], tp[1], 10, .8); }, {passive: true});

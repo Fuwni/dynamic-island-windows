@@ -7,18 +7,21 @@ import {sound} from './sound.js';
 import {loader} from './loader.js';
 
 const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], hash = () => location.hash.match(/^#t-([\d.]+)/);
-const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, canvas = $('#film'), track = $('#hero'), touch = matchMedia('(pointer: coarse)').matches;
+const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); return v; } catch { return null; } };
+const live = store('atoll-live'), calm = !live && matchMedia('(prefers-reduced-motion: reduce)').matches, canvas = $('#film'), track = $('#hero'), touch = matchMedia('(pointer: coarse)').matches;
 history.scrollRestoration = 'manual';
+/* на телефоне крутится body: адресная строка не прячется и не двигает сцену */
+const page = root.classList.contains('inner') ? document.body : document.scrollingElement;
 
 /* подписи: у каждой своя часть шкалы */
 const caps = $$('[data-p]').map(el => { const [a, b] = el.dataset.p.split(',').map(Number); return {el, a, b, on: null, heap: $$('[data-heap]').filter(h => el.contains(h))}; });
 
 /* без трёхмерной сцены: по кадру на каждую подпись */
 const still = (why, at = 0) => {
-  if (root.dataset.why) return; root.dataset.why = why; root.classList.add('still'); root.classList.remove('wet', 'dark', 'grab', 'held'); track.style.height = '';
+  if (root.dataset.why) return; root.dataset.why = why; root.classList.add('still'); if (location.hash.includes('fps')) { $('#fps').hidden = false; $('#fps').textContent = 'без 3D: ' + why; } root.classList.remove('wet', 'dark', 'grab', 'held'); track.style.height = '';
   const shots = caps.map(({el}, i) => { const s = i ? document.createElement('div') : $('.shot'), n = i ? 's' + i : 'still'; el.inert = false; if (i) { s.className = 'shot'; s.append(el); track.append(s); } s.insertAdjacentHTML('afterbegin', `<picture aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcset="${n}-ph.webp"><img ${i ? 'loading="lazy"' : ''} decoding="async" src="${n}-pc.webp" alt=""></picture>`); return s; });
-  const tone = () => root.classList.toggle('dark', shots.some((s, i) => { const r = s.getBoundingClientRect(); return i > 6 && r.top < 36 && r.bottom > 36; })); addEventListener('scroll', tone, {passive: true}); tone();
+  const tone = () => root.classList.toggle('dark', shots.some((s, i) => { const r = s.getBoundingClientRect(); return i > 6 && r.top < 36 && r.bottom > 36; })); addEventListener('scroll', tone, {passive: true, capture: true}); tone();
+  if (why !== 'webgl2' && store('atoll-live', '1')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'alive'; b.textContent = 'Показать с анимацией'; b.onclick = () => { store('atoll-live', '1'); location.reload(); }; $('.say').append(b); store('atoll-live', ''); }
   if (at > 47) shots[caps.findLastIndex(c => c.a <= at)].scrollIntoView();
 };
 const noise = sound(), sndB = $('#snd'); sndB.onclick = () => { const v = noise.toggle(); sndB.setAttribute('aria-pressed', v); };
@@ -28,20 +31,19 @@ else { track.style.height = LONG * 100 + 'vh'; const ld = loader($('#load canvas
 
 async function run(film, ld) {
   let t = 0, last = 0, at = 0, go = true, slow = 0, held = 0, auto = false, flow = 0, away = false; const fps = $('#fps'), meter = {n: 0, s: 0}, hp = heaps(film.pane), head = $('header .btn'), labels = $('#labels'), stage = $('.shot');
-  const unit = () => (track.offsetHeight - stage.offsetHeight) / (LONG - 1), wanted = () => { const h = hash(); return h ? clamp(+h[1], 0, 100) : where(Math.max(0, scrollY - track.offsetTop) / unit()); }, stand = p => scrollTo({top: track.offsetTop + place(p) * unit(), behavior: 'instant'});
+  const unit = () => (track.offsetHeight - stage.offsetHeight) / (LONG - 1), wanted = () => { const h = hash(); return h ? clamp(+h[1], 0, 100) : where(Math.max(0, page.scrollTop - track.offsetTop) / unit()); }, stand = p => page.scrollTo({top: track.offsetTop + place(p) * unit(), behavior: 'instant'});
 
-  /* прилёт: первый раз целиком, потом только падение */
-  const h0 = hash(), seen = store('atoll-seen'); if (h0) at = +h0[1]; else if (scrollY < innerHeight * .5) { stand(FIRST); auto = true; at = seen ? 16.6 : 0; store('atoll-seen', 1); } else at = wanted();
+  const h0 = hash(), [died = 0, back = 0] = (store('atoll-back') || '').split(' ').map(Number); if (h0) at = +h0[1]; else if (back > FIRST) { stand(back); at = back; store('atoll-back', `${died} 0`); } else if (page.scrollTop < innerHeight * .5) { stand(FIRST); auto = true; } else at = wanted();
   const skip = () => { if (auto && at < 19.4) at = 19.4; };
   addEventListener('wheel', skip, {passive: true}); addEventListener('touchmove', skip, {passive: true}); addEventListener('keydown', e => { if (['Escape', ' ', 'ArrowDown', 'PageDown', 'End', 'Enter'].includes(e.key)) skip(); }); addEventListener('click', e => { if (!e.target.closest('a, button')) skip(); });
 
   /* одно движение пальца или колеса ведёт не дальше соседней сцены */
   let gate = null, finger = false, moved = 0, spun = 0, came = 0; const yOf = p => track.offsetTop + place(p) * unit();
-  const lock = src => { came = 0; if (h0 || !go) return; const end = yOf(100), up = STOPS.findLast(s => s < at - .6) ?? 10, down = STOPS.find(s => s > at + .6); gate = scrollY > end + 40 ? {src, a: 100} : auto ? {src, a: 10, b: FIRST} : {src, a: up, b: down}; gate.lo = yOf(gate.a); gate.hi = gate.b ? yOf(gate.b) : 1e9; };
-  const guard = () => { if (!gate || !go) return; const y = clamp(scrollY, gate.lo, gate.hi); if (Math.abs(y - scrollY) < 1.5) return; scrollTo({top: y, behavior: 'instant'}); if (gate.src === 'touch' && !finger && !root.style.overflowY) { root.style.overflowY = 'hidden'; setTimeout(() => { root.style.overflowY = ''; }, 90); } };
+  const lock = src => { came = 0; if (h0 || !go) return; const end = yOf(100), up = STOPS.findLast(s => s < at - .6) ?? 10, down = STOPS.find(s => s > at + .6); gate = page.scrollTop > end + 40 ? {src, a: 100} : auto ? {src, a: 10, b: FIRST} : {src, a: up, b: down}; gate.lo = yOf(gate.a); gate.hi = gate.b ? yOf(gate.b) : 1e9; };
+  const guard = () => { if (!gate || !go) return; const y = clamp(page.scrollTop, gate.lo, gate.hi); if (Math.abs(y - page.scrollTop) < 1.5) return; page.scrollTo({top: y, behavior: 'instant'}); if (gate.src === 'touch' && !finger && !page.style.overflowY) { page.style.overflowY = 'hidden'; setTimeout(() => { page.style.overflowY = ''; }, 90); } };
   const watch = now => { if (!gate) return; guard(); if (!finger && now - moved > 450) { gate = null; return; } if (gate.src === 'wheel' && (Math.abs(at - gate.a) < .2 || Math.abs(at - gate.b) < .2)) { came ||= now; if (now - came > 350) lock('wheel'); } };
   addEventListener('touchstart', () => { finger = true; moved = performance.now(); lock('touch'); }, {passive: true}); for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { finger = e.touches.length > 0; moved = performance.now(); }, {passive: true});
-  addEventListener('wheel', e => { if (e.ctrlKey) return; const n = performance.now(); if (!gate || n - spun > 250) lock('wheel'); spun = moved = n; }, {passive: true}); addEventListener('keydown', () => { gate = null; }); addEventListener('scroll', () => { moved = performance.now(); guard(); }, {passive: true});
+  addEventListener('wheel', e => { if (e.ctrlKey) return; const n = performance.now(); if (!gate || n - spun > 250) lock('wheel'); spun = moved = n; }, {passive: true}); addEventListener('keydown', () => { gate = null; }); addEventListener('scroll', () => { moved = performance.now(); guard(); }, {passive: true, capture: true});
 
   /* подписи к частям острова */
   const PTS = {pc: [['pet', -6.2, 4.3, -7.4, 5.9, -1], ['clock', -.2, 4.3, .5, 5.9, 1], ['weather', 6.2, 4.3, 7.0, 5.9, 1], ['music', .8, -4.3, 1.8, -5.9, 1]], ph: [['pet', -4.4, 7.4, -3.9, 8.7, 1], ['clock', 2.0, 7.4, 2.6, 8.7, 1], ['weather', 6.3, 2.0, 7.0, -8.8, -1], ['music', -4.2, -7.4, -3.6, -8.8, 1]]}, v3 = new T.Vector3(), svg = $('#labels svg'), tags = Object.fromEntries($$('#labels span').map(e => [e.dataset.k, e])), lines = Object.fromEntries($$('#labels path').map(e => [e.dataset.k, e]));
@@ -64,10 +66,12 @@ async function run(film, ld) {
   const step = (dt, dp) => { hp.tick(dt, ss(79, 81.5, at)); film.cap.step(dt); film.end?.tick(dt); film.frame(at, t, dp === undefined ? {} : {dp}); dress(at); const mv = at > 39 && at < 46.7 && film.pane.on ? .5 : 0; flow += (Math.max(mv, at > 37 && at < 38.6 ? 1 : 0) - flow) * Math.min(1, dt * 4); noise.tick(at, t, flow); const h = at > 30.12 && at < 33; if (h && !beat.hit && dp > 0) navigator.vibrate?.(28); beat.hit = h; };
   const loop = now => { if (!go) return; requestAnimationFrame(loop); const real = (now - last) / 1000, dt = Math.min(.1, real); last = now; if (document.hidden) return; watch(now); const off = track.getBoundingClientRect().bottom < 0; if (off !== away) { away = off; noise.rest(off); } if (off) { auto = false; at = wanted(); return; } t += dt; const a0 = at;
     if (auto) { at += PLAY(at) * dt; if (at >= 22) { auto = false; at = 22; } } else at = chase(at, wanted(), dt); const m = film.mouse; m.x += (m.tx - m.x) * (1 - Math.exp(-dt * 3)); m.y += (m.ty - m.y) * (1 - Math.exp(-dt * 3)); step(dt, at - a0);
-    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3, p ${at.toFixed(1)}`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 20 && !location.hash.includes('fps')) { go = false; still('slow', at); } } } };
+    meter.n++; meter.s += real; if (meter.s > .8) { const f = meter.n / meter.s; meter.n = meter.s = 0; if (location.hash.includes('fps')) { fps.hidden = false; fps.textContent = `${f.toFixed(0)} к/с, ${(film.tris / 1e6).toFixed(2)} млн треугольников, качество ${film.level + 1} из 3, p ${at.toFixed(1)}`; } held++; slow = f < 47 ? slow + 1 : 0; if (slow >= 3 && held > 3) { slow = held = 0; if (film.level) film.setLevel(film.level - 1); else if (f < 20 && !live && !location.hash.includes('fps')) { go = false; still('slow', at); } } } };
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   let w0 = innerWidth, h1 = innerHeight; addEventListener('resize', () => { if (innerWidth !== w0 || Math.abs(innerHeight - h1) > 130) { w0 = innerWidth; h1 = innerHeight; film.size(w0, stage.clientHeight); hp.clear(); } });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); go = false; still('lost', at); });
+  /* телефон забрал видеопамять: один раз перезапустить с того же места */
+  const relive = () => { if (Date.now() - died < 6e4 || !store('atoll-back', `${Date.now()} ${at.toFixed(1)}`)) still('lost', at); else location.reload(); };
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!go) return; go = false; document.hidden ? document.addEventListener('visibilitychange', relive, {once: true}) : relive(); });
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const el = $(a.getAttribute('href')); if (!el) return; e.preventDefault(); gate = null; el === track || el.contains(track) ? stand(FIRST) : el.scrollIntoView({behavior: 'smooth'}); }));
 
   const rest = film.later().catch(e => console.error(e)); if (h0) await rest; window.__film = Object.assign(film, {stop: () => { go = false; }, step, dress, hp, caps}); Object.defineProperty(film, 'p', {get: () => at, set: v => { at = v; }}); film.frame(at, 0); dress(at);

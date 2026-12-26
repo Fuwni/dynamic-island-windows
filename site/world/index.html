@@ -10,7 +10,7 @@
 <link rel="preload" href="golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="film.css">
 <link rel="stylesheet" href="beach.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js', ...matchMedia('(pointer: coarse)').matches ? ['inner'] : [])</script>
 </head>
 <body>
 <header>

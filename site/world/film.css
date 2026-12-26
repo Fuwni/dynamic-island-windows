@@ -2,7 +2,7 @@
 @font-face{font-family:Golos;src:url(golos-latin.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light only;--ink:#1d140b;--g:clamp(20px,4.6vw,96px)}
 *{box-sizing:border-box;min-width:0}
-html{background:#d8c19c;-webkit-text-size-adjust:100%}
+html{background:#d8c19c;-webkit-text-size-adjust:100%}.inner{height:100%;overflow:hidden}.inner body{height:100%;height:100dvh;overflow:hidden auto;overscroll-behavior:contain}
 body{margin:0;color:var(--ink);font:18px/1.5 Golos,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,p{margin:0}
 a{color:inherit}
@@ -21,7 +21,7 @@ header{position:fixed;z-index:5;inset:0 0 auto;height:72px;padding:0 var(--g);di
 #film{touch-action:pan-y}.grab .shot{cursor:grab}.held .shot{cursor:grabbing;user-select:none}
 .js:not(.ready):not(.still) :is(#beach,.shore){display:none}.still #film,.still #snd,.still #labels,.still #mark{display:none}.still .shot{position:relative}.still .live{display:none}
 #load{position:absolute;inset:0;display:grid;place-content:center;background:#eadfca;transition:opacity .7s}#load canvas{width:300px;height:144px;margin-top:-66px}
-.ready #load{opacity:0;pointer-events:none}.still #load{display:none}
+.alive{min-height:44px;margin-top:10px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ready #load{opacity:0;pointer-events:none}.still #load{display:none}
 [data-p]{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}[data-p].on,.still [data-p]{opacity:1;visibility:visible}
 .cap{position:absolute;left:var(--g);top:43%;width:min(430px,31vw);translate:0 -50%}
 h2{font-size:clamp(34px,3.7vw,62px);line-height:1.04;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
