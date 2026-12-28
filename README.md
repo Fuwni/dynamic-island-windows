@@ -24,6 +24,9 @@ notes, a calendar, notifications and a little character that lives in the pill �
 > 🌍 **7 languages:** English, Русский, Українська, Español, Deutsch, Português, 中文 — picked automatically from Windows,
 > or in Settings → Behavior → Language.
 >
+> ⌨️ **Works with [Axel Keys](https://axelsadovv.github.io/axelkeys/)** (since Atoll 2.6), free smart typing for Windows by Axel ([Telegram](https://t.me/AxelTech9)): it fixes typos,
+> the layout and spaces, and the island shows it. Atoll never gets the text itself.
+>
 > 🎬 **[Watch the 1.5-minute video tour](https://github.com/Fuwni/dynamic-island-windows/releases/download/v1.2.0/dynamic-island-review-ru.mp4)** (Russian voice-over).
 
 ---
