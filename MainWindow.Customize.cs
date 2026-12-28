@@ -456,9 +456,12 @@ public partial class MainWindow
                 SettingsChoice(L.T("Средний клик"), "MiddleClickAction", GestureActions(), () => _settings.MiddleClickAction, v => _settings.MiddleClickAction = v),
                 SettingsHint(L.T("Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже."))));
 
-        // Actions: the layout fix, after the keys
+        // Actions: the layout fix and Axel Keys, after the keys
         if (TileOf(OpenHotkeyBox) is { Parent: Panel actionsHost } keysTile)
+        {
             actionsHost.Children.Insert(actionsHost.Children.IndexOf(keysTile) + 1, LayoutFixTile());
+            actionsHost.Children.Insert(actionsHost.Children.IndexOf(keysTile) + 2, AxelKeysTile());
+        }
 
         // Notifications: the morning card and the evening alarm, after the sound
         SoundHost.Children.Add(DayTile());

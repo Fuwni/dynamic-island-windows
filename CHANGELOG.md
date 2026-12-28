@@ -2,6 +2,14 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## Unreleased
+
+### New
+- **Works with [Axel Keys](https://axelsadovv.github.io/axelkeys/)**, free smart typing for Windows by Axel ([Telegram](https://t.me/AxelTech9)): when it fixes a typo, the layout, spaces or commas, a small note beside the island says so. Only the kind of fix is passed, never the text. While Axel Keys is on, Atoll's own layout fix rests, so no word is changed twice. Off switch and links: Settings → Actions.
+
+### По-русски
+- **Работает с [Axel Keys](https://axelsadovv.github.io/axelkeys/)**, бесплатным умным вводом для Windows, автор Axel ([Telegram](https://t.me/AxelTech9)): когда она исправляет опечатку, раскладку, пробелы или запятые, рядом с островом появляется короткая подсказка. Передаётся только вид исправления, сам текст — никогда. Пока Axel Keys включена, исправление раскладки в Atoll отдыхает, чтобы не менять слово дважды. Выключатель и ссылки: Настройки → Действия.
+
 ## 2.5.0 — 2026-12-13
 
 The island moves and looks new — motion on real springs, liquid glass that bends light, little moments — you can choose which player it follows, and everything the beta testers found is fixed.
