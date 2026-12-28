@@ -17,13 +17,16 @@ public sealed class SystemStats : IDisposable
 
     public Snapshot? Last { get; private set; }
 
+    private DateTime _retryAt;
+
     public Snapshot Sample()
     {
-        if (!_opened)
+        if (!_opened && DateTime.UtcNow >= _retryAt)
         {
-            _opened = true;
+            _retryAt = DateTime.UtcNow.AddSeconds(30);
             if (PdhOpenQuery(null, IntPtr.Zero, out _query) == 0)
             {
+                _opened = true;
                 if (PdhAddEnglishCounter(_query, @"\Processor Information(_Total)\% Processor Utility", IntPtr.Zero, out _cpu) != 0)
                     PdhAddEnglishCounter(_query, @"\Processor(_Total)\% Processor Time", IntPtr.Zero, out _cpu);
                 PdhAddEnglishCounter(_query, @"\GPU Engine(*engtype_3D)\Utilization Percentage", IntPtr.Zero, out _gpu);
@@ -70,7 +73,39 @@ public sealed class SystemStats : IDisposable
         finally { Marshal.FreeHGlobal(buf); }
     }
 
-    private static string GpuName() => Native.GraphicsCards().FirstOrDefault() ?? "";
+#if DEBUG
+    /// <summary>Tests: how busy the graphics card was for one process over <paramref name="ms"/> (all its engines, % of one engine).</summary>
+    public static async Task<double> GpuOf(int pid, int ms)
+    {
+        if (PdhOpenQuery(null, IntPtr.Zero, out var q) != 0) return double.NaN;
+        try
+        {
+            if (PdhAddEnglishCounter(q, $@"\GPU Engine(pid_{pid}_*)\Utilization Percentage", IntPtr.Zero, out var c) != 0) return double.NaN;
+            await Task.Run(() => PdhCollectQueryData(q));
+            await Task.Delay(ms);
+            await Task.Run(() => PdhCollectQueryData(q));
+            return SumArray(c);
+        }
+        finally { PdhCloseQuery(q); }
+    }
+#endif
+
+    private static string GpuName() => ShortGpuName(Native.GraphicsCards().FirstOrDefault() ?? "");
+
+    /// <summary>
+    /// The part of a card's name that tells it: "NVIDIA GeForce RTX 4060 Laptop GPU" → "RTX 4060", "AMD Radeon RX 5700 XT"
+    /// → "RX 5700 XT", "Intel(R) UHD Graphics 770" → "UHD 770", "AMD Radeon(TM) Graphics" → "Radeon".
+    /// </summary>
+    public static string ShortGpuName(string full)
+    {
+        var s = System.Text.RegularExpressions.Regex.Replace(full, @"\((R|TM|C)\)|®|™", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        string[] noise = ["NVIDIA", "AMD", "ATI", "Intel", "GeForce", "Graphics", "Laptop", "GPU", "Mobile", "Series", "Adapter", "Family"];
+        var words = s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !noise.Contains(w, StringComparer.OrdinalIgnoreCase)).ToList();
+        // "Radeon RX 5700 XT": RX says it already; a Radeon with no model left keeps its family's name
+        if (words.Count > 1 && words[0].Equals("Radeon", StringComparison.OrdinalIgnoreCase) && words[1].StartsWith("RX", StringComparison.OrdinalIgnoreCase)) words.RemoveAt(0);
+        var shortName = string.Join(' ', words);
+        return shortName.Length > 0 ? shortName : full.Trim();
+    }
 
     public void Dispose()
     {
