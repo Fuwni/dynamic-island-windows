@@ -368,12 +368,13 @@ public partial class MainWindow
     /// <summary>
     /// The tiles made in code, each where it belongs: the shape and the New Year under Appearance; the pill, the
     /// clock, Home's buttons, the tabs and the widgets under Island; the hover delay under Behaviour; the sound
-    /// under Notifications.
+    /// under Notifications; the page of what's new.
     /// </summary>
     private void BuildLayoutPage()
     {
         if (_layoutBuilt) return;
         _layoutBuilt = true;
+        BuildWhatsNewPage();
 
         // Appearance: shape and look, the New Year
         var fonts = new (string, string)[] { ("", L.T("Системный")), ("Bahnschrift", "Bahnschrift"), ("Georgia", "Georgia"), ("Cascadia Code", "Cascadia"), ("Comic Sans MS", "Comic Sans") };
@@ -456,12 +457,11 @@ public partial class MainWindow
                 SettingsChoice(L.T("Средний клик"), "MiddleClickAction", GestureActions(), () => _settings.MiddleClickAction, v => _settings.MiddleClickAction = v),
                 SettingsHint(L.T("Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже."))));
 
-        // Actions: the layout fix and Axel Keys, after the keys
+        // Actions: the layout fix, after the keys
         if (TileOf(OpenHotkeyBox) is { Parent: Panel actionsHost } keysTile)
-        {
             actionsHost.Children.Insert(actionsHost.Children.IndexOf(keysTile) + 1, LayoutFixTile());
-            actionsHost.Children.Insert(actionsHost.Children.IndexOf(keysTile) + 2, AxelKeysTile());
-        }
+
+        PartnersHost.Children.Add(AxelKeysTile());
 
         // Notifications: the morning card and the evening alarm, after the sound
         SoundHost.Children.Add(DayTile());

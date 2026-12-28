@@ -3013,6 +3013,7 @@ public partial class MainWindow : Window
                 if (action == "bench5") { await RunBench5Async(args[r + 2]); return; }
                 if (action == "debugpanel") { await RunDebugPanelTestAsync(args[r + 2]); return; }
                 if (action == "scenarios") { await RunScenariosAsync(args[r + 2]); return; }
+                if (action == "axellive") { await RunAxelKeysLiveAsync(args[r + 2], int.Parse(args[r + 3])); return; }
                 if (action == "axeltest") { await RunAxelKeysTestAsync(args[r + 2]); return; }
                 if (action == "playermenu") { await RunPlayerMenuTestAsync(args[r + 2]); return; }
                 if (action == "windowtest") { await RunWindowTestAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath()); return; }

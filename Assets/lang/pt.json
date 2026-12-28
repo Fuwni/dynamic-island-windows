@@ -1496,5 +1496,10 @@
  "Показывать исправления Axel Keys на острове": "Mostrar as correções do Axel Keys na ilha",
  "Axel Keys включена. Раскладку сейчас исправляет она, а исправление Atoll отдыхает, чтобы не менять слово дважды.": "O Axel Keys está ativo. Agora é ele que corrige o layout, e a correção do Atoll descansa para não mudar uma palavra duas vezes.",
  "Axel Keys на паузе.": "O Axel Keys está em pausa.",
- "Axel Keys сейчас не запущена.": "O Axel Keys não está em execução agora."
+ "Axel Keys сейчас не запущена.": "O Axel Keys não está em execução agora.",
+ "Автор Atoll": "Autor do Atoll",
+ "Telegram-канал Atoll": "Atoll no Telegram",
+ "Новости, бета-версии и ваши идеи": "Novidades, betas e as suas ideias",
+ "Что нового в {0}": "Novidades da {0}",
+ "Поддерживаемые программы": "Programas compatíveis"
 }
